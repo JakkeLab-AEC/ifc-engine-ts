@@ -6,6 +6,8 @@
 
 ## 완료
 
+- 테스터 제품 선택 일치: 목록에서 `IfcWindow #84` 선택 시 창 메시가 강조되고, 렌더링된 문 클릭은 형상 ID 대신 `IfcDoor #73`을 선택한다. 카메라 드래그 후 선택은 유지된다. [실제 화면](docs/images/viewport-product-selection.jpg). 테스터 타입 검사·빌드 통과.
+
 - P1-07 타입 할당 탐색: `readIfcTypeConnections`가 `IfcRelDefinesByType`의 타입·할당 부재를 읽고 중복 관계를 보존한다. 테스터에서 부재 `#24`의 타입 객체 `#73`과 상속 Pset을 확인하고 타입 객체로 이동했다. [실제 화면](docs/images/type-connection-building.jpg)은 74 DATA 레코드·8 메시·96 삼각형·구조 오류 0건이다. npm test 140/140, 테스터 타입 검사·빌드 통과.
 
 - P1-07 테스터 역참조 탐색: 선택 레코드를 참조하는 다른 레코드를 타입과 함께 표시하고 클릭 이동한다. `IfcWindow #84`의 공간 포함 관계 `#60`과 채움 관계 `#87`을 실제 테스터에서 확인하고 `#87`로 이동했다. [실제 화면](docs/images/incoming-references-window.jpg). 테스터 타입 검사·빌드 통과.
@@ -182,17 +184,17 @@ P1-01: ENTITY/TYPE/ENUM/SELECT/상속/명시적·파생·역속성/UNIQUE/WHERE 
 
 P1-02: 상속된 직렬화 속성 순서와 optional/derived 슬롯 생성 완료. 생성 메타데이터는 Git에 넣지 않고 고정 스키마에서 재생성한다. 복합 Entity 인스턴스 직렬화는 후속 범위다.
 
-P1-03: 기본 값 codec 및 단순 Entity Writer 초기 구현. 프로젝트·단위·공간 구조를 갖춘 합성 예제를 출력할 수 있다. 직접 Entity 참조의 상속 타입만 부분 검사한다. 나머지 속성 타입·제약·IFC 관계의 공식 적합성은 아직 미검증이다.
+P1-03: 기본 값 codec 및 단순 Entity Writer를 구현했다. 프로젝트·단위·공간 구조를 갖춘 합성 예제를 출력하고, 기본 값·SELECT·Entity 참조·일부 관계를 검사한다. EXPRESS WHERE/UNIQUE 및 공식 IFC 적합성 전체는 아직 검증하지 않는다.
 
 P1-04: 단순 Entity Reader 초기 구현. 미지원 단순 Entity 레코드 내부 주석을 포함해 재출력한다. 원본 파일 전체 바이트는 보존하지 않는다.
 
-개발 테스터: STEP 구조 검사와 제한된 IfcTriangulatedFaceSet 미리보기까지 동작한다. IFC 스키마 적합성 및 일반 형상·배치·단위 해석은 미구현이다.
+개발 테스터: STEP 구조·기본 IFC4 값·일부 관계를 검사하고, 지원 형상의 배치와 길이 단위를 적용해 Three.js로 표시한다. 미지원 형상은 진단하며 IFC4 전체 형상과 공식 적합성 검사는 후속 범위다.
 
 ## 다음 작업
 
-1. 생성된 프로젝트 예제의 속성 타입과 IFC 관계 제약을 검증하는 Validator 범위를 정한다.
+1. 실제 IFC 파일과 RWDesigner 내보내기 경로를 다시 통합 검증한다.
 2. 미지원 Entity의 HEADER 및 파일 전체 레이아웃 보존 범위를 결정한다.
-3. Writer의 형상·속성·수량·GUID 생성 API를 정리한다.
+3. Writer의 형상·속성·수량·GUID 생성 API를 정리하고 GitHub Packages 게시를 확인한다.
 
 ## 재현 명령
 

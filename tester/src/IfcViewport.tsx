@@ -71,7 +71,15 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    let pointerStart: { id: number; x: number; y: number } | null = null;
+    const startSelection = (event: PointerEvent) => {
+      pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const cancelSelection = () => { pointerStart = null; };
     const selectAt = (event: PointerEvent) => {
+      const start = pointerStart;
+      pointerStart = null;
+      if (!start || start.id !== event.pointerId || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -79,9 +87,11 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       );
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.intersectObjects(group.children, false)[0];
-      if (hit) onSelectRef.current(hit.object.userData.recordId as number);
+      if (hit) onSelectRef.current((hit.object.userData.productId ?? hit.object.userData.recordId) as number);
     };
+    renderer.domElement.addEventListener("pointerdown", startSelection);
     renderer.domElement.addEventListener("pointerup", selectAt);
+    renderer.domElement.addEventListener("pointercancel", cancelSelection);
 
     let frame = 0;
     const render = () => {
@@ -92,7 +102,9 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
     render();
     return () => {
       cancelAnimationFrame(frame);
+      renderer.domElement.removeEventListener("pointerdown", startSelection);
       renderer.domElement.removeEventListener("pointerup", selectAt);
+      renderer.domElement.removeEventListener("pointercancel", cancelSelection);
       observer.disconnect();
       controls.dispose();
       for (const child of group.children) {
@@ -138,6 +150,7 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       gridRef.current.position.z = bounds.min.z - center.z - radius * 0.02;
     }
     for (const preview of meshes) {
+      const selected = preview.recordId === selectedRecordId || preview.productId === selectedRecordId;
       const positions = new Float32Array(preview.positions.length);
       for (let index = 0; index < positions.length; index += 3) {
         positions[index] = preview.positions[index] - center.x;
@@ -161,8 +174,8 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       const baseColor = hasVertexColors ? new THREE.Color("#ffffff") : preview.color ? new THREE.Color().setRGB(
         preview.color[0], preview.color[1], preview.color[2], THREE.SRGBColorSpace) : new THREE.Color("#53b9b5");
       const material = new THREE.MeshStandardMaterial({
-        color: preview.recordId === selectedRecordId ? new THREE.Color("#f4bd65") : baseColor,
-        vertexColors: hasVertexColors && preview.recordId !== selectedRecordId,
+        color: selected ? new THREE.Color("#f4bd65") : baseColor,
+        vertexColors: hasVertexColors && !selected,
         metalness: 0.08,
         roughness: 0.62,
         side: THREE.DoubleSide,
@@ -173,6 +186,7 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.recordId = preview.recordId;
+      mesh.userData.productId = preview.productId;
       mesh.userData.baseColor = baseColor;
       mesh.userData.hasVertexColors = hasVertexColors;
       group.add(mesh);
@@ -191,9 +205,10 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
     for (const child of group.children) {
       const mesh = child as THREE.Mesh;
       const material = mesh.material as THREE.MeshStandardMaterial;
-      material.color.copy(mesh.userData.recordId === selectedRecordId ?
+      const selected = mesh.userData.recordId === selectedRecordId || mesh.userData.productId === selectedRecordId;
+      material.color.copy(selected ?
         new THREE.Color("#f4bd65") : mesh.userData.baseColor as THREE.Color);
-      const vertexColors = mesh.userData.hasVertexColors && mesh.userData.recordId !== selectedRecordId;
+      const vertexColors = mesh.userData.hasVertexColors && !selected;
       if (material.vertexColors !== vertexColors) { material.vertexColors = vertexColors; material.needsUpdate = true; }
     }
   }, [selectedRecordId, meshes]);

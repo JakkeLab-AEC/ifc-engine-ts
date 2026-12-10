@@ -40,7 +40,7 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 @jakkelab-aec/ifc-step-codec은 문자열과 STEP 기본 값을 인코딩·디코딩한다. IFC4 호환 문자열은 ASCII와 `\X2\`/`\X4\` 유니코드 제어문으로 기록한다. 현재 디코더는 codec 인코더가 내는 형태와 `\X\hh`를 읽으며, 레거시 `\S\` 및 코드 페이지 제어문은 아직 지원하지 않는다. `.T.`/`.F.`/`.U.`는 문맥 없는 디코딩에서 열거 토큰으로 보존하므로 스키마 타입 판정은 후속 Reader가 맡는다.
 
-@jakkelab-aec/ifc-step-writer의 writeStepFile(model, entities, header)는 생성된 속성 슬롯 순서대로 단순 Entity 인스턴스를 기록한다. ID·필수 속성·참조를 검사하고, 스키마가 직접 Entity 타입을 지정한 단일 참조와 Entity 집합 참조는 대상의 상속 타입을 확인한다. 그 밖의 속성 타입과 IFC 관계·제약은 아직 검증하지 않는다. 아래 명령은 합성 삼각 메시 IFC를 `generated/writer-tessellation.ifc`에 만들고 구조 검사로 확인한다. 테스터에서 **IFC 열기**로 이 파일을 선택하면 메시가 표시된다.
+@jakkelab-aec/ifc-step-writer의 writeStepFile(model, entities, header)는 생성된 속성 슬롯 순서대로 단순 Entity 인스턴스를 기록한다. ID·필수 속성·참조를 검사하고, 스키마가 직접 Entity 타입을 지정한 단일 참조와 Entity 집합 참조는 대상의 상속 타입을 확인한다. 별도 `validateStepEntityValues`와 `validateIfcRelationships`는 기본 값 형식 및 일부 관계 제약을 검사한다. EXPRESS WHERE/UNIQUE 및 IFC 전체 제약은 아직 검증하지 않는다. 아래 명령은 합성 삼각 메시 IFC를 `generated/writer-tessellation.ifc`에 만들고 구조 검사로 확인한다. 테스터에서 **IFC 열기**로 이 파일을 선택하면 메시가 표시된다.
 
 `npm run demo:project`는 프로젝트, SI 단위, 대지·건물·층, 공간 포함 관계, 삼각 메시 부재를 연결한 25개 레코드 IFC4 예제를 `generated/project-tessellation.ifc`에 생성한다. 생성 시 구조 검사와 Reader/Writer 텍스트 왕복을 확인한다. 이 예제는 스키마 타입·관계 제약의 공식 적합성 검증을 대신하지 않는다.
 
@@ -103,6 +103,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 `readIfcSpatialConnections(entities)`는 `IfcRelAggregates`, `IfcRelNests`, `IfcRelContainedInSpatialStructure`의 부모·자식 관계를 읽고 잘못된 파일의 중복 연결도 보존한다. 테스터의 선택 레코드에서 층·건물·부재를 링크로 따라갈 수 있다. [창에서 층으로 이동하는 실제 화면](docs/images/spatial-navigation-window.jpg).
 
 테스터의 선택 레코드는 자신이 참조하는 ID와 자신을 참조하는 레코드를 함께 표시한다. 역참조 목록에서 관계 레코드의 타입을 확인하고 바로 이동할 수 있다. [창의 역참조 실제 화면](docs/images/incoming-references-window.jpg).
+
+목록에서 제품을 고르면 해당 메시를 강조한다. 렌더링된 부재를 클릭하면 형상 항목 대신 제품 레코드를 선택하며, 카메라 회전 드래그는 선택을 바꾸지 않는다. [문 선택 실제 화면](docs/images/viewport-product-selection.jpg).
 
 `readIfcTypeConnections(entities)`는 `IfcRelDefinesByType`의 관계 ID, 타입 객체 ID, 할당 부재 ID를 반환한다. 테스터에서 부재와 타입 객체 사이를 이동할 수 있다. [타입 속성 건물 실제 화면](docs/images/type-connection-building.jpg).
 
