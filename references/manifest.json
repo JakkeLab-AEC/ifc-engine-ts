@@ -1,0 +1,12 @@
+{
+  "schema": "IFC4 ADD2 TC1",
+  "version": "4.0.2.1",
+  "officialUrl": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/EXPRESS/IFC4.exp",
+  "sourceRepository": "https://github.com/buildingSMART/IFC4.x-development",
+  "sourceCommit": "5d08761e63557bd3ded140139eede665ec31511c",
+  "sourcePath": "reference_schemas/IFC4_ADD2_TC1.exp",
+  "sha256": "a2704ba20a1b3d0b7d9b61d6fd37d0baa3b4996ba3e90d968a1d2ca2819d1046",
+  "license": "CC BY-ND 4.0",
+  "localPath": "references/ifc4/IFC4_ADD2_TC1.exp",
+  "retrievedOn": "2026-12-10"
+}

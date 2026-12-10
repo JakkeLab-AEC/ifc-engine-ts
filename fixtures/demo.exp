@@ -1,0 +1,24 @@
+SCHEMA Demo;
+(* top (* nested *) comment *)
+TYPE DemoMode = ENUMERATION OF (A, B);
+END_TYPE;
+TYPE DemoChoice = SELECT (DemoBase, DemoChild);
+END_TYPE;
+TYPE DemoLength = REAL;
+WHERE
+  Positive : SELF > 0.;
+END_TYPE;
+ENTITY DemoBase
+ ABSTRACT SUPERTYPE OF (ONEOF (DemoChild));
+  Id : STRING;
+  Name : OPTIONAL STRING;
+END_ENTITY;
+ENTITY DemoChild
+ SUBTYPE OF (DemoBase);
+  Values : LIST [1:?] OF REAL;
+DERIVE
+  Count : INTEGER := SIZEOF(Values);
+WHERE
+  NonEmpty : SIZEOF(Values) > 0;
+END_ENTITY;
+END_SCHEMA;

@@ -1,0 +1,21 @@
+{
+  "name": "ifc-engine-ts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --pretty false",
+    "test": "npm run build && node --test",
+    "references:fetch": "node scripts/references.mjs fetch",
+    "references:verify": "node scripts/references.mjs verify",
+    "schema:inspect": "node scripts/inspect-schema.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

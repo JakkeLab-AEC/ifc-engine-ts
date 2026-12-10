@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.upstream-ifc/
+.upstream-ifc-release/
+references/ifc4/*.exp
+references/ifc4/*.zip
