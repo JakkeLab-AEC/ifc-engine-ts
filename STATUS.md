@@ -56,6 +56,7 @@
 - P3-01 2D 로컬 배치: `IfcLocalPlacement.RelativePlacement`의 `IfcAxis2Placement2D`를 XY 회전·이동 행렬로 해석하고 3D 부모 배치와 합성한다. 63 DATA 레코드의 회전 건물 fixture는 8 메시·96 삼각형, 값 오류 0개다. 테스터에서 표시해 `docs/images/2d-placement-building-tester.jpg`를 저장했다. npm test 67/67, 테스터 타입 검사·빌드 통과.
 - P3-02 T형강 단면: `IfcTShapeProfileDef`의 직선 플랜지·웨브를 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·124 삼각형과 단면적 0.1632m²를 확인했다. `docs/images/t-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 68/68 통과.
 - P3-02 L형강 단면: `IfcLShapeProfileDef`의 직선 다리 두 개를 6점 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·116 삼각형과 단면적 0.1536m²를 확인했다. `docs/images/l-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 69/69 통과.
+- P1-06 프로파일 재료: 직접·타입 `IfcRelAssociatesMaterial`에서 `IfcMaterialProfileSet`과 Usage의 단면·재료 항목을 읽는다. 90 DATA 레코드 건물 fixture의 제품 #34에서 강재 단면 #85·재료 #86을 확인하고 테스터 상세 패널을 `docs/images/material-profile-building-tester.jpg`에 저장했다. npm test 70/70 통과.
 
 ## 현재 범위
 

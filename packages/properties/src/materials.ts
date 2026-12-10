@@ -4,6 +4,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 export interface IfcMaterialPart {
   id: number;
   materialId?: number;
+  profileId?: number;
   name: string;
   /** Stored IFC length units, when the part is a material layer. */
   thickness?: number;
@@ -14,7 +15,7 @@ export interface IfcMaterialAssignment {
   materialId: number;
   source: "direct" | "type";
   typeObjectId?: number;
-  kind: "material" | "layer-set" | "layer-set-usage";
+  kind: "material" | "layer-set" | "layer-set-usage" | "profile-set" | "profile-set-usage";
   name: string;
   parts: IfcMaterialPart[];
 }
@@ -59,6 +60,40 @@ export function readIfcProductMaterials(entities: readonly StepEntity[], product
     if (materialType === "IFCMATERIAL") {
       result.assignments.push({ ...shared, kind: "material", name: name(material.attributes.Name) ?? `#${material.id}`,
         parts: [] });
+      continue;
+    }
+    let profileSet: StepEntity | undefined = material;
+    let profileKind: IfcMaterialAssignment["kind"] = "profile-set";
+    if (materialType === "IFCMATERIALPROFILESETUSAGE") {
+      const setRef = material.attributes.ForProfileSet;
+      profileSet = setRef?.kind === "reference" ? byId.get(setRef.id) : undefined;
+      profileKind = "profile-set-usage";
+    }
+    if (profileSet?.type.toUpperCase() === "IFCMATERIALPROFILESET") {
+      const profileIds = refs(profileSet.attributes.MaterialProfiles);
+      if (!profileIds?.length) { result.issues.push(`Invalid material profiles at #${profileSet.id}`); continue; }
+      const parts: IfcMaterialPart[] = [];
+      for (const id of profileIds) {
+        const part = byId.get(id);
+        if (!part || !["IFCMATERIALPROFILE", "IFCMATERIALPROFILEWITHOFFSETS"].includes(part.type.toUpperCase())) {
+          result.issues.push(`Unsupported material profile #${id}`); continue;
+        }
+        const profile = part.attributes.Profile;
+        const shape = profile?.kind === "reference" ? byId.get(profile.id) : undefined;
+        if (!shape?.type.toUpperCase().endsWith("PROFILEDEF")) {
+          result.issues.push(`Invalid profile geometry at #${id}`); continue;
+        }
+        const value = part.attributes.Material;
+        const inner = value?.kind === "reference" ? byId.get(value.id) : undefined;
+        if (value?.kind === "reference" && inner?.type.toUpperCase() !== "IFCMATERIAL") {
+          result.issues.push(`Invalid profile material at #${id}`); continue;
+        }
+        parts.push({ id, profileId: shape.id,
+          name: name(part.attributes.Name) ?? name(inner?.attributes.Name) ?? `#${id}`,
+          ...(inner?.type.toUpperCase() === "IFCMATERIAL" ? { materialId: inner.id } : {}) });
+      }
+      result.assignments.push({ ...shared, kind: profileKind,
+        name: name(profileSet.attributes.Name) ?? `#${profileSet.id}`, parts });
       continue;
     }
     let layerSet: StepEntity | undefined = material;

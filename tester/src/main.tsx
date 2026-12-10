@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -194,6 +194,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("building-properties.ifc")} disabled={busy}>속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("material-profile-building.ifc")} disabled={busy}>단면재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("feet-building.ifc")} disabled={busy}>피트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("2d-placement-building.ifc")} disabled={busy}>2D 배치 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
@@ -354,7 +355,7 @@ function RecordDetail({ record, onSelect, properties, materials }: { record: Ste
         {materials.assignments.map((assignment) => <section className="property-set" key={assignment.relationId}>
           <h4>{assignment.name} <span>{assignment.kind} · {assignment.source === "type" ? `type #${assignment.typeObjectId}` : "direct"}</span></h4>
           {assignment.parts.map((part) => <div className="property-entry" key={part.id}>
-            <span>{part.name}<small>{part.materialId ? `material #${part.materialId}` : `layer #${part.id}`}</small></span>
+            <span>{part.name}<small>{part.profileId ? `profile #${part.profileId}${part.materialId ? ` · material #${part.materialId}` : ""}` : part.materialId ? `material #${part.materialId}` : `layer #${part.id}`}</small></span>
             <strong>{part.thickness === undefined ? "" : part.thickness}</strong>
           </div>)}
         </section>)}
