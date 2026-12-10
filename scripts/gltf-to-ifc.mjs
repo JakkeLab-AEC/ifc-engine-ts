@@ -223,12 +223,15 @@ function nodeMatrix(node) {
   ];
 }
 /** Static triangle meshes only. World transforms are baked into metre coordinates. */
-export function extractGltfMeshes(document, { scale = 1, binChunk, externalBuffers } = {}) {
+export function extractGltfMeshes(document, { scale = 1, upAxis = "Z", binChunk, externalBuffers } = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");
+  if (!["Y", "Z"].includes(upAxis)) throw new Error("upAxis must be Y or Z");
   if (document.asset?.version !== "2.0") throw new Error("glTF 2.0 is required");
   const buffers = loadBuffers(document, binChunk, externalBuffers);
   const scene = requireIndex(document.scenes, document.scene ?? 0, "scene");
   const meshes = [];
+  const axisTransform = upAxis === "Y" ?
+    [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1] : identity();
   const visiting = new Set();
   function walk(nodeIndex, parent) {
     if (visiting.has(nodeIndex)) throw new Error("Cyclic glTF node graph");
@@ -253,7 +256,7 @@ export function extractGltfMeshes(document, { scale = 1, binChunk, externalBuffe
         const geometry = transformTessellation({
           points: Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3)),
           triangles: triangles.map((triangle) => triangle.map((v) => v + 1)),
-        }, { matrix: world, unitScale: scale });
+        }, { matrix: multiply(axisTransform, world), unitScale: scale });
         meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`, ...geometry, ...appearance });
       }
     }
@@ -354,8 +357,8 @@ export function writeGltfIfc(document, model, options = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [input, output, scaleArgument] = process.argv.slice(2);
-  if (!input || !output) throw new Error("Usage: node scripts/gltf-to-ifc.mjs input.gltf|input.glb output.ifc [metres-per-source-unit]");
+  const [input, output, scaleArgument, upAxisArgument] = process.argv.slice(2);
+  if (!input || !output) throw new Error("Usage: node scripts/gltf-to-ifc.mjs input.gltf|input.glb output.ifc [metres-per-source-unit] [Y|Z]");
   const root = resolve(import.meta.dirname, "..");
   const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
   const source = await readFile(resolve(root, manifest.localPath), "utf8");
@@ -363,7 +366,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const model = compileSchema(parseSchema(source));
   const { document, binChunk, externalBuffers } = await loadGltfInput(input);
   const result = writeGltfIfc(document, model, { scale: scaleArgument === undefined ? 0.001 : Number(scaleArgument),
-    fileName: output.split(/[\\/]/).at(-1), binChunk, externalBuffers });
+    upAxis: upAxisArgument ?? "Z", fileName: output.split(/[\\/]/).at(-1), binChunk, externalBuffers });
   await mkdir(dirname(resolve(output)), { recursive: true });
   await writeFile(resolve(output), result.content, "utf8");
   console.log(JSON.stringify({ output: resolve(output), meshes: result.meshes, triangles: result.triangles,

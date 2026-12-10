@@ -77,6 +77,39 @@ test("glTF hierarchy and millimetres become IFC metre tessellation", async () =>
   assert.match(result.content, /RW object/);
 });
 
+test("Y-up glTF coordinates rotate into IFC Z-up without reflection", async () => {
+  const meshes = extractGltfMeshes(fixture, { scale: 0.001, upAxis: "Y" });
+  assert.deepEqual(meshes[0].points, [[1, 0, 2], [2, 0, 2], [1, 0, 3]]);
+  assert.deepEqual(meshes[0].triangles, [[1, 2, 3]]);
+  assert.throws(() => extractGltfMeshes(fixture, { upAxis: "X" }), /upAxis must be Y or Z/);
+  const schema = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const result = writeGltfIfc(fixture, model, { scale: 0.001, upAxis: "Y" });
+  const report = resolveIfcProductMeshesReport(readStepFile(result.content, model).entities);
+  assert.deepEqual(report.issues, []);
+  assert.deepEqual(report.meshes[0].points, meshes[0].points);
+});
+
+test("glTF CLI accepts Y-up input with metre units", async () => {
+  const temporary = await mkdtemp(join(tmpdir(), "ifc-gltf-y-up-"));
+  try {
+    const input = join(temporary, "mesh.gltf");
+    const output = join(temporary, "mesh.ifc");
+    await writeFile(input, JSON.stringify(fixture));
+    await promisify(execFile)(process.execPath, [fileURLToPath(new URL("../scripts/gltf-to-ifc.mjs", import.meta.url)),
+      input, output, "1", "Y"]);
+    const schema = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+    const model = compileSchema(parseSchema(schema));
+    const source = await readFile(output, "utf8");
+    assert.deepEqual(inspectIfc(source).issues, []);
+    const report = resolveIfcProductMeshesReport(readStepFile(source, model).entities);
+    assert.deepEqual(report.issues, []);
+    assert.deepEqual(report.meshes[0].points[0], [1000, 0, 2000]);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
 test("closed glTF tetrahedron sets IFC Closed while an open triangle does not", async () => {
   const vertices = Buffer.alloc(48);
   [[0, 0, 0], [1000, 0, 0], [0, 1000, 0], [0, 0, 1000]].flat()
