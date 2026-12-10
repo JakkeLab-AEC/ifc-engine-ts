@@ -1,5 +1,5 @@
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
-import { resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
+import { resolveIfcProductMeshes } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
@@ -9,7 +9,7 @@ const model = compileSchema(parseSchema(schemaText));
 
 /** Resolve supported IFC4 products to world metres while respecting the tester's preview budget. */
 export function buildWorldTessellationPreview(source: string): PreviewResult {
-  const products = resolveIfcTessellatedProducts(readStepFile(source, model).entities);
+  const products = resolveIfcProductMeshes(readStepFile(source, model).entities);
   const result: PreviewResult = {
     meshes: [], triangleCount: 0, skippedCount: 0, notes: [], coordinates: "world-metres",
   };
@@ -21,7 +21,7 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
       continue;
     }
     result.meshes.push({
-      recordId: product.faceSetId,
+      recordId: product.itemId,
       positions: product.points.flatMap((point) => [...point]),
       indices: product.triangles.flatMap((triangle) => triangle.map((index) => index - 1)),
     });

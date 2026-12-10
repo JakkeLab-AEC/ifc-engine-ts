@@ -4,7 +4,8 @@ import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
+import { createIfcRectangleExtrusion, resolveIfcProductMeshes, resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
+import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 
 const ref = (id) => ({ kind: "reference", id });
 const real = (value) => ({ kind: "real", value });
@@ -81,4 +82,58 @@ test("scene resolver triangulates convex IfcPolygonalFaceSet quads", async () =>
     ...item, attributes: { CoordIndex: aggregate([1, 3, 4, 2].map((value) => ({ kind: "integer", value }))) },
   } : item);
   assert.throws(() => resolveIfcTessellatedProducts(invalid), /Non-convex or non-planar/);
+});
+
+test("rectangle extrusion uses profile, solid and product placements in world metres", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/small-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities.map((item) => item.id === 22 ? {
+    ...item, attributes: { ...item.attributes, RepresentationType: { kind: "string", value: "SweptSolid" } },
+  } : item.id === 21 ? {
+    ...item, type: "IfcExtrudedAreaSolid", attributes: {
+      SweptArea: ref(63), Position: ref(62), ExtrudedDirection: ref(64), Depth: real(0.25),
+    },
+  } : item);
+  entities.push(
+    { id: 61, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(4), real(3), real(-0.25)]) } },
+    { id: 62, type: "IfcAxis2Placement3D", attributes: { Location: ref(61) } },
+    { id: 63, type: "IfcRectangleProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, XDim: real(8), YDim: real(6),
+    } },
+    { id: 64, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(0), real(1)]) } },
+  );
+  const validation = validateStepEntityValues(model, entities);
+  assert.deepEqual(validation.issues, []);
+  assert.deepEqual(validation.uncheckedAttributes, []);
+  const written = writeStepFile(model, entities, { fileName: "rectangle-extrusion.ifc", timestamp: "2026-12-11T00:00:00" });
+  assert.equal(written, await readFile(new URL("../../../fixtures/rectangle-extrusion.ifc", import.meta.url), "utf8"));
+  const roundTrip = readStepFile(written, model).entities;
+  const products = resolveIfcProductMeshes(roundTrip);
+  assert.equal(products.length, 8);
+  assert.equal(products[0].itemId, 21);
+  assert.equal(products[0].itemType, "IfcExtrudedAreaSolid");
+  assert.equal(products[0].triangles.length, 12);
+  assert.deepEqual(products[0].points[0], [0, 0, -0.25]);
+  assert.deepEqual(products[0].points[6], [8, 6, 0]);
+  assert.equal(resolveIfcTessellatedProducts(roundTrip).length, 7);
+
+  const inverted = roundTrip.map((item) => item.id === 64 ? {
+    ...item, attributes: { DirectionRatios: aggregate([real(0), real(0), real(-1)]) },
+  } : item);
+  assert.deepEqual(createIfcRectangleExtrusion(inverted, 21).triangles[0], [1, 2, 3]);
+  assert.deepEqual(resolveIfcProductMeshes(inverted)[0].points[4], [0, 0, -0.5]);
+
+  const rotated = [...roundTrip.map((item) => item.id === 63 ? {
+    ...item, attributes: { ...item.attributes, Position: ref(67) },
+  } : item),
+    { id: 65, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(0), real(0)]) } },
+    { id: 66, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(1)]) } },
+    { id: 67, type: "IfcAxis2Placement2D", attributes: { Location: ref(65), RefDirection: ref(66) } },
+  ];
+  assert.deepEqual(resolveIfcProductMeshes(rotated)[0].points[0], [7, -1, -0.25]);
+  const invalidProfile = roundTrip.map((item) => item.id === 63 ? {
+    ...item, attributes: { ...item.attributes, ProfileType: { kind: "enum", value: "CURVE" } },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(invalidProfile), /AREA profile/);
 });

@@ -78,7 +78,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -169,6 +169,7 @@ function App() {
         </div>
         <div className="header-actions">
           <button type="button" className="button secondary" onClick={() => void openSample("small-building.ifc")} disabled={busy}>건물 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
@@ -187,7 +188,7 @@ function App() {
           <IfcViewport meshes={preview?.meshes ?? []} selectedRecordId={selectedId} onSelectRecord={selectRecord} />
           <div className="scene-top">
             <span className="eyebrow">PREVIEW / {preview?.coordinates === "world-metres" ? "WORLD METRES" : "RAW TESSELLATION"}</span>
-            <strong>{preview?.meshes.length ? preview.meshes.length + " face set · " + preview.triangleCount.toLocaleString() + " triangles" : "형상 미리보기"}</strong>
+            <strong>{preview?.meshes.length ? preview.meshes.length + " mesh · " + preview.triangleCount.toLocaleString() + " triangles" : "형상 미리보기"}</strong>
           </div>
           {!preview?.meshes.length && (
             <div className="scene-empty">
@@ -195,7 +196,7 @@ function App() {
               <h1>{inspection ? "표시 가능한 삼각 메시가 없습니다" : "IFC 모델을 열어 검사하세요"}</h1>
               <p>{inspection
                 ? "레코드와 진단 결과는 오른쪽에서 확인할 수 있습니다."
-                : "STEP 구조와 Entity 참조를 살펴보고, 지원되는 삼각 메시를 미리봅니다."}</p>
+                : "STEP 구조와 Entity 참조를 살펴보고, 지원되는 IFC 형상을 미리봅니다."}</p>
               <div className="empty-actions">
                 <button className="button primary" onClick={() => fileInputRef.current?.click()} disabled={busy}>IFC 파일 선택</button>
                 <button className="button ghost" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플로 시작</button>
@@ -229,7 +230,7 @@ function App() {
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입은 이 화면의 구조 진단에 포함되지 않습니다. 지원되는 IFC4 삼각 메시의 배치와 SI 길이 단위는 미리보기에 적용합니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입은 이 화면의 구조 진단에 포함되지 않습니다. 지원되는 IFC4 메시와 직사각형 압출의 배치·SI 길이 단위를 미리보기에 적용합니다.</p>
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}
             </div>

@@ -1,7 +1,7 @@
 {
   "name": "@jakkelab-aec/ifc-geometry",
   "version": "0.1.0",
-  "description": "Renderer-independent IFC tessellation writer helpers",
+  "description": "Renderer-independent IFC tessellation and swept solid geometry helpers",
   "license": "UNLICENSED",
   "type": "module",
   "repository": { "type": "git", "url": "https://github.com/JakkeLab-AEC/ifc-engine-ts.git" },

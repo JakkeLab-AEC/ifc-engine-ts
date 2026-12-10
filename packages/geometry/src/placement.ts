@@ -59,6 +59,11 @@ function axisPlacement(byId: Map<number, StepEntity>, id: number): number[] {
     origin[0], origin[1], origin[2], 1];
 }
 
+/** Resolve a standalone IfcAxis2Placement3D used by a representation item. */
+export function resolveIfcAxis2Placement3D(entities: readonly StepEntity[], placementId: number): Matrix4 {
+  return axisPlacement(new Map(entities.map((entity) => [entity.id, entity])), placementId);
+}
+
 function multiply(a: Matrix4, b: Matrix4): number[] {
   const out = Array(16).fill(0);
   for (let column = 0; column < 4; column++) for (let row = 0; row < 4; row++)

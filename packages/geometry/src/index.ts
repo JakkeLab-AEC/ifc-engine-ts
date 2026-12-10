@@ -1,7 +1,8 @@
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
-export { resolveIfcLocalPlacement, resolveIfcLengthUnitScale } from "./placement.js";
-export { resolveIfcTessellatedProducts, type TessellatedProduct } from "./scene.js";
+export { resolveIfcLocalPlacement, resolveIfcAxis2Placement3D, resolveIfcLengthUnitScale } from "./placement.js";
+export { createIfcRectangleExtrusion } from "./extrusion.js";
+export { resolveIfcTessellatedProducts, resolveIfcProductMeshes, type TessellatedProduct, type IfcProductMesh } from "./scene.js";
 
 export type Point3 = readonly [number, number, number];
 export type Triangle = readonly [number, number, number];

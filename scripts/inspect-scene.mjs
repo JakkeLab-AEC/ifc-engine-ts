@@ -5,7 +5,7 @@ import { parseSchema } from "../packages/express-parser/dist/index.js";
 import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
 import { validateStepEntityValues } from "../packages/step-writer/dist/index.js";
-import { resolveIfcTessellatedProducts } from "../packages/geometry/dist/index.js";
+import { resolveIfcProductMeshes } from "../packages/geometry/dist/index.js";
 
 const [file] = process.argv.slice(2);
 if (!file) throw new Error("Usage: node scripts/inspect-scene.mjs path/to/file.ifc");
@@ -17,10 +17,10 @@ const model = compileSchema(parseSchema(source));
 const content = await readFile(resolve(file), "utf8");
 const parsed = readStepFile(content, model);
 const validation = validateStepEntityValues(model, parsed.entities);
-const meshes = resolveIfcTessellatedProducts(parsed.entities);
+const meshes = resolveIfcProductMeshes(parsed.entities);
 const products = meshes.map((mesh) => ({
   productId: mesh.productId, productType: mesh.productType, name: mesh.name,
-  faceSetId: mesh.faceSetId, vertices: mesh.points.length, triangles: mesh.triangles.length,
+  itemId: mesh.itemId, itemType: mesh.itemType, vertices: mesh.points.length, triangles: mesh.triangles.length,
   bounds: [0, 1, 2].map((axis) => mesh.points.reduce(([min, max], point) =>
     [Math.min(min, point[axis]), Math.max(max, point[axis])], [Infinity, -Infinity])),
 }));
