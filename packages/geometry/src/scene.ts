@@ -6,7 +6,7 @@ import { createIfcProfileExtrusion } from "./extrusion.js";
 import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcFacetedBrepWithVoids,
   createIfcShellBasedSurfaceModel } from "./brep.js";
 import { createIfcBlock, createIfcRectangularPyramid, createIfcRightCircularCone,
-  createIfcRightCircularCylinder, createIfcSphere } from "./primitives.js";
+  createIfcRightCircularCylinder, createIfcSphere, createIfcBoundingBox } from "./primitives.js";
 import { multiplyIfcMatrices, resolveIfcMappedItem } from "./mapping.js";
 import { triangulateSimplePolygon, type Point2 } from "./polygon.js";
 
@@ -204,7 +204,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",
       "IFCFACETEDBREPWITHVOIDS",
       "IFCFACEBASEDSURFACEMODEL", "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK",
-      "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE", "IFCRECTANGULARPYRAMID"].includes(itemType)) {
+      "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE", "IFCRECTANGULARPYRAMID",
+      "IFCBOUNDINGBOX"].includes(itemType)) {
       if (tolerant && body) result.issues.push({ productId: product.id, itemId: displayItemId,
         code: "UNSUPPORTED_ITEM", message: `Unsupported ${item.type} body item` });
       return;
@@ -222,6 +223,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       raw = createIfcShellBasedSurfaceModel(entities, item.id);
     } else if (itemType === "IFCBLOCK") {
       raw = createIfcBlock(entities, item.id);
+    } else if (itemType === "IFCBOUNDINGBOX") {
+      raw = createIfcBoundingBox(entities, item.id);
     } else if (itemType === "IFCRIGHTCIRCULARCYLINDER") {
       raw = createIfcRightCircularCylinder(entities, item.id);
     } else if (itemType === "IFCRIGHTCIRCULARCONE") {
@@ -247,7 +250,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",
         "IFCFACETEDBREPWITHVOIDS", "IFCBLOCK",
         "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE",
-        "IFCRECTANGULARPYRAMID"].includes(itemType) ? true :
+        "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX"].includes(itemType) ? true :
         closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null,
       ...(appearance ?? {}) });
   }
@@ -261,8 +264,14 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     const placement = product.attributes.ObjectPlacement;
     if (placement && placement.kind !== "null" && placement.kind !== "reference") throw new Error("Invalid ObjectPlacement");
     const matrix = placement?.kind === "reference" ? resolvePlacement(placement.id) : identity;
+    const boxShapes: StepEntity[] = [];
     for (const shape of references(byId, definition.attributes.Representations, "Representations")) {
       if (shape.type.toUpperCase() !== "IFCSHAPEREPRESENTATION") continue;
+      const identifier = shape.attributes.RepresentationIdentifier;
+      if (identifier?.kind === "string" && identifier.value.toUpperCase() === "BOX") {
+        boxShapes.push(shape);
+        continue;
+      }
       for (const item of references(byId, shape.attributes.Items, "Items")) {
         const body = shape.attributes.RepresentationIdentifier?.kind === "string" &&
           shape.attributes.RepresentationIdentifier.value.toUpperCase() === "BODY";
@@ -272,6 +281,20 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
           if (!tolerant) throw error;
           result.issues.push({ productId: product.id, itemId: item.id, code: "INVALID_ITEM",
             message: error instanceof Error ? error.message : String(error) });
+        }
+      }
+    }
+    if (!result.meshes.some((mesh) => mesh.productId === product.id)) {
+      for (const shape of boxShapes) {
+        for (const item of references(byId, shape.attributes.Items, "Box Items")) {
+          if (item.type.toUpperCase() !== "IFCBOUNDINGBOX") continue;
+          try {
+            appendItem(product, item, matrix, item.id, false);
+          } catch (error) {
+            if (!tolerant) throw error;
+            result.issues.push({ productId: product.id, itemId: item.id, code: "INVALID_ITEM",
+              message: error instanceof Error ? error.message : String(error) });
+          }
         }
       }
     }
@@ -300,7 +323,7 @@ export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): 
     .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP", "IFCFACETEDBREPWITHVOIDS",
       "IFCFACEBASEDSURFACEMODEL",
       "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK", "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE",
-      "IFCSPHERE", "IFCRECTANGULARPYRAMID"]
+      "IFCSPHERE", "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX"]
       .includes(item.itemType.toUpperCase()))
     .map(({ itemId: _itemId, itemType: _itemType, sourceItemId, ...item }) =>
       ({ ...item, faceSetId: sourceItemId }));

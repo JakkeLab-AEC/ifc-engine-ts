@@ -947,3 +947,32 @@ test("mapped column applies target times inverse origin and product placement", 
   assert.equal(resolveIfcProductMeshesReport(cyclic).meshes.length, 8);
   assert.match(resolveIfcProductMeshesReport(cyclic).issues[0].message, /Cyclic IfcMappedItem/);
 });
+
+test("Box representation fills missing Body without duplicating detailed geometry", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/box-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "box-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 96);
+  assert.equal(meshes.filter((mesh) => mesh.itemType === "IfcBoundingBox").length, 1);
+  const roof = meshes.find((mesh) => mesh.productId === 59);
+  assert.equal(roof?.sourceItemId, 62);
+  assert.deepEqual(roof?.points[0], [-0.2, -0.2, 3]);
+  assert.ok(roof?.points[6].every((value, index) => Math.abs(value - [8.2, 6.2, 3.3][index]) < 1e-9));
+  assert.equal(roof?.closed, true);
+  assert.equal(meshes.find((mesh) => mesh.productId === 24)?.sourceItemId, 21);
+
+  const invalid = entities.map((item) => item.id === 62 ? {
+    ...item, attributes: { ...item.attributes, XDim: real(0) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(invalid), /Invalid IfcBoundingBox XDim/);
+  const report = resolveIfcProductMeshesReport(invalid);
+  assert.equal(report.meshes.length, 7);
+  assert.deepEqual(report.issues.map((issue) => [issue.productId, issue.itemId, issue.code]),
+    [[59, 62, "INVALID_ITEM"]]);
+});

@@ -5,7 +5,7 @@ export { createIfcRectangleExtrusion, createIfcProfileExtrusion } from "./extrus
 export { createIfcFacetedBrep, createIfcFacetedBrepWithVoids, createIfcFaceBasedSurfaceModel,
   createIfcShellBasedSurfaceModel } from "./brep.js";
 export { createIfcBlock, createIfcRightCircularCylinder, createIfcRightCircularCone, createIfcSphere,
-  createIfcRectangularPyramid } from "./primitives.js";
+  createIfcRectangularPyramid, createIfcBoundingBox } from "./primitives.js";
 export { resolveIfcMappedItem, multiplyIfcMatrices } from "./mapping.js";
 export { resolveIfcTessellatedProducts, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
   type TessellatedProduct, type IfcProductMesh, type IfcProductMeshIssue, type IfcProductMeshReport } from "./scene.js";

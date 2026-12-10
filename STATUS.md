@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 IFC4 `Box` 표현 대체 표시: `IfcBoundingBox`의 양의 치수·3D Corner를 삼각화하고 제품 배치·길이 단위를 적용한다. `Body`가 있는 제품에서는 Box를 중복 표시하지 않는다. 66 DATA 레코드·8 메시·96 삼각형 fixture를 테스터에서 열어 구조·값 검사 오류 0개를 확인하고 `docs/images/box-building-tester.jpg`를 저장했다. npm test 87/87, 테스터 타입 검사·빌드 통과.
+
 - F 드라이브의 독립 저장소에 npm workspace, TypeScript strict, lockfile, CI를 구성했다.
 - IFC4 ADD2 TC1 EXPRESS 원본을 buildingSMART GitHub의 고정 커밋에서 확보하고 SHA-256을 검증했다. 원본은 Git에서 제외했다.
 - EXPRESS Lexer와 ENTITY/TYPE 선언 AST Parser를 구현했다.

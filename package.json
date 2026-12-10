@@ -37,6 +37,7 @@
     "demo:z-column": "npm run build && node scripts/write-z-column-demo-ifc.mjs",
     "demo:c-column": "npm run build && node scripts/write-c-column-demo-ifc.mjs",
     "demo:block": "npm run build && node scripts/write-block-demo-ifc.mjs",
+    "demo:box": "npm run build && node scripts/write-box-building-demo-ifc.mjs",
     "demo:csg-cylinder": "npm run build && node scripts/write-csg-cylinder-demo-ifc.mjs",
     "demo:csg-cone": "npm run build && node scripts/write-csg-cone-demo-ifc.mjs",
     "demo:csg-sphere": "npm run build && node scripts/write-csg-sphere-demo-ifc.mjs",

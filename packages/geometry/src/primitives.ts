@@ -28,6 +28,29 @@ export function createIfcBlock(entities: readonly StepEntity[], itemId: number):
   });
 }
 
+/** IFC4 axis-aligned bounding box in product-local coordinates. */
+export function createIfcBoundingBox(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const box = entities.find((item) => item.id === itemId);
+  if (box?.type.toUpperCase() !== "IFCBOUNDINGBOX") throw new Error(`Expected IfcBoundingBox #${itemId}`);
+  const cornerValue = box.attributes.Corner;
+  const corner = cornerValue?.kind === "reference" ? entities.find((item) => item.id === cornerValue.id) : undefined;
+  if (corner?.type.toUpperCase() !== "IFCCARTESIANPOINT") throw new Error("Expected IfcBoundingBox Corner point");
+  const coordinates = corner.attributes.Coordinates;
+  if (coordinates?.kind !== "aggregate" || coordinates.values.length !== 3 ||
+    coordinates.values.some((value) => (value.kind !== "integer" && value.kind !== "real") || !Number.isFinite(value.value))) {
+    throw new Error("Invalid IfcBoundingBox Corner coordinates");
+  }
+  const [cx, cy, cz] = coordinates.values.map((value) => (value as { value: number }).value);
+  const x = length(box.attributes.XDim, "XDim", "IfcBoundingBox");
+  const y = length(box.attributes.YDim, "YDim", "IfcBoundingBox");
+  const z = length(box.attributes.ZDim, "ZDim", "IfcBoundingBox");
+  const points: Point3[] = [[cx, cy, cz], [cx + x, cy, cz], [cx + x, cy + y, cz], [cx, cy + y, cz],
+    [cx, cy, cz + z], [cx + x, cy, cz + z], [cx + x, cy + y, cz + z], [cx, cy + y, cz + z]];
+  const triangles: Triangle[] = [[1, 3, 2], [1, 4, 3], [5, 6, 7], [5, 7, 8],
+    [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 4, 8], [3, 8, 7], [4, 1, 5], [4, 5, 8]];
+  return { points, triangles };
+}
+
 /** IFC4 circular cylinder with its bottom cap centred at the primitive origin. */
 export function createIfcRightCircularCylinder(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const cylinder = entities.find((item) => item.id === itemId);

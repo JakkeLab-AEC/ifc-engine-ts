@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -182,6 +182,7 @@ function App() {
         <div className="header-actions">
           <div className="sample-actions" aria-label="IFC 샘플 목록">
           <button type="button" className="button secondary" onClick={() => void openSample("small-building.ifc")} disabled={busy}>건물 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("box-building.ifc")} disabled={busy}>Box 대체 형상</button>
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
             <button type="button" className="button secondary" onClick={() => void openSample("block-building.ifc")} disabled={busy}>Block 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-column-building.ifc")} disabled={busy}>기둥 샘플</button>
