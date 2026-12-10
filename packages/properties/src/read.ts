@@ -6,8 +6,9 @@ export interface IfcPropertyEntry {
   name: string;
   /** IFC typed value or quantity entity type; values retain their stored units. */
   type: string;
-  value: string | number | boolean | null;
+  value: string | number | boolean | null | readonly (string | number | boolean)[];
   unitId?: number;
+  enumerationId?: number;
 }
 
 export interface IfcPropertySet {
@@ -49,6 +50,15 @@ function nominal(value: StepValue | undefined): { type: string; value: IfcProper
   return null;
 }
 
+function valueList(value: StepValue | undefined): { type: string; value: readonly (string | number | boolean)[] } | null {
+  if (value?.kind !== "aggregate" || !value.values.length) return null;
+  const parsed = value.values.map((item) => nominal(item));
+  if (parsed.some((item) => !item || item.value === null || Array.isArray(item.value))) return null;
+  const type = parsed[0]!.type;
+  if (parsed.some((item) => item!.type.toUpperCase() !== type.toUpperCase())) return null;
+  return { type, value: parsed.map((item) => item!.value as string | number | boolean) };
+}
+
 /** Read direct and type-level IFC4 Pset/Qto values without converting stored quantity units. */
 export function readIfcProductProperties(entities: readonly StepEntity[], productId: number): IfcProductProperties {
   if (!Number.isSafeInteger(productId) || productId < 1) throw new Error("Invalid IFC product id");
@@ -70,13 +80,41 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
       if (!entry) { result.issues.push(`Missing property or quantity #${id}`); continue; }
       const name = text(entry.attributes.Name) ?? `#${entry.id}`;
       if (kind === "property-set") {
-        if (entry.type.toUpperCase() !== "IFCPROPERTYSINGLEVALUE") {
-          result.issues.push(`Unsupported property #${id} ${entry.type}`); continue;
+        const propertyType = entry.type.toUpperCase();
+        if (propertyType === "IFCPROPERTYSINGLEVALUE") {
+          const parsed = nominal(entry.attributes.NominalValue);
+          if (!parsed) { result.issues.push(`Unsupported nominal value at #${id}`); continue; }
+          const unit = entry.attributes.Unit;
+          set.entries.push({ id, name, ...parsed, ...(unit?.kind === "reference" ? { unitId: unit.id } : {}) });
+        } else if (propertyType === "IFCPROPERTYLISTVALUE" || propertyType === "IFCPROPERTYENUMERATEDVALUE") {
+          const valueAttribute = propertyType === "IFCPROPERTYLISTVALUE" ? "ListValues" : "EnumerationValues";
+          const values = entry.attributes[valueAttribute];
+          const parsed = !values || values.kind === "null" ? { type: "NULL", value: null } : valueList(values);
+          if (!parsed) { result.issues.push(`Invalid ${valueAttribute} at #${id}`); continue; }
+          let unit = entry.attributes.Unit;
+          let enumerationId: number | undefined;
+          if (propertyType === "IFCPROPERTYENUMERATEDVALUE") {
+            const reference = entry.attributes.EnumerationReference;
+            if (reference && reference.kind !== "null") {
+              const enumeration = reference.kind === "reference" ? byId.get(reference.id) : undefined;
+              if (enumeration?.type.toUpperCase() !== "IFCPROPERTYENUMERATION") {
+                result.issues.push(`Invalid EnumerationReference at #${id}`); continue;
+              }
+              enumerationId = enumeration.id;
+              unit = enumeration.attributes.Unit;
+              const allowed = enumeration.attributes.EnumerationValues;
+              if (values?.kind === "aggregate" && (allowed?.kind !== "aggregate" ||
+                values.values.some((value) => !allowed.values.some((candidate) =>
+                  JSON.stringify(candidate) === JSON.stringify(value))))) {
+                result.issues.push(`Enumeration value outside reference at #${id}`); continue;
+              }
+            }
+          }
+          set.entries.push({ id, name, ...parsed, ...(unit?.kind === "reference" ? { unitId: unit.id } : {}),
+            ...(enumerationId ? { enumerationId } : {}) });
+        } else {
+          result.issues.push(`Unsupported property #${id} ${entry.type}`);
         }
-        const parsed = nominal(entry.attributes.NominalValue);
-        if (!parsed) { result.issues.push(`Unsupported nominal value at #${id}`); continue; }
-        const unit = entry.attributes.Unit;
-        set.entries.push({ id, name, ...parsed, ...(unit?.kind === "reference" ? { unitId: unit.id } : {}) });
       } else {
         const quantityType = entry.type.toUpperCase();
         const attribute = quantityType === "IFCQUANTITYLENGTH" ? "LengthValue" :

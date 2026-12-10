@@ -84,12 +84,45 @@ test("property reader reports unsupported members without hiding valid values", 
     ],
   });
   const mixed = properties.map((item) => item.id === 2 ? {
-    ...item, type: "IfcPropertyListValue", attributes: { Name: { kind: "string", value: "B" } },
+    ...item, type: "IfcPropertyTableValue", attributes: { Name: { kind: "string", value: "B" } },
   } : item);
   const result = readIfcProductProperties(mixed, 24);
   assert.deepEqual(result.sets[0].entries.map((entry) => entry.name), ["A"]);
   assert.match(result.issues[0], /Unsupported property #2/);
   assert.deepEqual(readIfcProductProperties(mixed, 25).sets, []);
+});
+
+test("list and enumerated property values retain IFC types and reference membership", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/property-values-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "property-values-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const properties = readIfcProductProperties(entities, 24);
+  assert.deepEqual(properties.issues, []);
+  assert.equal(properties.sets.length, 2);
+  assert.deepEqual(properties.sets[0].entries.slice(-2).map(({ name, type, value, enumerationId }) =>
+    [name, type, value, enumerationId ?? null]), [
+    ["FireCompartments", "IFCLABEL", ["A", "B"], null],
+    ["DesignStatus", "IFCLABEL", ["Approved"], 72],
+  ]);
+  const outside = entities.map((item) => item.id === 73 ? {
+    ...item, attributes: { ...item.attributes, EnumerationValues: {
+      kind: "aggregate", values: [{ kind: "typed", type: "IfcLabel", value: { kind: "string", value: "Rejected" } }],
+    } },
+  } : item);
+  const report = readIfcProductProperties(outside, 24);
+  assert.equal(report.sets[0].entries.length, 4);
+  assert.match(report.issues[0], /outside reference at #73/);
+  const mixed = entities.map((item) => item.id === 71 ? {
+    ...item, attributes: { ...item.attributes, ListValues: { kind: "aggregate", values: [
+      { kind: "typed", type: "IfcLabel", value: { kind: "string", value: "A" } },
+      { kind: "typed", type: "IfcInteger", value: { kind: "integer", value: 1 } },
+    ] } },
+  } : item);
+  assert.match(readIfcProductProperties(mixed, 24).issues[0], /Invalid ListValues at #71/);
 });
 
 test("type relationship contributes an inherited Pset beside direct Pset and Qto", async () => {
