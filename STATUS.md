@@ -30,6 +30,8 @@
 - RWDesigner glTF JSON 내보내기 형식에 대응하는 정적 메시 IFC 변환 CLI를 추가했다. 내장 버퍼·삼각형·노드 변환과 밀리미터→미터 배율을 합성 fixture로 검증했다. npm test 34/34 통과. 실제 RWDesigner 객체 내보내기 검증은 최종 통합 단계에서 진행한다.
 - 7개 `0.1.0` tarball을 생성하고 저장소 밖 임시 소비자 폴더에 오프라인 설치했다. 통합 패키지의 parser, schema compiler, Reader, Writer 진입점이 설치된 `node_modules`에서 모두 함수로 로드됨을 확인했다. GitHub Packages 인증 계정은 `JakkeLab`으로 확인했으며 실제 게시 전 최종 통합 테스트가 남았다.
 - P1-05 초기 구현: 렌더러 의존성이 없는 `@jakkelab-aec/ifc-geometry`를 추가했다. 유한 좌표·1 기반 인덱스 검사, 회전·이동·단위 배율·반사 시 면 방향 처리, IFC4 삼각 표현 Entity 생성을 제공한다. 건물 fixture와 glTF 변환기가 공통 API를 사용한다. npm test 37/37, 테스터 타입 검사·빌드, 생산 의존성 감사 0건, geometry dry-run pack 통과. 배포 후보는 통합 진입점 포함 총 8개 패키지다.
+- RWDesigner 통합 앱의 보강빔 UI 시험에서 객체 2개 glTF 내보내기와 뷰포트 경계 비교가 통과했다. 해당 파일을 IFC4로 변환해 2개 메시·88개 삼각형·27개 DATA 레코드·36개 참조·구조 오류 0개를 테스터에서 확인했다. 생성 IFC는 Git에서 제외한 로컬 시험 산출물이다.
+- P1-06 초기 구현: `@jakkelab-aec/ifc-properties`가 단일 속성값 Pset과 길이·면적·체적 Qto 및 부재 관계를 생성한다. 건물 fixture에 속성 3개와 수량 3개를 붙인 70개 레코드 IFC의 STEP 왕복을 확인했다. npm test 39/39, 테스터 타입 검사·빌드, 생산 의존성 감사 0건, properties dry-run pack 통과. 배포 후보는 총 9개 패키지다.
 
 ## 현재 범위
 

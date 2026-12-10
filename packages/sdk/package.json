@@ -14,6 +14,7 @@
   "dependencies": {
     "@jakkelab-aec/ifc-express-parser": "0.1.0",
     "@jakkelab-aec/ifc-geometry": "0.1.0",
+    "@jakkelab-aec/ifc-properties": "0.1.0",
     "@jakkelab-aec/ifc-schema-model": "0.1.0",
     "@jakkelab-aec/ifc-step-codec": "0.1.0",
     "@jakkelab-aec/ifc-step-inspect": "0.1.0",

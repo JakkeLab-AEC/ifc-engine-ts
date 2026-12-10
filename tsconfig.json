@@ -7,6 +7,7 @@
     { "path": "./packages/step-codec" },
     { "path": "./packages/step-writer" },
     { "path": "./packages/geometry" },
+    { "path": "./packages/properties" },
     { "path": "./packages/step-reader" },
     { "path": "./packages/sdk" }
   ]

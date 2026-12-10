@@ -1,0 +1,134 @@
+import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
+import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
+
+export type PropertyValue =
+  | { kind: "label" | "text"; value: string }
+  | { kind: "boolean"; value: boolean }
+  | { kind: "integer" | "real" | "length" | "area" | "volume"; value: number };
+
+export interface PropertySpec {
+  name: string;
+  value: PropertyValue;
+  description?: string;
+}
+
+export interface QuantitySpec {
+  name: string;
+  kind: "length" | "area" | "volume";
+  value: number;
+  description?: string;
+  /** Optional IfcNamedUnit; omit to use project units. */
+  unitId?: number;
+}
+
+interface SetOptions {
+  baseId: number;
+  name: string;
+  targetIds: readonly number[];
+  setGlobalId: string;
+  relationGlobalId: string;
+}
+
+export interface PropertySetOptions extends SetOptions { properties: readonly PropertySpec[]; }
+export interface ElementQuantityOptions extends SetOptions { quantities: readonly QuantitySpec[]; methodOfMeasurement?: string; }
+
+const ref = (id: number): StepValue => ({ kind: "reference", id });
+const str = (value: string): StepValue => ({ kind: "string", value });
+const list = (values: StepValue[]): StepValue => ({ kind: "aggregate", values });
+
+function checkName(name: string, label: string): void {
+  if (!name.trim() || name.length > 255) throw new Error(`Invalid ${label} name`);
+}
+
+function checkId(id: number): void {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("Invalid IFC entity id");
+}
+
+function checkOptions(options: SetOptions, count: number): void {
+  checkId(options.baseId);
+  if (!Number.isSafeInteger(count) || count < 1 || options.baseId + count + 1 > Number.MAX_SAFE_INTEGER) {
+    throw new Error("Invalid property or quantity count");
+  }
+  checkName(options.name, "set");
+  if (!options.targetIds.length || new Set(options.targetIds).size !== options.targetIds.length) {
+    throw new Error("Target objects must be nonempty and unique");
+  }
+  options.targetIds.forEach(checkId);
+  for (const guid of [options.setGlobalId, options.relationGlobalId]) {
+    if (!/^[0-3][0-9A-Za-z_$]{21}$/.test(guid)) throw new Error("Invalid IFC GlobalId");
+  }
+  if (options.setGlobalId === options.relationGlobalId) throw new Error("Duplicate IFC GlobalId");
+}
+
+function relation(id: number, targetIds: readonly number[], setId: number, globalId: string): StepEntity {
+  return { id, type: "IfcRelDefinesByProperties", attributes: {
+    GlobalId: str(globalId), RelatedObjects: list(targetIds.map(ref)), RelatingPropertyDefinition: ref(setId),
+  } };
+}
+
+function nominalValue(value: PropertyValue): StepValue {
+  const type = {
+    label: "IfcLabel", text: "IfcText", boolean: "IfcBoolean", integer: "IfcInteger",
+    real: "IfcReal", length: "IfcLengthMeasure", area: "IfcAreaMeasure", volume: "IfcVolumeMeasure",
+  }[value.kind];
+  if (value.kind === "label" || value.kind === "text") {
+    if (value.kind === "label" && value.value.length > 255) throw new Error("IfcLabel exceeds 255 characters");
+    return { kind: "typed", type, value: str(value.value) };
+  }
+  if (value.kind === "boolean") {
+    return { kind: "typed", type, value: { kind: "enum", value: value.value ? "T" : "F" } };
+  }
+  if (typeof value.value !== "number" || !Number.isFinite(value.value) ||
+    (value.kind === "integer" && !Number.isSafeInteger(value.value))) {
+    throw new Error("Invalid property number");
+  }
+  return { kind: "typed", type, value: { kind: value.kind === "integer" ? "integer" : "real", value: value.value } };
+}
+
+/** Create IfcPropertySingleValue entities, one IfcPropertySet and its relation. */
+export function createPropertySetEntities(options: PropertySetOptions): StepEntity[] {
+  checkOptions(options, options.properties.length);
+  const names = new Set<string>();
+  const properties = options.properties.map((spec, index): StepEntity => {
+    checkName(spec.name, "property");
+    if (names.has(spec.name)) throw new Error("Duplicate property name " + spec.name);
+    names.add(spec.name);
+    const attributes: Record<string, StepValue> = { Name: str(spec.name), NominalValue: nominalValue(spec.value) };
+    if (spec.description !== undefined) attributes.Description = str(spec.description);
+    return { id: options.baseId + index, type: "IfcPropertySingleValue", attributes };
+  });
+  const setId = options.baseId + properties.length;
+  return [...properties,
+    { id: setId, type: "IfcPropertySet", attributes: {
+      GlobalId: str(options.setGlobalId), Name: str(options.name), HasProperties: list(properties.map((property) => ref(property.id))),
+    } },
+    relation(setId + 1, options.targetIds, setId, options.relationGlobalId),
+  ];
+}
+
+/** Create IfcQuantityLength/Area/Volume entities, one IfcElementQuantity and its relation. */
+export function createElementQuantityEntities(options: ElementQuantityOptions): StepEntity[] {
+  checkOptions(options, options.quantities.length);
+  const names = new Set<string>();
+  const quantities = options.quantities.map((spec, index): StepEntity => {
+    checkName(spec.name, "quantity");
+    if (names.has(spec.name)) throw new Error("Duplicate quantity name " + spec.name);
+    names.add(spec.name);
+    if (!Number.isFinite(spec.value) || spec.value < 0) throw new Error("Quantity must be a finite nonnegative number");
+    if (spec.unitId !== undefined) checkId(spec.unitId);
+    const type = { length: "IfcQuantityLength", area: "IfcQuantityArea", volume: "IfcQuantityVolume" }[spec.kind];
+    if (!type) throw new Error("Unsupported quantity kind");
+    const valueName = { length: "LengthValue", area: "AreaValue", volume: "VolumeValue" }[spec.kind];
+    const attributes: Record<string, StepValue> = { Name: str(spec.name), [valueName]: { kind: "real", value: spec.value } };
+    if (spec.description !== undefined) attributes.Description = str(spec.description);
+    if (spec.unitId !== undefined) attributes.Unit = ref(spec.unitId);
+    return { id: options.baseId + index, type, attributes };
+  });
+  const setId = options.baseId + quantities.length;
+  const attributes: Record<string, StepValue> = {
+    GlobalId: str(options.setGlobalId), Name: str(options.name), Quantities: list(quantities.map((quantity) => ref(quantity.id))),
+  };
+  if (options.methodOfMeasurement !== undefined) attributes.MethodOfMeasurement = str(options.methodOfMeasurement);
+  return [...quantities, { id: setId, type: "IfcElementQuantity", attributes },
+    relation(setId + 1, options.targetIds, setId, options.relationGlobalId)];
+}

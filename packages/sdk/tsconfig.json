@@ -6,7 +6,8 @@
   },
   "include": ["src/**/*.ts"],
   "references": [
-    { "path": "../express-parser" }, { "path": "../geometry" }, { "path": "../schema-model" },
+    { "path": "../express-parser" }, { "path": "../geometry" },
+    { "path": "../properties" }, { "path": "../schema-model" },
     { "path": "../step-codec" }, { "path": "../step-inspect" },
     { "path": "../step-reader" }, { "path": "../step-writer" }
   ]

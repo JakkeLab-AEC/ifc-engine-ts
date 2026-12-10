@@ -2,7 +2,7 @@
 
 공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. 현재 EXPRESS Lexer·선언 AST Parser, STEP 속성 슬롯 생성기, 기본 값 codec, 파일 구조 검사기와 단순 Entity STEP Writer·Reader를 제공한다. 완전한 IFC 프로젝트 Writer·Reader와 일반 형상 해석은 아직 구현되지 않았다.
 
-GitHub Packages 배포를 위해 `@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 7개를 `0.1.0`으로 준비했다. 현재 패키지 이름과 버전은 초기 배포 후보이며 실제 게시 상태는 GitHub Packages에서 확인한다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
+GitHub Packages 배포를 위해 `@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 8개를 `0.1.0`으로 준비했다. 현재 패키지 이름과 버전은 초기 배포 후보이며 실제 게시 상태는 GitHub Packages에서 확인한다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
 
 ## 시작
 
@@ -47,6 +47,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 `npm run demo:building`은 바닥, 네 면의 벽, 전면 문 개구부, 지붕으로 구성된 8개 메시 건물을 `generated/small-building.ifc`에 생성한다. 60개 Entity와 96개 삼각형을 갖춘 합성 테스트 파일이며, 생성 시 구조 검사와 Reader/Writer 왕복을 확인한다.
 
 `@jakkelab-aec/ifc-geometry`의 `transformTessellation`은 열 우선 4×4 아핀 행렬과 단위 배율을 적용한다. 반사 변환이면 삼각형의 면 방향을 뒤집는다. `createTriangulatedRepresentation`은 점 목록, face set, shape representation, product definition shape Entity 4개를 연속 ID로 만든다. 입력 삼각형 인덱스는 IFC와 같은 1부터 시작한다. 건물 생성기와 glTF 변환기가 이 API를 사용한다.
+
+`@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 `IfcPropertySingleValue`, `IfcPropertySet`, `IfcRelDefinesByProperties`를 만들며 Label/Text/Boolean/Integer/Real/Length/Area/Volume 값을 타입 지정 STEP 값으로 기록한다. `createElementQuantityEntities`는 길이·면적·체적 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 지원 수량은 세 종류이며 다른 Quantity Entity와 복잡한 속성은 후속 범위다.
 
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.
 
@@ -111,6 +113,6 @@ npm pack --dry-run --workspace @jakkelab-aec/ifc-engine-ts
 npm run publish:github
 ~~~
 
-`publish:github`는 하위 패키지 7개와 통합 진입점을 의존성 순서로 게시한다. GitHub Packages에 게시하려면 `@jakkelab-aec` 범위의 쓰기 권한이 있는 npm 인증이 필요하다. 설정 파일에는 토큰을 넣지 않는다.
+`publish:github`는 하위 패키지 8개와 통합 진입점을 의존성 순서로 게시한다. GitHub Packages에 게시하려면 `@jakkelab-aec` 범위의 쓰기 권한이 있는 npm 인증이 필요하다. 설정 파일에는 토큰을 넣지 않는다.
 
 배포 패키지에는 공식 IFC EXPRESS 원본이나 생성 스키마 JSON을 넣지 않는다. Reader/Writer 사용자는 `parseSchema`와 `compileSchema`로 별도 확보한 IFC4 스키마를 컴파일해야 한다.
