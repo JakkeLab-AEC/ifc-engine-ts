@@ -28,6 +28,8 @@ export interface IfcProductMesh extends Omit<TessellatedProduct, "faceSetId"> {
   sourceItemId: number;
   /** IFC surface colour components in the 0–1 range, when a styled item supplies shading. */
   color?: readonly [number, number, number];
+  /** Per-triangle colours from IfcIndexedColourMap, aligned with triangles. */
+  faceColors?: readonly (readonly [number, number, number])[];
   /** Three.js style alpha, converted from IFC Transparency (1 = clear). */
   opacity?: number;
 }
@@ -135,6 +137,29 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
 
 interface SurfaceAppearance { color: readonly [number, number, number]; opacity: number }
 
+function indexedFaceColours(byId: Map<number, StepEntity>, map: StepEntity,
+  triangleCount: number): { colors: Array<readonly [number, number, number]>; opacity?: number } {
+  const palette = referenced(byId, map.attributes.Colours, "Colours");
+  if (palette.type.toUpperCase() !== "IFCCOLOURRGBLIST" || palette.attributes.ColourList?.kind !== "aggregate") {
+    throw new Error("Invalid indexed colour palette");
+  }
+  const colors = palette.attributes.ColourList.values.map((row) => {
+    const components = numbers(row, "ColourList") as [number, number, number];
+    if (components.some((value) => value < 0 || value > 1)) throw new Error("Invalid indexed colour component");
+    return components;
+  });
+  const indices = integers(map.attributes.ColourIndex, "ColourIndex");
+  if (indices.length !== triangleCount || indices.some((index) => index > colors.length)) {
+    throw new Error("Indexed colour count or index does not match triangles");
+  }
+  const opacity = map.attributes.Opacity;
+  if (opacity && opacity.kind !== "null" &&
+    ((opacity.kind !== "real" && opacity.kind !== "integer") || !Number.isFinite(opacity.value) ||
+      opacity.value < 0 || opacity.value > 1)) throw new Error("Invalid indexed colour opacity");
+  return { colors: indices.map((index) => colors[index - 1]),
+    ...((opacity?.kind === "real" || opacity?.kind === "integer") ? { opacity: opacity.value } : {}) };
+}
+
 function surfaceAppearances(entities: readonly StepEntity[], byId: Map<number, StepEntity>): Map<number, SurfaceAppearance> {
   const appearances = new Map<number, SurfaceAppearance>();
   for (const styled of entities) {
@@ -176,6 +201,9 @@ function surfaceAppearances(entities: readonly StepEntity[], byId: Map<number, S
 function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: boolean): IfcProductMeshReport {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const appearances = surfaceAppearances(entities, byId);
+  const colourMaps = new Map<number, StepEntity>();
+  for (const entity of entities) if (entity.type.toUpperCase() === "IFCINDEXEDCOLOURMAP" &&
+    entity.attributes.MappedTo?.kind === "reference") colourMaps.set(entity.attributes.MappedTo.id, entity);
   const unitScale = resolveIfcLengthUnitScale(entities);
   const resolvePlacement = createIfcPlacementResolver(entities);
   const result: IfcProductMeshReport = { meshes: [], issues: [] };
@@ -245,6 +273,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     const closed = item.attributes.Closed;
     const name = product.attributes.Name;
     const appearance = appearances.get(item.id) ?? appearances.get(displayItemId);
+    const indexed = itemType === "IFCTRIANGULATEDFACESET" && colourMaps.has(item.id) ?
+      indexedFaceColours(byId, colourMaps.get(item.id)!, transformed.triangles.length) : undefined;
     result.meshes.push({ productId: product.id, productType: product.type,
       name: name?.kind === "string" ? name.value : null, itemId: displayItemId, itemType: item.type,
       sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",
@@ -252,7 +282,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
         "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE",
         "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX"].includes(itemType) ? true :
         closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null,
-      ...(appearance ?? {}) });
+      ...(appearance ?? {}), ...(indexed ? { faceColors: indexed.colors } : {}),
+      ...(indexed?.opacity !== undefined ? { opacity: indexed.opacity } : {}) });
   }
 
   for (const product of entities) {

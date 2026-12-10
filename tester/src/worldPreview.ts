@@ -26,7 +26,9 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
   let pointCount = 0;
   let budgetSkipped = 0;
   for (const product of products) {
-    if (result.meshes.length >= MAX_MESHES || pointCount + product.points.length > MAX_POINTS ||
+    const coloured = product.faceColors?.length === product.triangles.length;
+    const renderPoints = coloured ? product.triangles.length * 3 : product.points.length;
+    if (result.meshes.length >= MAX_MESHES || pointCount + renderPoints > MAX_POINTS ||
       result.triangleCount + product.triangles.length > MAX_TRIANGLES) {
       result.skippedCount++;
       budgetSkipped++;
@@ -35,12 +37,15 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
     result.meshes.push({
       recordId: product.itemId,
       productId: product.productId,
-      positions: product.points.flatMap((point) => [...point]),
-      indices: product.triangles.flatMap((triangle) => triangle.map((index) => index - 1)),
+      positions: coloured ? product.triangles.flatMap((triangle) => triangle.flatMap((index) =>
+        [...product.points[index - 1]])) : product.points.flatMap((point) => [...point]),
+      indices: coloured ? Array.from({ length: renderPoints }, (_, index) => index) :
+        product.triangles.flatMap((triangle) => triangle.map((index) => index - 1)),
+      ...(coloured ? { vertexColors: product.faceColors!.flatMap((color) => [...color, ...color, ...color]) } : {}),
       ...(product.color ? { color: product.color } : {}),
       ...(product.opacity !== undefined ? { opacity: product.opacity } : {}),
     });
-    pointCount += product.points.length;
+    pointCount += renderPoints;
     result.triangleCount += product.triangles.length;
   }
   if (budgetSkipped) result.notes.push(`${budgetSkipped} product meshes exceeded the preview limit.`);

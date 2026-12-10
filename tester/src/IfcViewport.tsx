@@ -147,11 +147,22 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       geometry.setIndex(preview.indices);
+      const hasVertexColors = preview.vertexColors?.length === preview.positions.length;
+      if (hasVertexColors) {
+        const colors = new Float32Array(preview.vertexColors!.length);
+        for (let index = 0; index < colors.length; index += 3) {
+          const color = new THREE.Color().setRGB(preview.vertexColors![index],
+            preview.vertexColors![index + 1], preview.vertexColors![index + 2], THREE.SRGBColorSpace);
+          colors[index] = color.r; colors[index + 1] = color.g; colors[index + 2] = color.b;
+        }
+        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      }
       geometry.computeVertexNormals();
-      const baseColor = preview.color ? new THREE.Color().setRGB(
+      const baseColor = hasVertexColors ? new THREE.Color("#ffffff") : preview.color ? new THREE.Color().setRGB(
         preview.color[0], preview.color[1], preview.color[2], THREE.SRGBColorSpace) : new THREE.Color("#53b9b5");
       const material = new THREE.MeshStandardMaterial({
         color: preview.recordId === selectedRecordId ? new THREE.Color("#f4bd65") : baseColor,
+        vertexColors: hasVertexColors && preview.recordId !== selectedRecordId,
         metalness: 0.08,
         roughness: 0.62,
         side: THREE.DoubleSide,
@@ -163,6 +174,7 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.recordId = preview.recordId;
       mesh.userData.baseColor = baseColor;
+      mesh.userData.hasVertexColors = hasVertexColors;
       group.add(mesh);
     }
     camera.near = Math.max(radius / 10000, 0.001);
@@ -181,6 +193,8 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       const material = mesh.material as THREE.MeshStandardMaterial;
       material.color.copy(mesh.userData.recordId === selectedRecordId ?
         new THREE.Color("#f4bd65") : mesh.userData.baseColor as THREE.Color);
+      const vertexColors = mesh.userData.hasVertexColors && mesh.userData.recordId !== selectedRecordId;
+      if (material.vertexColors !== vertexColors) { material.vertexColors = vertexColors; material.needsUpdate = true; }
     }
   }, [selectedRecordId, meshes]);
 

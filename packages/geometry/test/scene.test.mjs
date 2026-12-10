@@ -10,6 +10,7 @@ import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-
 
 const ref = (id) => ({ kind: "reference", id });
 const real = (value) => ({ kind: "real", value });
+const integer = (value) => ({ kind: "integer", value });
 const aggregate = (values) => ({ kind: "aggregate", values });
 
 test("scene resolver follows building products to eight world-metre face sets", async () => {
@@ -838,6 +839,33 @@ test("styled items supply IFC surface colours without changing geometry", async 
     ...item, attributes: { ...item.attributes, Red: real(1.2) },
   } : item);
   assert.equal(resolveIfcProductMeshes(invalid).find((mesh) => mesh.sourceItemId === 56)?.color, undefined);
+});
+
+test("indexed colour map assigns one RGB colour per roof triangle", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/indexed-colour-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "indexed-colour-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 96);
+  const roof = meshes.find((mesh) => mesh.productId === 59);
+  assert.deepEqual(roof?.faceColors?.slice(0, 6), [
+    [0.92, 0.24, 0.2], [0.92, 0.24, 0.2], [0.16, 0.52, 0.9],
+    [0.16, 0.52, 0.9], [0.94, 0.76, 0.19], [0.94, 0.76, 0.19],
+  ]);
+  assert.equal(roof?.opacity, 0.9);
+  const invalid = entities.map((item) => item.id === 62 ? {
+    ...item, attributes: { ...item.attributes, ColourIndex: aggregate([real(4), ...Array(11).fill(real(1))]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /Invalid ColourIndex/);
+  const outOfPalette = entities.map((item) => item.id === 62 ? {
+    ...item, attributes: { ...item.attributes, ColourIndex: aggregate([integer(4), ...Array(11).fill(integer(1))]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(outOfPalette).issues[0].message, /does not match triangles/);
 });
 
 test("IFC surface transparency becomes scene opacity", async () => {
