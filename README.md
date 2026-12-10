@@ -148,6 +148,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `createMaterialEntities`는 단일 `IfcMaterial`과 제품·타입 `IfcRelAssociatesMaterial`을 작성한다. `npm run demo:material-writer`와 테스터의 **재료 Writer** 샘플에서 [작성·왕복 기록](docs/ifc4-material-writer.md)을 재현할 수 있다.
 
+`createMaterialLayerSetEntities`는 순서가 있는 재료층, 층 집합과 사용 방향, 제품·타입 할당을 작성한다. `npm run demo:material-layer-writer`와 테스터의 **벽 재료층 Writer** 샘플에서 [벽돌·단열층 기록](docs/ifc4-material-layer-writer.md)을 재현할 수 있다.
+
 `compressIfcGuid(crypto.randomUUID())`는 표준 UUID를 22자리 IFC GlobalId로 변환한다. `expandIfcGuid`는 역변환한다. 데모 fixture의 고정 ID는 재현성 확보용이므로 서로 다른 실제 모델에서는 새 UUID를 생성해야 한다.
 
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.

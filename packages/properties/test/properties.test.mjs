@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -558,6 +558,31 @@ test("material builder writes a direct material association", async () => {
     [{ targetIds: [24, 24] }, /nonempty and unique/],
     [{ category: " " }, /material category/],
   ]) assert.throws(() => createMaterialEntities({ ...options, ...override }), error);
+});
+
+test("material layer builder writes ordered wall layers and usage", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/material-layer-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 67);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "material-layer-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(entities.slice(-7).map(({ id, type }) => [id, type]), [
+    [61, "IfcMaterial"], [62, "IfcMaterialLayer"], [63, "IfcMaterial"], [64, "IfcMaterialLayer"],
+    [65, "IfcMaterialLayerSet"], [66, "IfcMaterialLayerSetUsage"], [67, "IfcRelAssociatesMaterial"],
+  ]);
+  const result = readIfcProductMaterials(entities, 29);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments[0].parts.map(({ name, thickness }) => [name, thickness]),
+    [["Brick outer", 0.12], ["Thermal layer", 0.08]]);
+  const options = { baseId: 61, name: "Wall", targetIds: [29], relationGlobalId: guid(67) };
+  for (const [override, error] of [
+    [{ layers: [] }, /layer count/],
+    [{ layers: [{ materialName: "Brick", layerName: "Outer", thickness: -0.1 }] }, /thickness/],
+    [{ layers: [{ materialName: "Brick", layerName: "Outer", thickness: 0.1 }], direction: "AXIS4" }, /direction/],
+  ]) assert.throws(() => createMaterialLayerSetEntities({ ...options, ...override }), error);
 });
 
 test("material list assignment retains each named material", async () => {
