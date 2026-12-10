@@ -36,4 +36,4 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 범용 SDK를 독립 패키지로 개발한다. 초기 실용 목표는 IFC4 Writer로 부재별 형상, 속성, 수량을 전달하는 것이다. 그 뒤 Reader, 의미 해석, 형상 처리, Three.js 어댑터와 독립 뷰어를 순서대로 개발한다. 회사 전용 매핑 및 산출 규칙은 이 저장소에 포함하지 않는다.
 
-진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 패키지명과 라이선스는 공개 전에 확정한다. GitHub 공개와 npm 배포는 아직 하지 않았다.
+진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. 패키지명과 라이선스는 공개 전에 확정한다. npm 배포는 아직 하지 않았다.

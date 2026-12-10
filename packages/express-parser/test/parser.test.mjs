@@ -17,6 +17,15 @@ test("lexer rejects malformed input with a source location", () => {
     error instanceof ExpressSyntaxError && error.line === 1 && error.column === 1);
   assert.throws(() => tokenize("1E+"), /Invalid exponent at 1:1/);
   assert.throws(() => tokenize("'unclosed"), /Unterminated string at 1:1/);
+  assert.throws(() => tokenize("\n@"), /Unexpected character "@" at 2:1/);
+});
+
+test("lexer recognizes original checkpoint composite operators and BOM", () => {
+  const tokens = tokenize("\uFEFF-- note\r\nA :<>: :=: <* ** <= >= <> := || B");
+  assert.deepEqual(tokens.map((token) => token.text),
+    ["A", ":<>:", ":=:", "<*", "**", "<=", ">=", "<>", ":=", "||", "B"]);
+  assert.equal(tokens[0].line, 2);
+  assert.equal(tokens[0].column, 1);
 });
 
 test("parser reads entity inheritance, optional attributes and type members", () => {

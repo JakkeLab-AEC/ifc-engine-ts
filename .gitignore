@@ -6,3 +6,4 @@ coverage/
 .upstream-ifc-release/
 references/ifc4/*.exp
 references/ifc4/*.zip
+references/ifc4/*.tmp

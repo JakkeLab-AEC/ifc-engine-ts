@@ -9,7 +9,7 @@ export interface Token {
   column: number;
 }
 
-export class ExpressSyntaxError extends Error {
+export class ExpressSyntaxError extends SyntaxError {
   constructor(message: string, readonly line: number, readonly column: number) {
     super(message + " at " + line + ":" + column);
     this.name = "ExpressSyntaxError";
@@ -19,8 +19,9 @@ export class ExpressSyntaxError extends Error {
 const identifierStart = /[A-Za-z_]/;
 const identifierPart = /[A-Za-z_0-9]/;
 const digit = /[0-9]/;
-const symbols = new Set("()[]{}.,;:=?+-*/<>\\|!#@%");
-const pairedSymbols = new Set([":=", "<=", ">=", "<>", "||", "**", ".."]);
+const symbols = new Set("()[]{}.,;:=?+-*/<>\\|!%");
+// Longest first: the three- and four-character EXPRESS operators must win.
+const multiSymbols = [":<>:", ":=:", "<*", "**", "<=", ">=", "<>", ":=", "||", ".."];
 
 /** Tokenizes EXPRESS source without changing its spelling or source offsets. */
 export function tokenize(source: string): Token[] {
@@ -124,13 +125,8 @@ export function tokenize(source: string): Token[] {
       if (!closed) error("Unterminated string", startLine, startColumn);
     } else if (symbols.has(char)) {
       kind = "symbol";
-      const pair = source.slice(offset, offset + 2);
-      if (pairedSymbols.has(pair)) {
-        advance();
-        advance();
-      } else {
-        advance();
-      }
+      const operator = multiSymbols.find((candidate) => source.startsWith(candidate, offset));
+      for (let index = 0; index < (operator?.length ?? 1); index++) advance();
     } else {
       error("Unexpected character " + JSON.stringify(char));
     }

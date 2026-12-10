@@ -2,7 +2,7 @@
 
 2026-12-10 · 초기 로컬 체크포인트
 
-이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 보관 ZIP은 이 환경의 브라우저 인증 때문에 직접 복원하지 못했으며, 코드를 이 저장소에 재구성하고 공식 스키마 테스트를 추가했다. 이전 체크포인트의 Git 이력과는 별개다.
+이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 이후 Downloads의 원본 ZIP과 Git bundle을 찾아 해시 및 이력을 확인하고 원본 Lexer·테스트·참조 스크립트를 비교했다. 상세 기록은 [checkpoint-001-review.md](docs/checkpoint-001-review.md)에 있다. 현재 main은 원본 체크포인트의 이력을 직접 잇지 않는 별도 루트 커밋이다.
 
 ## 완료
 
@@ -10,7 +10,8 @@
 - IFC4 ADD2 TC1 EXPRESS 원본을 buildingSMART GitHub의 고정 커밋에서 확보하고 SHA-256을 검증했다. 원본은 Git에서 제외했다.
 - EXPRESS Lexer와 ENTITY/TYPE 선언 AST Parser를 구현했다.
 - 공식 스키마에서 ENTITY 776개, TYPE 397개(ENUMERATION 207, SELECT 60, 정의형 130)를 분석했다.
-- npm test 5/5 통과, 타입 빌드 성공, reference 재다운로드 후 해시 검증 성공.
+- 타입 빌드 성공, reference 재다운로드 후 해시 검증 성공.
+- 원본 체크포인트의 복합 연산자 및 잘못된 문자 입력 시험을 추가하고, 참조 다운로드에 크기 제한과 원자적 파일 교체를 적용했다. 최신 npm test 6/6 통과.
 
 ## 현재 범위
 
