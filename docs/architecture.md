@@ -2,7 +2,7 @@
 
 IFC4 EXPRESS → 선언 AST → 생성 스키마 → Core Entity Graph → STEP Writer/Reader → 의미 및 형상 해석 → 렌더러 독립 Scene IR → Three.js 어댑터/뷰어 순서로 개발한다.
 
-현재 구현은 첫 두 단계에 해당한다. EXPRESS 원본의 정확한 버전과 해시는 manifest에 고정한다. Entity와 Type 정의는 수작업으로 복제하지 않고 생성한다.
+현재 EXPRESS 선언 AST와 생성 스키마 단계까지 구현했다. EXPRESS 원본의 정확한 버전과 해시는 manifest에 고정한다. packages/schema-model은 상속된 명시적 속성의 STEP 순서 및 파생 재선언 슬롯을 계산한다. `schema:generate`는 원본 해시를 확인한 뒤 결정적 JSON을 만들며 결과는 Git에서 제외한다.
 
 개발용 tester/는 라이브러리와 분리된 Vite·React·Three.js 앱이다. packages/step-inspect는 STEP Physical File의 파일 경계, HEADER, DATA 레코드와 참조를 구조적으로 검사한다. 테스터의 워커가 파일을 읽고 이 패키지를 호출한다. 현재 메시 미리보기는 tester/ 내부에만 있으며 IfcTriangulatedFaceSet의 좌표를 원시 상태로 표시한다. 후속 Reader/Geometry 구현 시 이 개발 전용 경로를 교체한다.
 

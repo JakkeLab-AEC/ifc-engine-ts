@@ -1,6 +1,7 @@
 node_modules/
 dist/
 tester/dist/
+generated/
 coverage/
 *.tsbuildinfo
 .upstream-ifc/

@@ -13,7 +13,8 @@
     "build:tester": "vite build --config tester/vite.config.mjs",
     "references:fetch": "node scripts/references.mjs fetch",
     "references:verify": "node scripts/references.mjs verify",
-    "schema:inspect": "node scripts/inspect-schema.mjs"
+    "schema:inspect": "node scripts/inspect-schema.mjs",
+    "schema:generate": "npm run build && node scripts/generate-schema.mjs"
   },
   "devDependencies": {
     "@types/react": "19.2.14",

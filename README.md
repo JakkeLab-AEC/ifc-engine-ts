@@ -1,6 +1,6 @@
 # ifc-engine-ts
 
-공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. 첫 단계는 IFC4 ADD2 TC1 EXPRESS 스키마를 분석하여 후속 Writer와 Reader가 공유할 스키마 메타데이터를 만드는 것이다. 현재 EXPRESS Lexer·선언 AST Parser와 STEP 파일 구조 검사기를 제공한다. IFC Reader·Writer와 일반 형상 해석은 아직 구현되지 않았다.
+공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. 첫 단계는 IFC4 ADD2 TC1 EXPRESS 스키마를 분석하여 후속 Writer와 Reader가 공유할 스키마 메타데이터를 만드는 것이다. 현재 EXPRESS Lexer·선언 AST Parser, STEP 속성 슬롯 생성기와 파일 구조 검사기를 제공한다. IFC Reader·Writer와 일반 형상 해석은 아직 구현되지 않았다.
 
 ## 시작
 
@@ -33,6 +33,13 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 현재 IFC4 테스트에서는 ENTITY 776개와 TYPE 397개를 읽었다. 파생속성 62개, 역속성 153개, UNIQUE 4개, WHERE 677개도 추출했다. 이 수치는 파서 회귀 확인용이며 IFC 기능 지원 범위를 뜻하지 않는다.
 
 @ifc-engine/step-inspect의 inspectIfc(source)는 STEP 파일 경계, HEADER, DATA 레코드 및 참조를 구조적으로 검사한다. 반환된 진단은 IFC 스키마 적합성 판정이 아니다.
+
+@ifc-engine/schema-model의 compileSchema(schema)는 EXPRESS 선언에서 Entity별 STEP 직렬화 속성 순서를 만든다. 상속된 명시적 속성과 하위 Entity에서 파생으로 재선언된 `*` 슬롯을 구분한다. 공식 스키마 기반 메타데이터는 다음 명령으로 재생성한다. 결과인 `generated/ifc4.schema.json`은 Git에 포함하지 않는다.
+
+~~~sh
+npm run references:fetch
+npm run schema:generate
+~~~
 
 ## 개발용 IFC 파일 테스터
 
