@@ -94,15 +94,14 @@ export function createIfcFacetedBrep(entities: readonly StepEntity[], itemId: nu
   return triangulateShell(byId, ref(byId, brep.attributes.Outer, "IfcClosedShell"), true);
 }
 
-/** Triangulate IFC4 face-based surface models with open or closed planar face sets. */
-export function createIfcFaceBasedSurfaceModel(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+function createSurfaceModel(entities: readonly StepEntity[], itemId: number,
+  type: "IFCFACEBASEDSURFACEMODEL" | "IFCSHELLBASEDSURFACEMODEL",
+  attribute: "FbsmFaces" | "SbsmBoundary"): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const model = byId.get(itemId);
-  if (model?.type.toUpperCase() !== "IFCFACEBASEDSURFACEMODEL") {
-    throw new Error(`Expected IfcFaceBasedSurfaceModel #${itemId}`);
-  }
+  if (model?.type.toUpperCase() !== type) throw new Error(`Expected ${type} #${itemId}`);
   const points: Point3[] = [], triangles: Triangle[] = [];
-  for (const value of list(model.attributes.FbsmFaces, "FbsmFaces")) {
+  for (const value of list(model.attributes[attribute], attribute)) {
     const shell = value.kind === "reference" ? byId.get(value.id) : undefined;
     const type = shell?.type.toUpperCase();
     if (!shell || (type !== "IFCOPENSHELL" && type !== "IFCCLOSEDSHELL")) {
@@ -114,4 +113,14 @@ export function createIfcFaceBasedSurfaceModel(entities: readonly StepEntity[], 
     triangles.push(...mesh.triangles.map((triangle) => triangle.map((index) => index + offset) as [number, number, number]));
   }
   return { points, triangles };
+}
+
+/** Triangulate IFC4 face-based surface models with open or closed planar face sets. */
+export function createIfcFaceBasedSurfaceModel(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  return createSurfaceModel(entities, itemId, "IFCFACEBASEDSURFACEMODEL", "FbsmFaces");
+}
+
+/** Triangulate IFC4 shell-based surface models with open or closed planar shells. */
+export function createIfcShellBasedSurfaceModel(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  return createSurfaceModel(entities, itemId, "IFCSHELLBASEDSURFACEMODEL", "SbsmBoundary");
 }

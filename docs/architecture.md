@@ -26,6 +26,8 @@ Reader 연계로 `IfcLocalPlacement`의 2D·3D 축 배치와 부모 변환을 �
 
 `IfcFaceBasedSurfaceModel`은 같은 면 삼각화기를 사용해 `IfcOpenShell`의 경계 모서리를 허용한다. 두 면이 공유하는 모서리는 방향이 반대여야 하며 셋 이상 공유하는 비다양체 모서리는 진단한다. `IfcClosedShell`은 BRep와 같은 완전 폐합 검사를 거친다. 각 `FbsmFaces` 셸의 인덱스를 합쳐 제품 메시 하나로 반환한다.
 
+`IfcShellBasedSurfaceModel.SbsmBoundary`도 동일한 셸 삼각화기와 결합기를 사용한다. 각 열린·닫힌 셸은 독립적으로 모서리 방향을 검사하며, 결합 때 점 인덱스를 오프셋하여 하나의 Scene IR 메시로 만든다. 제품 배치와 길이 단위 변환은 다른 형상과 동일하게 적용한다.
+
 형상에 연결된 `IfcStyledItem`의 `IfcSurfaceStyleShading`/Rendering은 `IfcColourRgb`의 0~1 표면색과 `Transparency`를 Scene IR에 선택적으로 기록한다. 테스터는 이를 Three.js sRGB 재질색과 `1 - Transparency` 불투명도로 변환한다. 반사율과 텍스처 등은 아직 적용하지 않는다.
 
 packages/properties는 IFC4의 단일 속성값과 기본 길이·면적·체적 수량을 만들고 대상 IfcObjectDefinition에 관계를 연결한다. 측정값은 호출자가 프로젝트 단위에 맞춰 전달하며, 복잡한 속성·다른 물량 종류·공식 WHERE 규칙 평가는 아직 다루지 않는다.

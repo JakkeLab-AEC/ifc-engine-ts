@@ -60,6 +60,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcFaceBasedSurfaceModel`의 열린 `IfcOpenShell` 또는 닫힌 `IfcClosedShell`에 담긴 평면 면을 삼각화한다. `npm run demo:face-surface`는 지붕을 두께 없는 단일 면으로 만든 IFC4 예제를 생성한다. 테스터의 **열린 면 샘플**에서 8개 메시·86개 삼각형을 확인할 수 있으며 [실제 테스터 화면](docs/images/face-surface-building-tester.jpg)을 저장했다. 한 면의 내부 구멍과 곡면은 진단한다.
 
+`IfcShellBasedSurfaceModel`은 여러 열린·닫힌 셸의 평면 면을 제품 메시 하나로 합친다. `npm run demo:shell-surface`는 지붕의 위·아래 단일 면을 서로 다른 열린 셸로 묶은 88 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **다중 셸 샘플**은 8개 메시·88개 삼각형이며 [실제 화면](docs/images/shell-surface-building-tester.jpg)을 저장했다.
+
 직선 모서리 `IfcIShapeProfileDef` 압출도 지원한다. `npm run demo:i-column`은 I형강 기둥을 추가한 건물을 만들며 테스터의 **I형강 샘플**에서 9개 메시·140개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/i-column-building-tester.jpg)을 저장했다. 양수인 모서리 반경·플랜지 경사는 아직 미지원으로 진단한다.
 
 닫힌 2D `IfcPolyline`을 OuterCurve로 가진 `IfcArbitraryClosedProfileDef` 압출도 지원한다. 볼록·오목 단면은 귀 절단 방식으로 삼각화하며 자기교차·중복·일직선 점은 진단한다. `npm run demo:polygon`은 오각형 기둥 건물을, `npm run demo:concave`는 파인 단면의 기둥 건물을 만든다. [볼록 단면 테스터 화면](docs/images/polygon-column-building-tester.jpg)과 [오목 단면 테스터 화면](docs/images/concave-column-building-tester.jpg)을 저장했다. 구멍·곡선 외곽선은 아직 처리하지 않는다.

@@ -531,6 +531,36 @@ test("face-based surface model keeps an open roof face", async () => {
   assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /inner bounds/);
 });
 
+test("shell-based surface model combines two open roof shells", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/shell-surface-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 88);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "shell-surface-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 88);
+  const roof = meshes.find((mesh) => mesh.sourceItemId === 56);
+  assert.equal(roof?.itemType, "IfcShellBasedSurfaceModel");
+  assert.equal(roof?.closed, null);
+  assert.equal(roof?.points.length, 8);
+  assert.equal(roof?.triangles.length, 4);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const wronglyClosed = entities.map((item) => item.id === 88 ? {
+    ...item, type: "IfcClosedShell",
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(wronglyClosed).issues[0].message,
+    /Open or inconsistently oriented BRep shell/);
+  const missing = entities.map((item) => item.id === 56 ? {
+    ...item, attributes: { SbsmBoundary: aggregate([ref(999)]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(missing).issues[0].message,
+    /Expected IfcOpenShell or IfcClosedShell reference/);
+});
+
 test("styled items supply IFC surface colours without changing geometry", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
