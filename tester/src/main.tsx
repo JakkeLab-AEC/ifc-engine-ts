@@ -78,13 +78,13 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample() {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc") {
     try {
       setError(null);
-      const response = await fetch("/minimal-tessellation.ifc");
+      const response = await fetch("/" + name);
       if (!response.ok) throw new Error("샘플을 불러오지 못했습니다.");
       const blob = await response.blob();
-      openFile(new File([blob], "minimal-tessellation.ifc", { type: "text/plain" }));
+      openFile(new File([blob], name, { type: "text/plain" }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
@@ -167,7 +167,8 @@ function App() {
           {file && <span className="file-chip" title={file.name}>{file.name} · {formatBytes(file.size)}</span>}
         </div>
         <div className="header-actions">
-          <button type="button" className="button secondary" onClick={() => void openSample()} disabled={busy}>샘플 열기</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
           <button type="button" className="button primary" onClick={() => fileInputRef.current?.click()} disabled={busy}>IFC 열기</button>
           <input ref={fileInputRef} className="visually-hidden" type="file" accept=".ifc,.stp,.step"
@@ -195,7 +196,7 @@ function App() {
                 : "STEP 구조와 Entity 참조를 살펴보고, 지원되는 삼각 메시를 미리봅니다."}</p>
               <div className="empty-actions">
                 <button className="button primary" onClick={() => fileInputRef.current?.click()} disabled={busy}>IFC 파일 선택</button>
-                <button className="button ghost" onClick={() => void openSample()} disabled={busy}>샘플로 시작</button>
+                <button className="button ghost" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플로 시작</button>
               </div>
             </div>
           )}

@@ -15,6 +15,7 @@ test("project demo is deterministic and connects project, spatial tree and tesse
     cwd: fileURLToPath(root),
   });
   const source = await readFile(new URL("../generated/project-tessellation.ifc", import.meta.url), "utf8");
+  assert.equal(source, await readFile(new URL("../fixtures/project-tessellation.ifc", import.meta.url), "utf8"));
   assert.equal(createHash("sha256").update(source).digest("hex"),
     "9eafd2e1a29b70890f916bf904e78f4fcfff31d8a9e0084fb89e0402ca665ed6");
   const inspected = inspectIfc(source);
