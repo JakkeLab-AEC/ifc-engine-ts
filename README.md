@@ -52,6 +52,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 `IfcPropertySingleValue`, `IfcPropertySet`, `IfcRelDefinesByProperties`를 만들며 Label/Text/Boolean/Integer/Real/Length/Area/Volume 값을 타입 지정 STEP 값으로 기록한다. `createElementQuantityEntities`는 길이·면적·체적 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 지원 수량은 세 종류이며 다른 Quantity Entity와 복잡한 속성은 후속 범위다.
 
+`compressIfcGuid(crypto.randomUUID())`는 표준 UUID를 22자리 IFC GlobalId로 변환한다. `expandIfcGuid`는 역변환한다. 데모 fixture의 고정 ID는 재현성 확보용이므로 서로 다른 실제 모델에서는 새 UUID를 생성해야 한다.
+
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.
 
 ~~~sh
