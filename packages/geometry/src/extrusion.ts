@@ -59,7 +59,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const profileType = profile?.type.toUpperCase();
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
     "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
-    "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCZSHAPEPROFILEDEF",
+    "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCZSHAPEPROFILEDEF", "IFCCSHAPEPROFILEDEF",
     "IFCTRAPEZIUMPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
@@ -170,6 +170,22 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const wl = -web / 2, wr = web / 2;
     return [[left, -y], [wr, -y], [wr, y - flange], [right, y - flange],
       [right, y], [wl, y], [wl, -y + flange], [left, -y + flange]];
+  })() : profileType === "IFCCSHAPEPROFILEDEF" ? (() => {
+    const depth = positive(profile.attributes.Depth, "C-shape Depth");
+    const width = positive(profile.attributes.Width, "C-shape Width");
+    const wall = positive(profile.attributes.WallThickness, "C-shape WallThickness");
+    const girth = positive(profile.attributes.Girth, "C-shape Girth");
+    if (2 * wall >= width || 2 * wall >= depth || girth <= wall || 2 * girth >= depth) {
+      throw new Error("Invalid C-shape thickness or girth");
+    }
+    const radius = profile.attributes.InternalFilletRadius;
+    if (radius && radius.kind !== "null" &&
+      ((radius.kind !== "real" && radius.kind !== "integer") || !Number.isFinite(radius.value) ||
+        Math.abs(radius.value) > 1e-12)) throw new Error("Unsupported C-shape InternalFilletRadius");
+    const x = width / 2, y = depth / 2;
+    return [[-x, -y], [x, -y], [x, -y + girth], [x - wall, -y + girth],
+      [x - wall, -y + wall], [-x + wall, -y + wall], [-x + wall, y - wall],
+      [x - wall, y - wall], [x - wall, y - girth], [x, y - girth], [x, y], [-x, y]];
   })() : closedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
@@ -201,7 +217,8 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const triangles: Array<readonly [number, number, number]> = [];
   const caps = profileType === "IFCARBITRARYCLOSEDPROFILEDEF" || profileType === "IFCISHAPEPROFILEDEF" ||
     profileType === "IFCTSHAPEPROFILEDEF" || profileType === "IFCLSHAPEPROFILEDEF" ||
-    profileType === "IFCUSHAPEPROFILEDEF" || profileType === "IFCZSHAPEPROFILEDEF" ?
+    profileType === "IFCUSHAPEPROFILEDEF" || profileType === "IFCZSHAPEPROFILEDEF" ||
+    profileType === "IFCCSHAPEPROFILEDEF" ?
     triangulateSimplePolygon(outline) : Array.from({ length: count - 2 }, (_, index) =>
       [0, index + 1, index + 2] as const);
   for (const [a, b, c] of caps) {

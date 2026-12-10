@@ -64,6 +64,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 직선 모서리 `IfcZShapeProfileDef` 압출도 지원한다. `npm run demo:z-column`은 서로 반대 방향으로 뻗는 플랜지를 가진 Z형강 기둥 건물을 만들며 테스터의 **Z형강 샘플**에서 9개 메시·124개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/z-column-building-tester.jpg)을 저장했다. 양수 모서리 반경은 미지원 진단으로 보고한다.
 
+직선 모서리 `IfcCShapeProfileDef` 압출도 지원한다. `npm run demo:c-column`은 안쪽으로 접힌 두 립을 가진 C형강 기둥 건물을 만들며 테스터의 **C형강 샘플**에서 9개 메시·140개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/c-column-building-tester.jpg)을 저장했다. 립 길이가 벽 두께 이하인 경우와 양수 내부 필렛 반경은 진단한다.
+
 직선 모서리 `IfcIShapeProfileDef` 압출도 지원한다. `npm run demo:i-column`은 I형강 기둥을 추가한 건물을 만들며 테스터의 **I형강 샘플**에서 9개 메시·140개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/i-column-building-tester.jpg)을 저장했다. 양수인 모서리 반경·플랜지 경사는 아직 미지원으로 진단한다.
 
 닫힌 2D `IfcPolyline`을 OuterCurve로 가진 `IfcArbitraryClosedProfileDef` 압출도 지원한다. 볼록·오목 단면은 귀 절단 방식으로 삼각화하며 자기교차·중복·일직선 점은 진단한다. `npm run demo:polygon`은 오각형 기둥 건물을, `npm run demo:concave`는 파인 단면의 기둥 건물을 만든다. [볼록 단면 테스터 화면](docs/images/polygon-column-building-tester.jpg)과 [오목 단면 테스터 화면](docs/images/concave-column-building-tester.jpg)을 저장했다. 구멍·곡선 외곽선은 아직 처리하지 않는다.

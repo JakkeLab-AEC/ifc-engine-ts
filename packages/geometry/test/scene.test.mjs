@@ -467,6 +467,34 @@ test("Z-shape column fixture preserves opposing flanges", async () => {
   } : item)), /Unsupported Z-shape EdgeRadius/);
 });
 
+test("C-shape column fixture preserves inward girth lips", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/c-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "c-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 140);
+  const column = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(column?.triangles.length, 44);
+  const capArea = column.triangles.slice(0, 20).filter((_, index) => index % 2 === 0)
+    .reduce((sum, [a, b, c]) => {
+      const p = column.points[a - 1], q = column.points[b - 1], r = column.points[c - 1];
+      return sum + Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+    }, 0);
+  assert.ok(Math.abs(capArea - 0.1664) < 1e-12);
+  assert.throws(() => resolveIfcProductMeshes(entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, Girth: real(0.04) },
+  } : item)), /Invalid C-shape thickness or girth/);
+  assert.throws(() => resolveIfcProductMeshes(entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, InternalFilletRadius: real(0.02) },
+  } : item)), /Unsupported C-shape InternalFilletRadius/);
+});
+
 test("trapezium column fixture places the top edge by its signed offset", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
