@@ -67,6 +67,10 @@ npm run dev:tester
 
 브라우저에서 http://127.0.0.1:5174/ 를 연다. IFC 파일을 끌어다 놓거나 IFC 열기를 누를 수 있다. **프로젝트 샘플**은 25개 레코드의 프로젝트·공간 구조·삼각 메시 예제를, **메시 샘플**은 두 레코드의 작은 예제를 연다. Entity 종류·개수, 참조, 오류, HEADER, 원문 레코드를 탐색하고 분석 JSON을 저장할 수 있다. IfcTriangulatedFaceSet의 원시 좌표만 Three.js로 미리 본다.
 
+![프로젝트 IFC 예제를 테스터에서 표시한 화면](docs/images/ifc-project-tester.jpg)
+
+개발 과정과 검증 화면은 [IFC SDK 개발 스페이스](https://chatgpt.com/space/page_6b1a9d5014208191ad9d1b8ccb49a4b0)의 개발 로그에서도 확인할 수 있다.
+
 현재 테스터는 STEP 파일 경계와 레코드·참조의 구조 검사 도구다. EXPRESS 타입 검증, IFC 관계 검증, 배치·단위 변환, 일반 IFC 형상 렌더링은 지원하지 않는다. 샘플 IFC는 뷰포트 검사용 합성 데이터이며 완전한 IFC 프로젝트 예제가 아니다. 파일 크기는 32 MiB, 탐색 가능한 레코드는 50,000개로 제한한다.
 
 ~~~sh
