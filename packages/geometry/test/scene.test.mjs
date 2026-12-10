@@ -438,6 +438,38 @@ test("U-shape column fixture preserves the open channel", async () => {
   } : item)), /Unsupported U-shape FilletRadius/);
 });
 
+test("trapezium column fixture places the top edge by its signed offset", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/trapezium-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "trapezium-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 108);
+  const column = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(column?.triangles.length, 12);
+  assert.ok(Math.abs(column.points[3][0] - column.points[0][0] - 0.15) < 1e-12);
+  assert.ok(Math.abs(column.points[2][0] - column.points[3][0] - 0.4) < 1e-12);
+  const capArea = column.triangles.slice(0, 4).filter((_, index) => index % 2 === 0)
+    .reduce((sum, [a, b, c]) => {
+      const p = column.points[a - 1], q = column.points[b - 1], r = column.points[c - 1];
+      return sum + Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+    }, 0);
+  assert.ok(Math.abs(capArea - 0.3) < 1e-12);
+  const negative = entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, TopXOffset: real(-0.2) },
+  } : item);
+  const shifted = resolveIfcProductMeshes(negative).find((mesh) => mesh.productId === 72);
+  assert.ok(Math.abs(shifted.points[3][0] - shifted.points[0][0] + 0.2) < 1e-12);
+  assert.throws(() => resolveIfcProductMeshes(entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, TopXOffset: { kind: "null" } },
+  } : item)), /Invalid trapezium TopXOffset/);
+});
+
 test("styled items supply IFC surface colours without changing geometry", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

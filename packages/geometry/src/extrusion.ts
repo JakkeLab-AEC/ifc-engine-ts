@@ -59,7 +59,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const profileType = profile?.type.toUpperCase();
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
     "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
-    "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF"].includes(profileType!)) {
+    "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCTRAPEZIUMPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -70,6 +70,17 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const height = positive(profile.attributes.YDim, "rectangle YDim");
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
+  })() : profileType === "IFCTRAPEZIUMPROFILEDEF" ? (() => {
+    const bottom = positive(profile.attributes.BottomXDim, "trapezium BottomXDim");
+    const top = positive(profile.attributes.TopXDim, "trapezium TopXDim");
+    const height = positive(profile.attributes.YDim, "trapezium YDim");
+    const value = profile.attributes.TopXOffset;
+    if ((value?.kind !== "real" && value?.kind !== "integer") || !Number.isFinite(value.value)) {
+      throw new Error("Invalid trapezium TopXOffset");
+    }
+    const left = -bottom / 2 + value.value;
+    return [[-bottom / 2, -height / 2], [bottom / 2, -height / 2],
+      [left + top, height / 2], [left, height / 2]];
   })() : profileType === "IFCCIRCLEPROFILEDEF" || profileType === "IFCELLIPSEPROFILEDEF" ? (() => {
     const radiusX = profileType === "IFCCIRCLEPROFILEDEF" ? positive(profile.attributes.Radius, "circle Radius") :
       positive(profile.attributes.SemiAxis1, "ellipse SemiAxis1");

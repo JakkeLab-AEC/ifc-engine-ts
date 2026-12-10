@@ -145,6 +145,8 @@ npm run build:tester
 
 `IfcUShapeProfileDef`의 직선 모서리 채널 단면 압출도 지원한다. `npm run demo:u-column`의 U형강 기둥 건물은 9개 메시·124개 삼각형으로 표시되며 [테스터 화면](docs/images/u-column-building-tester.jpg)에 기록했다.
 
+`IfcTrapeziumProfileDef`의 윗변 오프셋을 적용한 사다리꼴 압출도 지원한다. `npm run demo:trapezium`의 기둥 건물은 9개 메시·108개 삼각형이며 [테스터 화면](docs/images/trapezium-column-building-tester.jpg)에 기록했다.
+
 `readIfcProductMaterials`는 `IfcMaterialProfileSet`과 Usage 관계도 읽는다. `npm run demo:material-profiles`는 강재 단면 세트가 연결된 건물 파일을 만든다. 테스터의 **단면재료 샘플**에서 제품 `#34`를 선택하면 단면 이름·프로파일 ID·재료 ID를 확인할 수 있다. [실제 화면](docs/images/material-profile-building-tester.jpg)을 저장했다.
 
 `IfcMaterialConstituentSet`의 구성재료와 분율도 읽는다. `npm run demo:material-constituents`의 건물 파일을 테스터의 **구성재료 샘플**로 열고 제품 `#39`를 선택하면 프레임 30%·유리 70%를 확인할 수 있다. [실제 화면](docs/images/material-constituent-building-tester.jpg)을 저장했다.
