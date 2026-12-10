@@ -110,6 +110,16 @@ test("resource assignment rejects a resource assigning itself", () => {
   ]);
 });
 
+test("one system has at most one services-buildings relation", () => {
+  const entities = [
+    { id: 1, type: "IfcRelServicesBuildings", attributes: { RelatingSystem: ref(3), RelatedBuildings: list(10) } },
+    { id: 2, type: "IfcRelServicesBuildings", attributes: { RelatingSystem: ref(3), RelatedBuildings: list(11) } },
+  ];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["MULTIPLE_SYSTEM_SERVICE", 2],
+  ]);
+});
+
 test("process sequence reports a direct and transitive cycle", () => {
   const sequence = (id, from, to) => ({ id, type: "IfcRelSequence", attributes: {
     RelatingProcess: ref(from), RelatedProcess: ref(to),

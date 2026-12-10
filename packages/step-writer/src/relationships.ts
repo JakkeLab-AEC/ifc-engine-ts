@@ -7,7 +7,8 @@ export interface RelationshipIssue {
     | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
     | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE" | "PORT_SELF_CONNECTION"
     | "MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT" | "CONTROL_SELF_REFERENCE"
-    | "PROCESS_SELF_REFERENCE" | "PROCESS_SEQUENCE_CYCLE" | "RESOURCE_SELF_REFERENCE";
+    | "PROCESS_SELF_REFERENCE" | "PROCESS_SEQUENCE_CYCLE" | "RESOURCE_SELF_REFERENCE"
+    | "MULTIPLE_SYSTEM_SERVICE";
   message: string;
 }
 
@@ -29,6 +30,7 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
   const fills = new Map<number, { opening: number; relation: number }>();
   const structuralActivities = new Map<number, { element: number; relation: number }>();
   const sequenceGraph = new Map<number, number[]>();
+  const systemServices = new Map<number, number>();
 
   for (const entity of entities) {
     const name = entity.type.toUpperCase();
@@ -86,6 +88,14 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
         issues.push({ entityId: entity.id, code: "RESOURCE_SELF_REFERENCE",
           message: `Resource #${resource} assigns itself in relation #${entity.id}` });
       }
+    } else if (name === "IFCRELSERVICESBUILDINGS") {
+      const system = reference(entity.attributes.RelatingSystem);
+      if (system === undefined) continue;
+      const earlier = systemServices.get(system);
+      if (earlier !== undefined) {
+        issues.push({ entityId: entity.id, code: "MULTIPLE_SYSTEM_SERVICE",
+          message: `System #${system} already services buildings by relation #${earlier}` });
+      } else systemServices.set(system, entity.id);
     } else if (name === "IFCRELSEQUENCE") {
       const predecessor = reference(entity.attributes.RelatingProcess);
       const successor = reference(entity.attributes.RelatedProcess);

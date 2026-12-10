@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 설비 서비스 공간: `readIfcSystemServices`가 `IfcRelServicesBuildings`의 설비 시스템과 서비스 건물·층을 읽는다. 한 시스템의 중복 관계를 진단한다. 111 DATA 레코드 fixture에서 급수 시스템 `#110`과 건물 `#13`, 지상층 `#15` 링크를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/system-service-building.jpg). npm test 195/195, 테스터 타입 검사·빌드 통과.
+
 - P1-07 작업 일정: `readIfcTaskSchedules`가 `IfcTaskTime`의 계획·실제 날짜, 기간, 완료 비율을 읽는다. 109 DATA 레코드 fixture에서 작업 `#103`의 계획 시작 2026-12-14 09:00, 종료 2026-12-16 09:00, 기간 `P2D`를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/task-schedule-building.jpg). npm test 192/192, 테스터 타입 검사·빌드 통과.
 
 - P1-07 작업 자원 할당: `readIfcResourceAssignments`가 `IfcRelAssignsToResource`의 자원·작업 연결을 읽는다. 자기 참조 진단을 추가했다. 108 DATA 레코드 fixture에서 설치 작업 `#103`과 인력 자원 `#107` 링크를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/resource-assignment-building.jpg). npm test 190/190, 테스터 타입 검사·빌드 통과.
