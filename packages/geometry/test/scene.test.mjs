@@ -423,6 +423,7 @@ test("styled items supply IFC surface colours without changing geometry", async 
   assert.equal(meshes.length, 8);
   assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 96);
   assert.deepEqual(meshes.find((mesh) => mesh.sourceItemId === 56)?.color, [0.8, 0.2, 0.16]);
+  assert.equal(meshes.find((mesh) => mesh.sourceItemId === 56)?.opacity, 1);
   assert.deepEqual(meshes.find((mesh) => mesh.sourceItemId === 51)?.color, [0.9, 0.64, 0.15]);
   assert.equal(meshes.find((mesh) => mesh.sourceItemId === 21)?.color, undefined);
   const assigned = entities.map((item) => item.id === 68 ? {
@@ -435,6 +436,24 @@ test("styled items supply IFC surface colours without changing geometry", async 
     ...item, attributes: { ...item.attributes, Red: real(1.2) },
   } : item);
   assert.equal(resolveIfcProductMeshes(invalid).find((mesh) => mesh.sourceItemId === 56)?.color, undefined);
+});
+
+test("IFC surface transparency becomes scene opacity", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/transparent-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 68);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "transparent-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const roof = resolveIfcProductMeshes(entities).find((mesh) => mesh.sourceItemId === 56);
+  assert.deepEqual(roof?.color, [0.8, 0.2, 0.16]);
+  assert.equal(roof?.opacity, 0.55);
+  const invalid = entities.map((item) => item.id === 62 ? {
+    ...item, attributes: { ...item.attributes, Transparency: real(1.2) },
+  } : item);
+  assert.equal(resolveIfcProductMeshes(invalid).find((mesh) => mesh.sourceItemId === 56)?.opacity, 1);
 });
 
 test("scene report preserves valid building meshes when one product fails", async () => {

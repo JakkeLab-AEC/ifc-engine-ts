@@ -24,6 +24,8 @@ export interface IfcProductMesh extends Omit<TessellatedProduct, "faceSetId"> {
   sourceItemId: number;
   /** IFC surface colour components in the 0–1 range, when a styled item supplies shading. */
   color?: readonly [number, number, number];
+  /** Three.js style alpha, converted from IFC Transparency (1 = clear). */
+  opacity?: number;
 }
 
 export interface IfcProductMeshIssue {
@@ -127,8 +129,10 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
   return result;
 }
 
-function surfaceColors(entities: readonly StepEntity[], byId: Map<number, StepEntity>): Map<number, readonly [number, number, number]> {
-  const colors = new Map<number, readonly [number, number, number]>();
+interface SurfaceAppearance { color: readonly [number, number, number]; opacity: number }
+
+function surfaceAppearances(entities: readonly StepEntity[], byId: Map<number, StepEntity>): Map<number, SurfaceAppearance> {
+  const appearances = new Map<number, SurfaceAppearance>();
   for (const styled of entities) {
     if (styled.type.toUpperCase() !== "IFCSTYLEDITEM" || styled.attributes.Item?.kind !== "reference") continue;
     const styles = styled.attributes.Styles;
@@ -151,18 +155,23 @@ function surfaceColors(entities: readonly StepEntity[], byId: Map<number, StepEn
         const components = [rgb.attributes.Red, rgb.attributes.Green, rgb.attributes.Blue];
         if (components.some((part) => (part?.kind !== "real" && part?.kind !== "integer") ||
           !Number.isFinite(part.value) || part.value < 0 || part.value > 1)) continue;
-        colors.set(styled.attributes.Item.id, components.map((part) => (part as { value: number }).value) as [number, number, number]);
+        const transparency = shading.attributes.Transparency;
+        const opacity = (transparency?.kind === "real" || transparency?.kind === "integer") &&
+          Number.isFinite(transparency.value) && transparency.value >= 0 && transparency.value <= 1 ?
+          1 - transparency.value : 1;
+        appearances.set(styled.attributes.Item.id, {
+          color: components.map((part) => (part as { value: number }).value) as [number, number, number], opacity });
         break;
       }
-      if (colors.has(styled.attributes.Item.id)) break;
+      if (appearances.has(styled.attributes.Item.id)) break;
     }
   }
-  return colors;
+  return appearances;
 }
 
 function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: boolean): IfcProductMeshReport {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
-  const colors = surfaceColors(entities, byId);
+  const appearances = surfaceAppearances(entities, byId);
   const unitScale = resolveIfcLengthUnitScale(entities);
   const resolvePlacement = createIfcPlacementResolver(entities);
   const result: IfcProductMeshReport = { meshes: [], issues: [] };
@@ -202,12 +211,12 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     const transformed = transformTessellation(raw, { matrix, unitScale });
     const closed = item.attributes.Closed;
     const name = product.attributes.Name;
-    const color = colors.get(item.id) ?? colors.get(displayItemId);
+    const appearance = appearances.get(item.id) ?? appearances.get(displayItemId);
     result.meshes.push({ productId: product.id, productType: product.type,
       name: name?.kind === "string" ? name.value : null, itemId: displayItemId, itemType: item.type,
       sourceItemId: item.id, ...transformed, closed: itemType === "IFCEXTRUDEDAREASOLID" ? true :
         closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null,
-      ...(color ? { color } : {}) });
+      ...(appearance ?? {}) });
   }
 
   for (const product of entities) {

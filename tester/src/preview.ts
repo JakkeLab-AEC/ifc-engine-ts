@@ -8,6 +8,7 @@ export interface PreviewMesh {
   positions: number[];
   indices: number[];
   color?: readonly [number, number, number];
+  opacity?: number;
 }
 
 export interface PreviewResult {

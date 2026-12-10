@@ -149,6 +149,8 @@ npm run build:tester
 
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 
+같은 표면 스타일의 `Transparency`를 Three.js 불투명도로 변환한다. `npm run demo:transparent`는 지붕 투명도 0.45를 가진 건물을 만들며 [테스터 화면](docs/images/transparent-building-tester.jpg)에서 내부가 지붕을 통해 보인다.
+
 ## GitHub Packages 배포 준비
 
 ~~~sh

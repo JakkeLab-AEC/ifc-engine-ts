@@ -156,6 +156,9 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
         roughness: 0.62,
         side: THREE.DoubleSide,
         flatShading: true,
+        opacity: preview.opacity ?? 1,
+        transparent: preview.opacity !== undefined && preview.opacity < 1,
+        depthWrite: preview.opacity === undefined || preview.opacity >= 1,
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.recordId = preview.recordId;

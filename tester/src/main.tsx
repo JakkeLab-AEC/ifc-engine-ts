@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -197,6 +197,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("material-profile-building.ifc")} disabled={busy}>단면재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-constituent-building.ifc")} disabled={busy}>구성재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("styled-building.ifc")} disabled={busy}>표면색 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("transparent-building.ifc")} disabled={busy}>투명도 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("feet-building.ifc")} disabled={busy}>피트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("2d-placement-building.ifc")} disabled={busy}>2D 배치 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
