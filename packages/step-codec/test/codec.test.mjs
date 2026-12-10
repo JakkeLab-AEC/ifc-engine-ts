@@ -36,4 +36,6 @@ test("rejects unsafe values and malformed tokens", () => {
   assert.throws(() => decodeStepValue("(1,,2)"), /Unsupported STEP value/);
   assert.throws(() => decodeStepString("'\\X2\\C11C'"), /Unterminated STEP Unicode control/);
   assert.throws(() => decodeStepValue("1.2garbage"), /Trailing STEP input/);
+  assert.throws(() => decodeStepValue("(1,2)", { maxChars: 4 }), /STEP value exceeds size limit/);
+  assert.equal(decodeStepValue("(1,2)", { maxChars: 5 }).values.length, 2);
 });

@@ -4,7 +4,8 @@ import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { writeStepFile } from "@jakkelab-aec/ifc-step-writer";
-import { readStepFile } from "../dist/index.js";
+import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
+import { readStepFile, readStepInspection } from "../dist/index.js";
 
 const schema = parseSchema(await readFile(
   new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8"));
@@ -31,6 +32,14 @@ test("reads Writer output by schema slots and writes the same STEP text", () => 
   assert.deepEqual(parsed.unknownRecords, []);
   assert.equal(parsed.entities[1].attributes.Closed.value, "T");
   assert.equal(writeStepFile(model, parsed.entities, header), source);
+});
+
+test("reuses a completed inspection without scanning the IFC text again", () => {
+  const source = writeStepFile(model, records, header);
+  const inspection = inspectIfc(source);
+  assert.deepEqual(readStepInspection(inspection, model).entities, readStepFile(source, model).entities);
+  assert.throws(() => readStepInspection({ ...inspection, schemaIdentifiers: ["IFC2X3"] }, model),
+    /FILE_SCHEMA does not match/);
 });
 
 test("reads derived placeholders and preserves unknown record text", () => {

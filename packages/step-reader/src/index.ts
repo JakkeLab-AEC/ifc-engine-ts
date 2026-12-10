@@ -1,6 +1,6 @@
 import { entityModel, type SchemaModel } from "@jakkelab-aec/ifc-schema-model";
 import { decodeStepValue, type StepValue } from "@jakkelab-aec/ifc-step-codec";
-import { inspectIfc, splitStepArguments, type HeaderStatement, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
+import { inspectIfc, splitStepArguments, type HeaderStatement, type IfcInspection, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 export { readIfcOpeningConnections, type IfcOpeningConnection } from "./openings.js";
 export { readIfcSpatialConnections, type IfcSpatialConnection } from "./spatial.js";
@@ -27,6 +27,12 @@ export interface ReadStepResult {
 /** Read simple entity instances against compiled positional slots; preserve unknown record text. */
 export function readStepFile(source: string, model: SchemaModel): ReadStepResult {
   const inspection = inspectIfc(source, { preserveRecordSource: true });
+  return readStepInspection(inspection, model);
+}
+
+/** Reuse a completed structural inspection when a caller already scanned a large file. */
+export function readStepInspection(inspection: IfcInspection, model: SchemaModel,
+  options: { maxValueChars?: number } = {}): ReadStepResult {
   const issue = inspection.issues[0];
   if (issue) throw new Error("Invalid STEP structure: " + issue.code + ": " + issue.message);
   if (inspection.truncated) throw new Error("STEP record inspection was truncated");
@@ -56,7 +62,7 @@ export function readStepFile(source: string, model: SchemaModel): ReadStepResult
       }
       let value: StepValue;
       try {
-        value = decodeStepValue(token);
+        value = decodeStepValue(token, { maxChars: options.maxValueChars });
       } catch (error) {
         throw new Error("Invalid value for #" + record.id + "." + slot.name + ": " +
           (error instanceof Error ? error.message : String(error)));

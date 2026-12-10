@@ -396,7 +396,7 @@ function App() {
               <strong>검사 범위</strong>
               <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 기본 STEP 값, GlobalId 중복, 공간 분해·포함·타입·개구부 관계의 중복 및 순환을 부분 검사합니다. WHERE·UNIQUE 규칙 전체는 검사하지 않습니다. 지원되는 IFC4 형상의 배치·프로젝트 길이 단위를 미리보기에 적용합니다.</p>
               {preview?.valueValidation && <p>IFC4 값 검사: 속성 {preview.valueValidation.checkedAttributes.toLocaleString()}개 확인, 오류 {preview.valueValidation.issues.length}개, 미검사 {preview.valueValidation.uncheckedAttributes.length}개.</p>}
-              {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
+              {inspection.truncated && <p className="text-danger">레코드 검사가 중단되어 목록이 일부만 표시됩니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}
             </div>
           )}

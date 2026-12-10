@@ -6,6 +6,8 @@
 
 ## 완료
 
+- 대형 IFC 테스터 열기: 32 MiB 파일 거부와 50,000개 레코드 검사를 제거했다. 검사 결과를 Reader에 재사용하고, 테스터의 STEP 값 해석이 긴 좌표 목록을 처리하도록 허용했다. 사용자 제공 116.8 MiB IFC4 파일을 실제 테스터에서 열어 DATA 레코드 72,688개·참조 79,963개·구조/값 오류 0개와 세계 좌표 미리보기 40 메시·4,256 삼각형을 확인했다. 화면 미리보기는 별도 예산인 40 메시로 제한된다. 현장 파일과 화면 사진은 공개 저장소에 포함하지 않았다. npm test 197/197, typecheck, typecheck:tester, build:tester 통과.
+
 - RWDesigner 최종 통합 검증: 통합 앱의 보강빔 UI 시험으로 객체 2개를 새로 glTF로 내보내고 IFC4로 변환했다. 테스터에서 2 메시·88 삼각형·35 DATA 레코드·구조/값 오류 0개를 확인했다. [최종 시험 기록](docs/rwdesigner-final-integration-2026-12-11.md)과 [실제 화면](docs/images/rwdesigner-final-integration.jpg).
 
 - P1-07 설비 포트 흐름 방향: 네트워크 요약에 `FlowDirection`을 추가하고 테스터 카드에 `#86 SOURCE`, `#87 SINK`로 표시했다. [실제 화면](docs/images/system-port-flow.jpg). npm test 196/196, 테스터 타입 검사·빌드 통과.

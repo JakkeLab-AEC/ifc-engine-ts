@@ -111,8 +111,8 @@ export function encodeStepValue(value: StepValue): string {
 }
 
 /** Parse one supported STEP value. Enumeration and logical tokens share a lexical form. */
-export function decodeStepValue(source: string): StepValue {
-  if (source.length > 1_000_000) throw new Error("STEP value exceeds size limit");
+export function decodeStepValue(source: string, options: { maxChars?: number } = {}): StepValue {
+  if (source.length > (options.maxChars ?? 1_000_000)) throw new Error("STEP value exceeds size limit");
   let index = 0;
   const skip = () => { while (/\s/.test(source[index] ?? "") && index < source.length) index++; };
   const fail = (message: string): never => { throw new Error(message + " at offset " + index); };

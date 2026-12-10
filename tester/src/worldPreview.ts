@@ -1,7 +1,8 @@
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
+import type { IfcInspection } from "@jakkelab-aec/ifc-step-inspect/source";
 import { resolveIfcLengthUnitScale, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
-import { readIfcControlAssignments, readIfcElementConnections, readIfcGroupConnections, readIfcOpeningConnections, readIfcPortConnections, readIfcProcessAssignments, readIfcProcessSequences, readIfcProductAssignments, readIfcResourceAssignments, readIfcSpatialConnections, readIfcStructuralActivities, readIfcStructuralConnections, readIfcSystemNetworks, readIfcSystemServices, readIfcTaskSchedules, readIfcTypeConnections, readStepFile } from "@jakkelab-aec/ifc-step-reader";
+import { readIfcControlAssignments, readIfcElementConnections, readIfcGroupConnections, readIfcOpeningConnections, readIfcPortConnections, readIfcProcessAssignments, readIfcProcessSequences, readIfcProductAssignments, readIfcResourceAssignments, readIfcSpatialConnections, readIfcStructuralActivities, readIfcStructuralConnections, readIfcSystemNetworks, readIfcSystemServices, readIfcTaskSchedules, readIfcTypeConnections, readStepInspection } from "@jakkelab-aec/ifc-step-reader";
 import { validateIfcRelationships, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
 import { readIfcProductClassifications, readIfcProductDocuments, readIfcProductMaterials, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
@@ -10,8 +11,8 @@ import { MAX_MESHES, MAX_POINTS, MAX_TRIANGLES, type PreviewResult } from "./pre
 const model = compileSchema(parseSchema(schemaText));
 
 /** Resolve supported IFC4 products to world metres while respecting the tester's preview budget. */
-export function buildWorldTessellationPreview(source: string): PreviewResult {
-  const entities = readStepFile(source, model).entities;
+export function buildWorldTessellationPreview(inspection: IfcInspection): PreviewResult {
+  const entities = readStepInspection(inspection, model, { maxValueChars: Number.MAX_SAFE_INTEGER }).entities;
   const validation = validateStepEntityValues(model, entities);
   const report = resolveIfcProductMeshesReport(entities);
   const lengthUnitScale = resolveIfcLengthUnitScale(entities);

@@ -11,8 +11,6 @@ export type ParseResponse =
   | { id: number; type: "result"; inspection: IfcInspection; preview: PreviewResult }
   | { id: number; type: "error"; message: string };
 
-const MAX_FILE_BYTES = 32 * 1024 * 1024;
-
 self.addEventListener("message", (event: MessageEvent<ParseRequest>) => {
   void parseFile(event.data);
 });
@@ -20,19 +18,16 @@ self.addEventListener("message", (event: MessageEvent<ParseRequest>) => {
 async function parseFile(request: ParseRequest): Promise<void> {
   const send = (message: ParseResponse) => self.postMessage(message);
   try {
-    if (request.file.size > MAX_FILE_BYTES) {
-      throw new Error("This tester currently accepts IFC files up to 32 MiB.");
-    }
     send({ id: request.id, type: "progress", progress: 15, message: "Reading IFC text" });
     const source = await request.file.text();
     send({ id: request.id, type: "progress", progress: 45, message: "Inspecting STEP sections and references" });
-    const inspection = inspectIfc(source, { maxRecords: 50_000 });
+    const inspection = inspectIfc(source, { maxChars: source.length, maxRecords: Number.MAX_SAFE_INTEGER });
     send({ id: request.id, type: "progress", progress: 80, message: "Preparing tessellation preview" });
     let preview: PreviewResult;
     if (!inspection.truncated && inspection.schemaIdentifiers.includes("IFC4")) {
       try {
         const { buildWorldTessellationPreview } = await import("./worldPreview");
-        preview = buildWorldTessellationPreview(source);
+        preview = buildWorldTessellationPreview(inspection);
         if (!preview.meshes.length) {
           const raw = buildRawTessellationPreview(inspection.records);
           raw.notes.unshift(...preview.notes);
