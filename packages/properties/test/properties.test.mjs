@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities } from "@jakkelab-aec/ifc-properties";
+import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
 
 const guid = (id) => id.toString(36).padStart(22, "0");
 
@@ -44,6 +44,17 @@ test("property and quantity builders attach typed values to an existing building
   assert.match(content, /IFCLENGTHMEASURE\(8\.\)/);
   assert.deepEqual(readStepFile(content, model).entities.filter((entity) => entity.type === "IfcRelDefinesByProperties")
     .map((entity) => entity.attributes.RelatedObjects.values[0].id), [24, 24]);
+  const readback = readIfcProductProperties(readStepFile(content, model).entities, 24);
+  assert.deepEqual(readback.issues, []);
+  assert.deepEqual(readback.sets.map((set) => [set.name, set.kind, set.entries.length]),
+    [["Pset_TestSlab", "property-set", 3], ["BaseQuantities", "element-quantity", 3]]);
+  assert.deepEqual(readback.sets[0].entries.map(({ name, type, value }) => [name, type, value]), [
+    ["Material", "IFCLABEL", "Concrete"], ["LoadBearing", "IFCBOOLEAN", true],
+    ["ReferenceLength", "IFCLENGTHMEASURE", 8],
+  ]);
+  assert.deepEqual(readback.sets[1].entries.map(({ name, value }) => [name, value]),
+    [["Length", 8], ["Area", 48], ["Volume", 12]]);
+  assert.deepEqual(readIfcProductProperties(readStepFile(content, model).entities, 29).sets, []);
   assert.equal(writeStepFile(model, readStepFile(content, model).entities, header), content);
 });
 
@@ -61,4 +72,21 @@ test("property and quantity builders reject duplicates and invalid units", () =>
   assert.throws(() => createElementQuantityEntities({ ...base, quantities: [
     { name: "V", kind: "volume", value: 1, unitId: 0 },
   ] }), /entity id/);
+});
+
+test("property reader reports unsupported members without hiding valid values", () => {
+  const properties = createPropertySetEntities({
+    baseId: 1, name: "Pset_Test", targetIds: [24], setGlobalId: guid(1), relationGlobalId: guid(2),
+    properties: [
+      { name: "A", value: { kind: "label", value: "ok" } },
+      { name: "B", value: { kind: "real", value: 2 } },
+    ],
+  });
+  const mixed = properties.map((item) => item.id === 2 ? {
+    ...item, type: "IfcPropertyListValue", attributes: { Name: { kind: "string", value: "B" } },
+  } : item);
+  const result = readIfcProductProperties(mixed, 24);
+  assert.deepEqual(result.sets[0].entries.map((entry) => entry.name), ["A"]);
+  assert.match(result.issues[0], /Unsupported property #2/);
+  assert.deepEqual(readIfcProductProperties(mixed, 25).sets, []);
 });

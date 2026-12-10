@@ -1,7 +1,7 @@
 {
   "name": "@jakkelab-aec/ifc-properties",
   "version": "0.1.0",
-  "description": "IFC4 property set and base quantity writer helpers",
+  "description": "IFC4 property set and base quantity reader and writer helpers",
   "license": "UNLICENSED",
   "type": "module",
   "repository": { "type": "git", "url": "https://github.com/JakkeLab-AEC/ifc-engine-ts.git" },

@@ -1,5 +1,7 @@
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
+export { readIfcProductProperties } from "./read.js";
+export type { IfcProductProperties, IfcPropertySet, IfcPropertyEntry } from "./read.js";
 
 export type PropertyValue =
   | { kind: "label" | "text"; value: string }
