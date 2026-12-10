@@ -34,7 +34,7 @@ function referencesOf(value: StepValue, output: number[], depth = 0): void {
   } else if (value.kind === "typed") referencesOf(value.value, output, depth + 1);
 }
 
-/** Write simple STEP entity instances. Attribute values are not yet EXPRESS type-checked. */
+/** Write simple STEP entities; direct Entity references are subtype-checked, other EXPRESS types are not. */
 export function writeStepFile(
   model: SchemaModel, entities: StepEntity[], header: StepHeader, options: WriteStepOptions = {},
 ): string {
@@ -43,10 +43,20 @@ export function writeStepFile(
   }
   if (!header.fileName || !header.timestamp) throw new Error("FILE_NAME and timestamp are required");
   const ids = new Set<number>();
+  const entitiesById = new Map<number, StepEntity>();
+  const definitions = new Map(model.entities.map((definition) => [definition.name.toUpperCase(), definition]));
+  const isSubtypeOf = (actual: string, expected: string, seen = new Set<string>()): boolean => {
+    const key = actual.toUpperCase();
+    if (key === expected.toUpperCase()) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return definitions.get(key)?.supertypes.some((parent) => isSubtypeOf(parent, expected, seen)) ?? false;
+  };
   for (const entity of entities) {
     if (!Number.isSafeInteger(entity.id) || entity.id < 1) throw new Error("Invalid entity id");
     if (ids.has(entity.id)) throw new Error("Duplicate entity id #" + entity.id);
     ids.add(entity.id);
+    entitiesById.set(entity.id, entity);
   }
   const data: Array<{ id: number; line: string }> = [];
   const opaqueReferences: Array<{ from: number; to: number }> = [];
@@ -101,6 +111,16 @@ export function writeStepFile(
       referencesOf(value, references);
       for (const id of references) {
         if (!ids.has(id)) throw new Error("Dangling reference #" + id + " in entity #" + entity.id);
+      }
+      const entityType = /^(?:\w+\s+\[[^\]]+\]\s+OF\s+)?([A-Za-z_]\w*)$/i.exec(attribute.typeExpression)?.[1];
+      if (entityType && definitions.has(entityType.toUpperCase())) {
+        for (const id of references) {
+          const target = entitiesById.get(id);
+          if (target && !isSubtypeOf(target.type, entityType)) {
+            throw new Error("Reference type mismatch #" + entity.id + "." + attribute.name +
+              ": expected " + entityType + ", found " + target.type + " at #" + id);
+          }
+        }
       }
       return encodeStepValue(value);
     });

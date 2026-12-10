@@ -10,7 +10,7 @@ Core는 원본 Entity와 참조를 유지하여 아직 해석하지 못한 데�
 
 packages/step-codec은 문맥 없는 STEP 값 토큰을 처리한다. 열거와 LOGICAL의 같은 `.X.` 표기는 이후 스키마 해석 계층에서 구분한다. IFC4 문자열 출력은 ASCII와 유니코드 제어문으로 제한하며 레거시 문자열 제어문은 Reader 범위가 정해질 때 추가한다.
 
-packages/step-writer는 생성된 Entity 슬롯과 codec을 사용해 단순 STEP Entity 인스턴스를 만든다. 사용자 입력은 속성 이름으로 지정하며 Writer가 스키마 순서로 배치한다. ID·필수 슬롯·참조 존재를 검사하지만 타입·WHERE/UNIQUE·IFC 관계는 아직 검증하지 않는다. 복합 Entity 인스턴스와 완전한 IFC 프로젝트 생성은 후속 범위다.
+packages/step-writer는 생성된 Entity 슬롯과 codec을 사용해 단순 STEP Entity 인스턴스를 만든다. 사용자 입력은 속성 이름으로 지정하며 Writer가 스키마 순서로 배치한다. ID·필수 슬롯·참조 존재와 직접 Entity 타입으로 선언된 참조 대상의 상속 타입을 검사한다. SELECT, 정의형, 값 범위, WHERE/UNIQUE 및 IFC 관계 검증은 아직 구현하지 않았다. 복합 Entity 인스턴스는 후속 범위다.
 
 packages/step-reader는 구조 검사 결과의 위치별 값을 생성 스키마 슬롯에 연결한다. 알 수 없는 Entity 레코드는 별도 목록에 정규화 텍스트와 원문 구간을 함께 남기고 Writer의 `opaqueRecords` 옵션으로 재출력할 수 있다. Writer는 불투명 레코드의 구문·ID·참조와 정규화 텍스트 일치를 다시 검사한다. 레코드 내부 주석은 보존하지만 HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아직 달성하지 않았다.
 

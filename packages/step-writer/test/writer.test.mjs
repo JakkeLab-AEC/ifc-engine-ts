@@ -55,6 +55,13 @@ test("rejects invalid instances before output", () => {
   assert.throws(() => writeStepFile(model, [entities[0]], header), /Dangling reference/);
   assert.throws(() => writeStepFile(model, [{ ...valid, type: "IfcRoot" }], header), /abstract entity/);
   assert.throws(() => writeStepFile(model, [{ ...valid, attributes: { CoordList: aggregate(points), Fake: integer(1) } }], header), /Unknown attribute/);
+  assert.throws(() => writeStepFile(model, [
+    ...entities,
+    { id: 3, type: "IfcSIUnit", attributes: {
+      UnitType: enumeration("LENGTHUNIT"), Name: enumeration("METRE"),
+    } },
+    { ...entities[0], id: 4, attributes: { ...entities[0].attributes, Coordinates: reference(3) } },
+  ], header), /Reference type mismatch #4.Coordinates/);
 });
 
 test("validates opaque records before retaining them", () => {
@@ -71,4 +78,19 @@ test("validates opaque records before retaining them", () => {
   assert.throws(() => writeStepFile(model, [valid], header, { opaqueRecords: [
     { id: 2, type: "IfcUnknown", raw: "#2=IFCUNKNOWN('x');", sourceRaw: "#2=IFCUNKNOWN('y');" },
   ] }), /Invalid opaque STEP record/);
+});
+
+test("checks aggregate entity references against inherited IFC entity types", () => {
+  assert.throws(() => writeStepFile(model, [
+    { id: 1, type: "IfcProject", attributes: {
+      GlobalId: { kind: "string", value: "0000000000000000000001" },
+    } },
+    { id: 2, type: "IfcSIUnit", attributes: {
+      UnitType: enumeration("LENGTHUNIT"), Name: enumeration("METRE"),
+    } },
+    { id: 3, type: "IfcRelAggregates", attributes: {
+      GlobalId: { kind: "string", value: "0000000000000000000003" },
+      RelatingObject: reference(1), RelatedObjects: aggregate([reference(2)]),
+    } },
+  ], header), /Reference type mismatch #3.RelatedObjects/);
 });
