@@ -1,6 +1,6 @@
 # ifc-engine-ts
 
-공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. 현재 EXPRESS Lexer·선언 AST Parser, STEP 속성 슬롯 생성기, 기본 값 codec, 파일 구조 검사기와 단순 Entity STEP Writer를 제공한다. 완전한 IFC 프로젝트 Writer·Reader와 일반 형상 해석은 아직 구현되지 않았다.
+공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. 현재 EXPRESS Lexer·선언 AST Parser, STEP 속성 슬롯 생성기, 기본 값 codec, 파일 구조 검사기와 단순 Entity STEP Writer·Reader를 제공한다. 완전한 IFC 프로젝트 Writer·Reader와 일반 형상 해석은 아직 구현되지 않았다.
 
 ## 시작
 
@@ -39,6 +39,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 @ifc-engine/step-codec은 문자열과 STEP 기본 값을 인코딩·디코딩한다. IFC4 호환 문자열은 ASCII와 `\X2\`/`\X4\` 유니코드 제어문으로 기록한다. 현재 디코더는 codec 인코더가 내는 형태와 `\X\hh`를 읽으며, 레거시 `\S\` 및 코드 페이지 제어문은 아직 지원하지 않는다. `.T.`/`.F.`/`.U.`는 문맥 없는 디코딩에서 열거 토큰으로 보존하므로 스키마 타입 판정은 후속 Reader가 맡는다.
 
 @ifc-engine/step-writer의 writeStepFile(model, entities, header)는 생성된 속성 슬롯 순서대로 단순 Entity 인스턴스를 기록한다. ID·필수 속성·참조를 검사하지만 속성 타입과 IFC 관계·제약은 아직 검증하지 않는다. 아래 명령은 합성 삼각 메시 IFC를 `generated/writer-tessellation.ifc`에 만들고 구조 검사로 확인한다. 테스터에서 **IFC 열기**로 이 파일을 선택하면 메시가 표시된다.
+
+@ifc-engine/step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 텍스트로 남긴다. 현재 Writer는 이 모르는 Entity를 재출력하지 않으며, Reader도 속성 타입·관계·제약을 검증하지 않는다.
 
 ~~~sh
 npm run references:fetch

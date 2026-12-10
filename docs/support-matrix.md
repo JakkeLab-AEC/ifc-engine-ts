@@ -10,7 +10,8 @@
 | EXPRESS 식 실행·제약 검증 | 미구현 |
 | STEP 파일 경계·HEADER·DATA·참조 구조 검사 | 개발 테스터용 초기 구현 |
 | IFC4 STEP 단순 Entity Writer | 초기 구현: HEADER·DATA, 속성 슬롯 순서, 필수 속성·ID·참조 검사. 속성 타입·IFC 관계 검증 미구현 |
-| IFC4 STEP Reader 및 완전한 프로젝트 Writer | 미구현 |
+| IFC4 STEP 단순 Entity Reader | 초기 구현: 구조·스키마 식별자·슬롯 수 검사, 알려진 값 디코딩, 모르는 레코드 텍스트 보존 |
+| IFC4 완전한 프로젝트 Writer/Reader | 미구현 |
 | IFC4 형상/속성/수량 | 미구현 |
 | IFC4.3 / IFC2x3 | 미구현 |
 | Three.js 개발용 미리보기 | IfcTriangulatedFaceSet 원시 좌표만 지원, 배치·단위 미적용 |

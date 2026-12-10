@@ -5,6 +5,7 @@
     { "path": "./packages/step-inspect" },
     { "path": "./packages/schema-model" },
     { "path": "./packages/step-codec" },
-    { "path": "./packages/step-writer" }
+    { "path": "./packages/step-writer" },
+    { "path": "./packages/step-reader" }
   ]
 }
