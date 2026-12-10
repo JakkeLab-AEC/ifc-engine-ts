@@ -54,6 +54,7 @@
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",
     "demo:classification": "npm run build && node scripts/write-classification-demo-ifc.mjs fixtures/classification-building.ifc",
+    "demo:document": "npm run build && node scripts/write-document-demo-ifc.mjs fixtures/document-building.ifc",
     "demo:material-list": "npm run build && node scripts/write-material-list-demo-ifc.mjs",
     "demo:material-profiles": "npm run build && node scripts/write-material-profile-demo-ifc.mjs",
     "demo:material-constituents": "npm run build && node scripts/write-material-constituent-demo-ifc.mjs",

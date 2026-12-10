@@ -7,7 +7,33 @@ import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
 import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties,
-  readIfcProductMaterials, readIfcProductClassifications } from "@jakkelab-aec/ifc-properties";
+  readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
+
+test("document links retain reference metadata and type assignment", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/document-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 67);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "document-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductDocuments(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments.map((item) => [item.source, item.identification, item.name, item.revision]), [
+    ["direct", "SPEC-001", "Slab specification", "B"],
+    ["type", "QA-002", "Quality checklist", "1"],
+  ]);
+  assert.equal(result.assignments[0].location, "https://example.org/spec-001.pdf");
+  assert.equal(result.assignments[0].status, "FINAL");
+  assert.equal(result.assignments[1].typeObjectId, 64);
+  assert.deepEqual(readIfcProductDocuments(entities, 29).assignments, []);
+  const damaged = entities.map((item) => item.id === 62 ? { ...item,
+    attributes: { ...item.attributes, ReferencedDocument: { kind: "reference", id: 999 } } } : item);
+  const partial = readIfcProductDocuments(damaged, 24);
+  assert.deepEqual(partial.assignments.map((item) => item.identification), ["QA-002"]);
+  assert.match(partial.issues[0], /Unsupported document link/);
+});
 
 test("classification references retain hierarchy and direct or type assignment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");

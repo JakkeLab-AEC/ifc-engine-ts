@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 문서 관계 Reader: `IfcRelAssociatesDocument`의 직접·타입 문서 정보와 문서 참조를 읽고 식별자·이름·개정·상태·위치를 테스터와 JSON 보고서에 표시한다. 67 DATA 레코드 건물의 `SPEC-001`, `QA-002`, 8 메시·96 삼각형, IFC4 값 오류 0개를 확인했다. `docs/images/document-building-tester.jpg` 저장, Reader/Writer 왕복, npm test 102/102 통과.
+
 - P1-06 분류 Reader: `IfcRelAssociatesClassification`의 직접·타입 할당과 `IfcClassificationReference` 상위 코드를 추적한다. 68 DATA 레코드 건물 바닥에서 직접 `A / A-01`·타입 `B-02`를 테스터와 JSON 보고서에 표시하고 `docs/images/classification-building-tester.jpg`로 저장했다. IFC4 값 오류 0개, Reader/Writer 왕복, npm test 101/101 통과.
 
 - P1-05 직선 배관: `IfcSweptDiskSolid`의 두 점 3D polyline과 선택적 `InnerRadius`를 닫힌 32분할 메시로 변환한다. 75 DATA 레코드 건물의 배관 256 삼각형·전체 9 메시/352 삼각형을 테스터에서 확인해 `docs/images/swept-disk-building-tester.jpg`로 저장했다. IFC4 값 오류 0개, Reader/Writer 왕복, 닫힌 모서리·체적 검증, npm test 100/100 통과.

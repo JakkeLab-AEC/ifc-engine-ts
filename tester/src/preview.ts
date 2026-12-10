@@ -1,6 +1,6 @@
 import { splitStepArguments, type StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
 import type { ValueValidationResult } from "@jakkelab-aec/ifc-step-writer";
-import type { IfcProductClassifications, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
 
 export interface PreviewMesh {
   recordId: number;
@@ -23,6 +23,7 @@ export interface PreviewResult {
   propertiesByProduct?: Record<number, IfcProductProperties>;
   materialsByProduct?: Record<number, IfcProductMaterials>;
   classificationsByProduct?: Record<number, IfcProductClassifications>;
+  documentsByProduct?: Record<number, IfcProductDocuments>;
 }
 
 export const MAX_MESHES = 40;

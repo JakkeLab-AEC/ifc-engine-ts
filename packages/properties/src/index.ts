@@ -6,6 +6,8 @@ export { readIfcProductMaterials } from "./materials.js";
 export type { IfcProductMaterials, IfcMaterialAssignment, IfcMaterialPart } from "./materials.js";
 export { readIfcProductClassifications } from "./classifications.js";
 export type { IfcProductClassifications, IfcClassificationAssignment } from "./classifications.js";
+export { readIfcProductDocuments } from "./documents.js";
+export type { IfcProductDocuments, IfcDocumentAssignment } from "./documents.js";
 
 export type PropertyValue =
   | { kind: "label" | "text"; value: string }

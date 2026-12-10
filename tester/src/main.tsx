@@ -4,7 +4,7 @@ import type { IfcInspection, StepRecord } from "@jakkelab-aec/ifc-step-inspect/s
 import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
-import type { IfcProductClassifications, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc" | "bounded-property-building.ifc" | "table-property-building.ifc" | "void-profile-building.ifc" | "material-list-building.ifc" | "indexed-colour-building.ifc" | "polygon-colour-building.ifc" | "swept-disk-building.ifc" | "classification-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc" | "bounded-property-building.ifc" | "table-property-building.ifc" | "void-profile-building.ifc" | "material-list-building.ifc" | "indexed-colour-building.ifc" | "polygon-colour-building.ifc" | "swept-disk-building.ifc" | "classification-building.ifc" | "document-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -117,6 +117,7 @@ function App() {
         propertiesByProduct: preview?.propertiesByProduct ?? {},
         materialsByProduct: preview?.materialsByProduct ?? {},
         classificationsByProduct: preview?.classificationsByProduct ?? {},
+        documentsByProduct: preview?.documentsByProduct ?? {},
       },
       note: "This report includes partial IFC4 STEP value checks, not full IFC schema, WHERE/UNIQUE or relationship validation. Attach the original IFC separately for full analysis.",
     };
@@ -136,6 +137,7 @@ function App() {
   const selectedProperties = selectedProductId ? preview?.propertiesByProduct?.[selectedProductId] : undefined;
   const selectedMaterials = selectedProductId ? preview?.materialsByProduct?.[selectedProductId] : undefined;
   const selectedClassifications = selectedProductId ? preview?.classificationsByProduct?.[selectedProductId] : undefined;
+  const selectedDocuments = selectedProductId ? preview?.documentsByProduct?.[selectedProductId] : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -219,6 +221,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-list-building.ifc")} disabled={busy}>재료 목록</button>
           <button type="button" className="button secondary" onClick={() => void openSample("classification-building.ifc")} disabled={busy}>분류 정보</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("document-building.ifc")} disabled={busy}>문서 참조</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-profile-building.ifc")} disabled={busy}>단면재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-constituent-building.ifc")} disabled={busy}>구성재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("styled-building.ifc")} disabled={busy}>표면색 샘플</button>
@@ -327,7 +330,7 @@ function App() {
                   {!inspection && <p className="list-note">파일을 열면 Entity 레코드가 여기에 나타납니다.</p>}
                 </div>
                 {selected && <RecordDetail record={selected} onSelect={selectRecord} properties={selectedProperties}
-                  materials={selectedMaterials} classifications={selectedClassifications} />}
+                  materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments} />}
               </>
             )}
             {tab === "issues" && (
@@ -370,8 +373,9 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, properties, materials, classifications }: { record: StepRecord; onSelect: (id: number) => void;
-  properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications }) {
+function RecordDetail({ record, onSelect, properties, materials, classifications, documents }: { record: StepRecord; onSelect: (id: number) => void;
+  properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
+  documents?: IfcProductDocuments }) {
   return (
     <section className="record-detail">
       <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
@@ -389,6 +393,14 @@ function RecordDetail({ record, onSelect, properties, materials, classifications
             <strong>{assignment.codePath.join(" / ") || "—"}</strong></div>
         </section>)}
         {classifications.issues.map((issue, index) => <p className="property-issue" key={index}>{issue}</p>)}
+      </div>}
+      {documents && <div className="property-groups">
+        {documents.assignments.map((assignment) => <section className="property-set" key={assignment.relationId}>
+          <h4>{assignment.name} <span>{assignment.source === "type" ? `type #${assignment.typeObjectId}` : "direct"}</span></h4>
+          <div className="property-entry"><span>{assignment.identification}<small>{[assignment.revision && `rev ${assignment.revision}`, assignment.status, assignment.description, assignment.location].filter(Boolean).join(" · ")}</small></span>
+            <strong>#{assignment.documentId}</strong></div>
+        </section>)}
+        {documents.issues.map((issue, index) => <p className="property-issue" key={index}>{issue}</p>)}
       </div>}
       {materials && <div className="property-groups">
         {materials.assignments.map((assignment) => <section className="property-set" key={assignment.relationId}>
