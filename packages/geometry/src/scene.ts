@@ -4,7 +4,7 @@ import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
 import { createIfcSweptDiskSolid } from "./swept-disk.js";
-import { createIfcRectangleRevolution } from "./revolved.js";
+import { createIfcProfileRevolution } from "./revolved.js";
 import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcFacetedBrepWithVoids,
   createIfcShellBasedSurfaceModel } from "./brep.js";
 import { createIfcBlock, createIfcRectangularPyramid, createIfcRightCircularCone,
@@ -262,7 +262,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     if (itemType === "IFCEXTRUDEDAREASOLID") {
       raw = createIfcProfileExtrusion(entities, item.id);
     } else if (itemType === "IFCREVOLVEDAREASOLID") {
-      raw = createIfcRectangleRevolution(entities, item.id);
+      raw = createIfcProfileRevolution(entities, item.id);
     } else if (itemType === "IFCSWEPTDISKSOLID") {
       raw = createIfcSweptDiskSolid(entities, item.id);
     } else if (itemType === "IFCFACETEDBREP") {

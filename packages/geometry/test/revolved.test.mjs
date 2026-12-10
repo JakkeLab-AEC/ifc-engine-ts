@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
-import { createIfcRectangleRevolution, resolveIfcProductMeshes, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
+import { createIfcProfileRevolution, createIfcRectangleRevolution, resolveIfcProductMeshes, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
@@ -52,4 +52,35 @@ test("revolved rectangle creates a closed roof ring with product and solid place
       { kind: "real", value: 0 }, { kind: "real", value: 0 }, { kind: "real", value: 1 },
     ] } } } : entity);
   assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /XY plane/);
+});
+
+test("circular profile revolution creates a closed torus and capped quarter torus", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/circular-revolved-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "circular-revolved-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const torus = resolveIfcProductMeshes(entities).find((mesh) => mesh.productId === 70);
+  assert.equal(torus?.itemType, "IfcRevolvedAreaSolid");
+  assert.equal(torus?.closed, true);
+  assert.equal(torus?.points.length, 768);
+  assert.equal(torus?.triangles.length, 1536);
+  assert.ok(signedVolume(torus) > 1);
+  const edges = new Map();
+  for (const triangle of torus.triangles) for (let i = 0; i < 3; i++) {
+    const a = triangle[i], b = triangle[(i + 1) % 3];
+    const key = [Math.min(a, b), Math.max(a, b)].join("-");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  assert.equal([...edges.values()].every((count) => count === 2), true);
+  const quarter = entities.map((entity) => entity.id === 67 ? { ...entity,
+    attributes: { ...entity.attributes, Angle: { kind: "real", value: Math.PI / 2 } } } : entity);
+  const quarterMesh = createIfcProfileRevolution(quarter, 67);
+  assert.equal(quarterMesh.points.length, 216);
+  assert.equal(quarterMesh.triangles.length, 428);
+  assert.ok(signedVolume(quarterMesh) > 0);
+  assert.throws(() => createIfcRectangleRevolution(entities, 67), /IfcRectangleProfileDef/);
 });

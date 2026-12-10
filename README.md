@@ -235,6 +235,8 @@ npm run build:tester
 
 `IfcRevolvedAreaSolid`의 직사각형 AREA 단면을 XY 평면 축 주위로 회전해 전체·부분 회전체를 렌더링한다. `npm run demo:revolved`의 지붕 링 건물은 9 메시·352 삼각형이며 [테스터 화면과 지원 범위](docs/ifc4-revolved-area-solid.md)에 기록했다.
 
+원형 AREA 단면도 회전해 토러스를 만든다. `npm run demo:circular-revolved`의 건물은 9 메시·1,632 삼각형이며 [실제 테스터 화면](docs/ifc4-circular-revolution.md)을 저장했다.
+
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 
 같은 표면 스타일의 `Transparency`를 Three.js 불투명도로 변환한다. `npm run demo:transparent`는 지붕 투명도 0.45를 가진 건물을 만들며 [테스터 화면](docs/images/transparent-building-tester.jpg)에서 내부가 지붕을 통해 보인다.
