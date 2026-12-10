@@ -44,6 +44,8 @@
 - P1-05 매핑 표현 해석: 3D `IfcRepresentationMap`과 `IfcMappedItem`의 원점 역변환, 대상 회전·이동·비균일 배율·반사, 중첩 순환 감지를 Scene IR에 추가했다. 매핑된 기둥 건물 fixture는 79 DATA 레코드·9 메시·220 삼각형이며 값 검사 오류 0개다. 테스터 화면을 `docs/images/mapped-column-building-tester.jpg`에 저장했다. npm test 53/53 통과.
 - P1-05 임의 닫힌 단면 압출: 볼록한 2D `IfcPolyline`을 `IfcArbitraryClosedProfileDef`의 OuterCurve로 해석한다. 5각형 기둥 건물 fixture는 78 DATA 레코드·9 메시·112 삼각형이며 Reader/Writer 왕복과 값 검사를 통과했다. 브라우저 테스터에서 렌더링과 구조 오류 0개를 확인하고 `docs/images/polygon-column-building-tester.jpg`를 저장했다. 열린·오목 단면 진단 시험을 포함해 npm test 54/54 통과.
 - 테스터 IFC4 부분 값 검사: 세계 좌표 해석 중 컴파일된 스키마로 STEP 속성값을 검사하고 진단 탭·JSON 보고서에 반영한다. 5각형 기둥 건물의 속성 195개 검사에서 오류 0개, 잘못된 ProfileType을 주입한 파일에서 값 오류 1개와 형상 오류 1개를 브라우저에서 확인했다. 정상 8개 메시·96개 삼각형이 유지되며 화면은 `docs/images/value-diagnostic-tester.jpg`에 저장했다.
+- P1-05 타원 단면 압출: `IfcEllipseProfileDef`의 두 반지름과 2D 프로파일 회전을 적용한다. 타원 기둥 건물 fixture는 72 DATA 레코드·9 메시·220 삼각형이고, 값 검사 190개 중 오류 0개다. 브라우저에서 렌더링을 확인해 `docs/images/ellipse-column-building-tester.jpg`를 저장했다. 미지원 프로파일 회귀 시험은 I형강 단면으로 변경했다. npm test 56/56, 테스터 타입 검사·빌드 통과.
+- 테스터 상단 레이아웃을 두 줄 그리드로 정리해 샘플 버튼이 늘어나도 파일 열기와 상태 표시가 겹치지 않게 했다. 1280px 브라우저에서 모든 샘플 버튼이 보이는 것을 확인했다.
 
 ## 현재 범위
 

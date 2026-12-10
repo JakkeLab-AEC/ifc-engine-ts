@@ -22,6 +22,7 @@
     "demo:column": "npm run build && node scripts/write-column-demo-ifc.mjs",
     "demo:mapped": "npm run build && node scripts/write-mapped-column-demo-ifc.mjs",
     "demo:polygon": "npm run build && node scripts/write-polygon-column-demo-ifc.mjs",
+    "demo:ellipse": "npm run build && node scripts/write-ellipse-column-demo-ifc.mjs",
     "convert:gltf": "npm run build && node scripts/gltf-to-ifc.mjs",
     "scene:inspect": "npm run build && node scripts/inspect-scene.mjs",
     "release:verify": "npm test && npm run typecheck:tester && npm run build:tester && npm audit --omit=dev --audit-level=high",

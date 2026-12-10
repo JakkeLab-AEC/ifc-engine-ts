@@ -162,6 +162,55 @@ test("circle profile extrusion creates a closed column mesh", async () => {
   assert.throws(() => createIfcRectangleExtrusion(entities, 21), /IfcRectangleProfileDef/);
 });
 
+test("ellipse profile extrusion uses both radii and the profile placement", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/round-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities.map((item) => item.id === 65 ? {
+    ...item, type: "IfcEllipseProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, SemiAxis1: real(0.4), SemiAxis2: real(0.2),
+    },
+  } : item);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  const column = resolveIfcProductMeshes(entities).find((item) => item.productId === 72);
+  assert.equal(column?.points.length, 64);
+  assert.equal(column?.triangles.length, 124);
+  assert.deepEqual(column?.points[0], [4.4, -1, 0]);
+  assert.ok(Math.abs(column.points[8][1] - (-0.8)) < 1e-12);
+  const rotated = [...entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, Position: ref(82) },
+  } : item),
+    { id: 80, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(0), real(0)]) } },
+    { id: 81, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(1)]) } },
+    { id: 82, type: "IfcAxis2Placement2D", attributes: { Location: ref(80), RefDirection: ref(81) } },
+  ];
+  assert.deepEqual(validateStepEntityValues(model, rotated).issues, []);
+  const turned = resolveIfcProductMeshes(rotated).find((item) => item.productId === 72);
+  assert.deepEqual(turned?.points[0], [4, -0.6, 0]);
+  assert.ok(Math.abs(turned.points[8][0] - 3.8) < 1e-12);
+  const invalid = entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, SemiAxis2: real(0) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(invalid), /ellipse SemiAxis2/);
+});
+
+test("ellipse column building fixture round-trips and resolves in world metres", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/ellipse-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "ellipse-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const products = resolveIfcProductMeshes(entities);
+  assert.equal(products.length, 9);
+  assert.equal(products.reduce((sum, item) => sum + item.triangles.length, 0), 220);
+  const column = products.find((item) => item.productId === 72);
+  assert.deepEqual(column?.points[0], [4.6, -1, 0]);
+  assert.ok(Math.abs(column.points[8][1] - (-0.75)) < 1e-12);
+});
+
 test("round column building fixture has a linked circular extrusion", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
@@ -223,8 +272,9 @@ test("scene report preserves valid building meshes when one product fails", asyn
   const model = compileSchema(parseSchema(schema));
   const source = await readFile(new URL("../../../fixtures/round-column-building.ifc", import.meta.url), "utf8");
   const entities = readStepFile(source, model).entities.map((item) => item.id === 65 ? {
-    ...item, type: "IfcEllipseProfileDef", attributes: {
-      ProfileType: { kind: "enum", value: "AREA" }, SemiAxis1: real(0.4), SemiAxis2: real(0.2),
+    ...item, type: "IfcIShapeProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, OverallWidth: real(0.4),
+      OverallDepth: real(0.5), WebThickness: real(0.08), FlangeThickness: real(0.1),
     },
   } : item);
   const report = resolveIfcProductMeshesReport(entities);

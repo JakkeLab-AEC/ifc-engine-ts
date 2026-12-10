@@ -55,14 +55,15 @@ function convexClosedPolyline(byId: Map<number, StepEntity>, curve: StepValue | 
   return vertices as Array<[number, number]>;
 }
 
-/** Tessellate IFC4 rectangle, circle and convex polyline profile extrusions. */
+/** Tessellate IFC4 rectangle, ellipse, circle and convex polyline profile extrusions. */
 export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCEXTRUDEDAREASOLID") throw new Error(`Expected IfcExtrudedAreaSolid #${itemId}`);
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
-  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCARBITRARYCLOSEDPROFILEDEF"].includes(profileType!)) {
+  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
+    "IFCARBITRARYCLOSEDPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -73,11 +74,14 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const height = positive(profile.attributes.YDim, "rectangle YDim");
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
-  })() : profileType === "IFCCIRCLEPROFILEDEF" ? (() => {
-    const radius = positive(profile.attributes.Radius, "circle Radius");
+  })() : profileType === "IFCCIRCLEPROFILEDEF" || profileType === "IFCELLIPSEPROFILEDEF" ? (() => {
+    const radiusX = profileType === "IFCCIRCLEPROFILEDEF" ? positive(profile.attributes.Radius, "circle Radius") :
+      positive(profile.attributes.SemiAxis1, "ellipse SemiAxis1");
+    const radiusY = profileType === "IFCCIRCLEPROFILEDEF" ? radiusX :
+      positive(profile.attributes.SemiAxis2, "ellipse SemiAxis2");
     return Array.from({ length: 32 }, (_, index) => {
       const angle = index * 2 * Math.PI / 32;
-      return [radius * Math.cos(angle), radius * Math.sin(angle)];
+      return [radiusX * Math.cos(angle), radiusY * Math.sin(angle)];
     });
   })() : convexClosedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");

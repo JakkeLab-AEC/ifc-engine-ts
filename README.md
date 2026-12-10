@@ -58,7 +58,7 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 볼록한 닫힌 `IfcPolyline`을 OuterCurve로 가진 `IfcArbitraryClosedProfileDef` 압출도 지원한다. `npm run demo:polygon`은 오각형 기둥 건물을 만들며, 테스터의 **다각형 샘플**에서 9개 메시·112개 삼각형을 표시한다. [테스터 화면](docs/images/polygon-column-building-tester.jpg)을 저장했다. 열린·오목한 폴리라인은 잘못된 캡 메시를 만들지 않도록 진단한다. 구멍·곡선 외곽선은 아직 처리하지 않는다.
 
-`resolveIfcProductMeshesReport(entities)`는 여러 형상이 섞인 모델에서 지원하지 않거나 잘못된 제품·Body item의 오류를 `issues`로 분리하고, 해석 가능한 메시는 계속 반환한다. 테스터의 **진단** 탭과 JSON 보고서, `scene:inspect`가 이 결과를 사용한다. [미지원 타원 프로파일을 건너뛰고 건물을 표시한 화면](docs/images/mixed-profile-tester.jpg)을 확인했다. 엄격한 `resolveIfcProductMeshes`는 잘못된 지원 형상에서 오류를 반환한다.
+`resolveIfcProductMeshesReport(entities)`는 여러 형상이 섞인 모델에서 지원하지 않거나 잘못된 제품·Body item의 오류를 `issues`로 분리하고, 해석 가능한 메시는 계속 반환한다. 테스터의 **진단** 탭과 JSON 보고서, `scene:inspect`가 이 결과를 사용한다. [부분 해석을 처음 검증한 화면](docs/images/mixed-profile-tester.jpg)은 당시 미지원이던 타원 프로파일을 건너뛴 기록이다. 현재 미지원 프로파일 회귀 시험에는 I형강 단면을 사용한다. 엄격한 `resolveIfcProductMeshes`는 잘못된 지원 형상에서 오류를 반환한다.
 
 `resolveIfcMappedItem(entities, itemId)`은 IFC4의 3D `IfcRepresentationMap`과 `IfcCartesianTransformationOperator3D` 또는 `3DnonUniform`으로 매핑 행렬을 만든다. Scene 해석기는 제품 배치, 매핑 대상, 매핑 원점의 역변환을 합성하고 중첩 매핑의 순환을 검사한다. 결과의 `itemId`는 제품에 연결된 매핑 인스턴스 ID이고 `sourceItemId`는 실제 형상 ID다. `npm run demo:mapped`는 원형 기둥을 매핑하여 이동한 건물 fixture를 생성한다. **맵핑 샘플**의 [실제 테스터 화면](docs/images/mapped-column-building-tester.jpg)은 9개 메시·220개 삼각형이다. 2D·비직교 매핑은 아직 지원하지 않는다.
 
@@ -94,6 +94,8 @@ npm run dev:tester
 npm run references:fetch
 npm run schema:generate
 ~~~
+
+`IfcEllipseProfileDef`의 두 반지름과 2D 프로파일 배치를 적용한 타원 압출도 지원한다. `npm run demo:ellipse`는 타원 기둥 건물 fixture를 만들며, 테스터의 **타원 샘플**에서 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/ellipse-column-building-tester.jpg)을 저장했다.
 
 ## 개발용 IFC 파일 테스터
 
