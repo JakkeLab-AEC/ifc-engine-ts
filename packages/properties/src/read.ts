@@ -13,6 +13,7 @@ export interface IfcPropertyEntry {
   /** Nested IfcComplexProperty members, retaining their IFC hierarchy. */
   children?: IfcPropertyEntry[];
   usageName?: string;
+  quantityGroup?: { discrimination: string; quality?: string; usage?: string };
   bounds?: { lower?: string | number | boolean; upper?: string | number | boolean };
   table?: { definingType: string; definedType: string;
     rows: readonly (readonly [string | number | boolean, string | number | boolean])[];
@@ -73,6 +74,7 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const result: IfcProductProperties = { productId, sets: [], issues: [] };
   const activeComplex = new Set<number>();
+  const activeQuantities = new Set<number>();
   function appendDefinition(definition: StepEntity | undefined, source: "direct" | "type", sourceId: number,
     typeObjectId?: number): void {
     if (!definition) { result.issues.push(`Source #${sourceId} has no property definition`); return; }
@@ -184,6 +186,23 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
         }
       } else {
         const quantityType = entry.type.toUpperCase();
+        if (quantityType === "IFCPHYSICALCOMPLEXQUANTITY") {
+          if (activeQuantities.has(id)) { result.issues.push(`Cyclic complex quantity #${id}`); continue; }
+          activeQuantities.add(id);
+          const nested: StepEntity = { id, type: "IfcElementQuantity", attributes: {
+            Name: entry.attributes.Name, Quantities: entry.attributes.HasQuantities,
+          } };
+          const before = result.sets.length;
+          appendDefinition(nested, source, sourceId, typeObjectId);
+          const members = result.sets.length > before ? result.sets.pop()!.entries : [];
+          activeQuantities.delete(id);
+          const quality = text(entry.attributes.Quality);
+          const usage = text(entry.attributes.Usage);
+          set.entries.push({ id, name, type: entry.type, value: null, children: members,
+            quantityGroup: { discrimination: text(entry.attributes.Discrimination) ?? "",
+              ...(quality !== null ? { quality } : {}), ...(usage !== null ? { usage } : {}) } });
+          continue;
+        }
         const attribute = quantityType === "IFCQUANTITYLENGTH" ? "LengthValue" :
           quantityType === "IFCQUANTITYAREA" ? "AreaValue" :
           quantityType === "IFCQUANTITYVOLUME" ? "VolumeValue" :

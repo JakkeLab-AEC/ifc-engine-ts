@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 중첩 수량 Reader: `IfcPhysicalComplexQuantity`의 하위 수량, `Discrimination`·`Quality`·`Usage`를 재귀적으로 보존하고 순환 참조를 진단한다. 67 DATA 레코드 건물에서 `Assembly → PanelGeometry → PanelLength/PanelArea`와 `PanelCount`를 테스터에 표시했다. 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 2장 저장, npm test 110/110 통과.
+
 - P1-06 중첩 속성 Writer: `createPropertySetEntities`가 재귀적 `complex` 명세를 연속 ID의 `IfcComplexProperty`와 Pset으로 작성한다. 빈 그룹·공백 UsageName·같은 그룹 내 중복 이름을 거부한다. 67 DATA 레코드 건물의 2단계 속성을 Reader와 왕복했고 테스터에서 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 2장을 확인했다. npm test 109/109 통과.
 
 - P1-06 중첩 속성 Reader: `IfcComplexProperty`의 하위 속성을 재귀적으로 읽고 `children`·`UsageName`을 보존한다. 순환 참조는 진단하고 나머지 속성은 유지한다. 67 DATA 레코드 건물에서 2단계 `Specification → Identity → Manufacturer/Model`과 `DesignLoad`를 테스터에 표시했다. 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 2장 저장, npm test 108/108 통과.

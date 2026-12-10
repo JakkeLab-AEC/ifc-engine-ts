@@ -63,6 +63,34 @@ test("property builder writes nested complex properties with consecutive ids", a
   ]) assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Group", value }] }), error);
 });
 
+test("complex quantities retain nested measures and diagnose cycles", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/complex-quantity-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 67);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "complex-quantity-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductProperties(entities, 24);
+  assert.deepEqual(result.issues, []);
+  const outer = result.sets[0].entries[0];
+  assert.equal(outer.name, "Assembly");
+  assert.equal(outer.quantityGroup.discrimination, "elements");
+  assert.deepEqual(outer.children[0].quantityGroup, { discrimination: "panel", quality: "design", usage: "slab" });
+  assert.deepEqual(outer.children[0].children.map(({ name, value }) => [name, value]),
+    [["PanelLength", 3], ["PanelArea", 6]]);
+  assert.equal(outer.children[1].value, 4);
+  const cyclic = entities.map((item) => item.id === 63 ? { ...item, attributes: {
+    ...item.attributes, HasQuantities: { kind: "aggregate", values: [
+      { kind: "reference", id: 61 }, { kind: "reference", id: 65 },
+    ] },
+  } } : item);
+  const partial = readIfcProductProperties(cyclic, 24);
+  assert.match(partial.issues[0], /Cyclic complex quantity #65/);
+  assert.equal(partial.sets[0].entries[0].children[0].children[0].value, 3);
+});
+
 test("document links retain reference metadata and type assignment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
