@@ -112,6 +112,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcGroupConnections(entities)`는 `IfcRelAssignsToGroup`과 factor형 관계에서 그룹·구성원 및 계수를 읽는다. `npm run demo:group-building`은 외피 벽·지붕·창을 그룹에 넣은 IFC를 생성한다. 테스터의 **외피 그룹 건물**에서 그룹과 부재를 링크로 따라갈 수 있다. [실제 그룹 탐색 화면](docs/images/group-building-navigation.jpg). 그룹의 자기 참조는 관계 진단에 표시한다.
 
+`readIfcProductAssignments(entities)`는 `IfcRelAssignsToProduct`의 기준 제품과 할당 객체를 읽고 중복 관계를 보존한다. `npm run demo:product-assignment`은 두 출입구 기둥을 연결한 예제를 생성한다. 테스터의 **제품 할당 건물**에서 기준 제품과 할당 객체를 양방향 탐색할 수 있다. [실제 제품 할당 화면](docs/images/product-assignment-building.jpg). 제품의 자기 참조도 관계 진단에 표시한다.
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.

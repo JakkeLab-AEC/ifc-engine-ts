@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 제품 할당 관계 탐색: `readIfcProductAssignments`가 `IfcRelAssignsToProduct`의 기준 제품·할당 객체를 중복을 보존하며 읽는다. 83 DATA 레코드 건물을 테스터에서 10 메시·232 삼각형·구조 오류 0건으로 표시하고 `#82`에서 `#73`으로 이동했다. [실제 화면](docs/images/product-assignment-building.jpg). 자기 참조 진단을 추가했다. npm test 163/163, 테스터 타입 검사·빌드 통과.
+
 - glTF 닫힌 면 집합 판정: 좌표가 같은 중복 정점을 합쳐 모서리가 반대 방향으로 정확히 두 번 사용되는지 확인하고, 체적이 있는 경우만 `IfcTriangulatedFaceSet.Closed=.T.`로 기록한다. 사면체·열린 면·뒤집힌 면·중복 정점 경계를 검사했다. npm test 160/160.
 
 - glTF sparse accessor: 기본 bufferView가 없는 0 초기화 정점과 기존 정점 배열의 일부 덮어쓰기를 지원한다. sparse 인덱스의 순서·범위, 버퍼 경계와 레이아웃을 검사한다. 희소 정점의 IFC 삼각 메시 변환 및 잘못된 인덱스 진단을 확인했다. npm test 159/159.

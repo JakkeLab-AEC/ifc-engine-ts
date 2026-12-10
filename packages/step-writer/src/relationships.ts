@@ -4,7 +4,7 @@ import type { StepEntity } from "./index.js";
 export interface RelationshipIssue {
   entityId: number;
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
-    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE";
+    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE";
   message: string;
 }
 
@@ -56,6 +56,12 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
       if (group !== undefined && references(entity.attributes.RelatedObjects).includes(group)) {
         issues.push({ entityId: entity.id, code: "GROUP_SELF_REFERENCE",
           message: `Group #${group} assigns itself in relation #${entity.id}` });
+      }
+    } else if (name === "IFCRELASSIGNSTOPRODUCT") {
+      const product = reference(entity.attributes.RelatingProduct);
+      if (product !== undefined && references(entity.attributes.RelatedObjects).includes(product)) {
+        issues.push({ entityId: entity.id, code: "PRODUCT_SELF_REFERENCE",
+          message: `Product #${product} assigns itself in relation #${entity.id}` });
       }
     } else if (name === "IFCRELDEFINESBYTYPE") {
       const type = reference(entity.attributes.RelatingType);

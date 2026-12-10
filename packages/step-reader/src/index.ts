@@ -6,6 +6,7 @@ export { readIfcOpeningConnections, type IfcOpeningConnection } from "./openings
 export { readIfcSpatialConnections, type IfcSpatialConnection } from "./spatial.js";
 export { readIfcTypeConnections, type IfcTypeConnection } from "./types.js";
 export { readIfcGroupConnections, type IfcGroupConnection } from "./groups.js";
+export { readIfcProductAssignments, type IfcProductAssignment } from "./products.js";
 
 export interface ReadStepResult {
   schemaIdentifiers: string[];

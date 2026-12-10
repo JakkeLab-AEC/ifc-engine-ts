@@ -73,3 +73,12 @@ test("group relationship rejects a group assigning itself", () => {
     ["GROUP_SELF_REFERENCE", 1],
   ]);
 });
+
+test("product assignment rejects a product assigning itself", () => {
+  const entities = [{ id: 1, type: "IfcRelAssignsToProduct", attributes: {
+    RelatingProduct: ref(2), RelatedObjects: list(2, 3),
+  } }];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["PRODUCT_SELF_REFERENCE", 1],
+  ]);
+});
