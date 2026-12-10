@@ -55,6 +55,7 @@
 - P3-01 변환 기반 길이 단위: `IfcConversionBasedUnit`의 계수를 기준 길이 단위까지 재귀 해석하고 순환·0 계수·비영 오프셋을 거부한다. 63 DATA 레코드 피트 건물 fixture는 8 메시·96 삼각형, 값 오류 0개다. 8피트=2.4384m 변환을 시험하고 브라우저에 `0.3048 m/unit` 표시를 확인해 `docs/images/feet-building-tester.jpg`를 저장했다. npm test 65/65 통과.
 - P3-01 2D 로컬 배치: `IfcLocalPlacement.RelativePlacement`의 `IfcAxis2Placement2D`를 XY 회전·이동 행렬로 해석하고 3D 부모 배치와 합성한다. 63 DATA 레코드의 회전 건물 fixture는 8 메시·96 삼각형, 값 오류 0개다. 테스터에서 표시해 `docs/images/2d-placement-building-tester.jpg`를 저장했다. npm test 67/67, 테스터 타입 검사·빌드 통과.
 - P3-02 T형강 단면: `IfcTShapeProfileDef`의 직선 플랜지·웨브를 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·124 삼각형과 단면적 0.1632m²를 확인했다. `docs/images/t-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 68/68 통과.
+- P3-02 L형강 단면: `IfcLShapeProfileDef`의 직선 다리 두 개를 6점 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·116 삼각형과 단면적 0.1536m²를 확인했다. `docs/images/l-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 69/69 통과.
 
 ## 현재 범위
 

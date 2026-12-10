@@ -141,6 +141,8 @@ npm run build:tester
 
 `IfcTShapeProfileDef`의 직선 모서리 단면 압출을 지원한다. `npm run demo:t-column`의 T형강 기둥 건물은 9개 메시·124개 삼각형으로 표시되며 [테스터 화면](docs/images/t-column-building-tester.jpg)에 기록했다. 모서리 반경과 경사는 아직 진단 대상으로 남긴다.
 
+`IfcLShapeProfileDef`의 직선 모서리 단면 압출을 지원한다. `npm run demo:l-column`의 L형강 기둥 건물은 9개 메시·116개 삼각형으로 표시되며 [테스터 화면](docs/images/l-column-building-tester.jpg)에 기록했다. 폭이 누락되면 임의의 치수를 가정하지 않고 오류로 진단한다.
+
 ## GitHub Packages 배포 준비
 
 ~~~sh

@@ -58,7 +58,8 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
-    "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF"].includes(profileType!)) {
+    "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
+    "IFCLSHAPEPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -109,6 +110,21 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     }
     const x = width / 2, a = web / 2, y = depth / 2, b = y - flange;
     return [[-a, -y], [a, -y], [a, b], [x, b], [x, y], [-x, y], [-x, b], [-a, b]];
+  })() : profileType === "IFCLSHAPEPROFILEDEF" ? (() => {
+    const depth = positive(profile.attributes.Depth, "L-shape Depth");
+    const width = positive(profile.attributes.Width, "L-shape Width");
+    const thickness = positive(profile.attributes.Thickness, "L-shape Thickness");
+    if (thickness >= depth || thickness >= width) throw new Error("Invalid L-shape thickness");
+    for (const label of ["FilletRadius", "EdgeRadius", "LegSlope"] as const) {
+      const value = profile.attributes[label];
+      if (value && value.kind !== "null") {
+        if ((value.kind !== "real" && value.kind !== "integer") || !Number.isFinite(value.value) ||
+          Math.abs(value.value) > 1e-12) throw new Error(`Unsupported L-shape ${label}`);
+      }
+    }
+    const x = width / 2, y = depth / 2;
+    return [[-x, -y], [x, -y], [x, -y + thickness], [-x + thickness, -y + thickness],
+      [-x + thickness, y], [-x, y]];
   })() : closedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
@@ -139,7 +155,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const count = corners.length;
   const triangles: Array<readonly [number, number, number]> = [];
   const caps = profileType === "IFCARBITRARYCLOSEDPROFILEDEF" || profileType === "IFCISHAPEPROFILEDEF" ||
-    profileType === "IFCTSHAPEPROFILEDEF" ?
+    profileType === "IFCTSHAPEPROFILEDEF" || profileType === "IFCLSHAPEPROFILEDEF" ?
     triangulateSimplePolygon(outline) : Array.from({ length: count - 2 }, (_, index) =>
       [0, index + 1, index + 2] as const);
   for (const [a, b, c] of caps) {
