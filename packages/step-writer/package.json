@@ -1,0 +1,13 @@
+{
+  "name": "@ifc-engine/step-writer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "dependencies": {
+    "@ifc-engine/schema-model": "0.0.0",
+    "@ifc-engine/step-codec": "0.0.0"
+  }
+}

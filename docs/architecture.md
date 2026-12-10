@@ -10,4 +10,6 @@ Core는 원본 Entity와 참조를 유지하여 아직 해석하지 못한 데�
 
 packages/step-codec은 문맥 없는 STEP 값 토큰을 처리한다. 열거와 LOGICAL의 같은 `.X.` 표기는 이후 스키마 해석 계층에서 구분한다. IFC4 문자열 출력은 ASCII와 유니코드 제어문으로 제한하며 레거시 문자열 제어문은 Reader 범위가 정해질 때 추가한다.
 
+packages/step-writer는 생성된 Entity 슬롯과 codec을 사용해 단순 STEP Entity 인스턴스를 만든다. 사용자 입력은 속성 이름으로 지정하며 Writer가 스키마 순서로 배치한다. ID·필수 슬롯·참조 존재를 검사하지만 타입·WHERE/UNIQUE·IFC 관계는 아직 검증하지 않는다. 복합 Entity 인스턴스와 완전한 IFC 프로젝트 생성은 후속 범위다.
+
 초기 Writer 대상은 IFC4 ADD2 TC1이다. 프로젝트·단위·공간 구조, 부재 단위의 IfcTriangulatedFaceSet, Pset/Qto를 단계적으로 구현한다. IFC4.3, Reader, 고급 BRep/CSG, Viewer는 후속 범위다.

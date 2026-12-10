@@ -4,6 +4,7 @@
     { "path": "./packages/express-parser" },
     { "path": "./packages/step-inspect" },
     { "path": "./packages/schema-model" },
-    { "path": "./packages/step-codec" }
+    { "path": "./packages/step-codec" },
+    { "path": "./packages/step-writer" }
   ]
 }

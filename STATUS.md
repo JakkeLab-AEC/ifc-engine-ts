@@ -1,6 +1,6 @@
 # 개발 상태
 
-2026-12-10 · STEP codec 체크포인트
+2026-12-10 · IFC4 단순 Entity Writer 체크포인트
 
 이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 이후 Downloads의 원본 ZIP과 Git bundle을 찾아 해시 및 이력을 확인하고 원본 Lexer·테스트·참조 스크립트를 비교했다. 상세 기록은 [checkpoint-001-review.md](docs/checkpoint-001-review.md)에 있다. 현재 main은 원본 체크포인트의 이력을 직접 잇지 않는 별도 루트 커밋이다.
 
@@ -18,6 +18,7 @@
 - P1-02 초기 구현: EXPRESS 선언에서 Entity별 상속된 STEP 속성 슬롯과 optional·파생 재선언을 생성한다. 공식 IFC4 776 Entity·397 Type으로 814,928바이트의 결정적 JSON을 만들고 SHA-256 `4b0d746343369a2968835ad7f1636c7f25f30b6c07a52eb9edcf082f3e394062`을 확인했다.
 - npm test 14/14 통과, npm run build, npm run typecheck:tester, npm run build:tester 성공.
 - P1-03 첫 단위: 순수 TypeScript STEP 기본 값 codec을 추가했다. ASCII·Unicode X2/X4 문자열, 숫자, 참조, 열거, 집합, 타입 지정 값을 왕복 처리한다. npm test 17/17 통과.
+- P1-03 두 번째 단위: 생성 스키마 슬롯을 사용하는 IFC4 단순 Entity STEP Writer를 추가했다. ID·필수 속성·참조를 검사하고 결정적 HEADER·DATA를 출력한다. Writer 출력 IFC를 구조 검사기에 재입력하고 테스터에서 직접 열어 2개 레코드와 6개 삼각형을 확인했다. npm test 20/20 통과.
 
 ## 현재 범위
 
@@ -29,12 +30,15 @@ P1-01: ENTITY/TYPE/ENUM/SELECT/상속/명시적·파생·역속성/UNIQUE/WHERE 
 
 P1-02: 상속된 직렬화 속성 순서와 optional/derived 슬롯 생성 완료. 생성 메타데이터는 Git에 넣지 않고 고정 스키마에서 재생성한다. 복합 Entity 인스턴스 직렬화는 후속 범위다.
 
+P1-03: 기본 값 codec 및 단순 Entity Writer 초기 구현. 속성 타입·제약·IFC 관계는 미검증이고 완전한 프로젝트 출력은 아직 미구현이다.
+
 개발 테스터: STEP 구조 검사와 제한된 IfcTriangulatedFaceSet 미리보기까지 동작한다. IFC 스키마 적합성 및 일반 형상·배치·단위 해석은 미구현이다.
 
 ## 다음 작업
 
-1. P1-03 IFC4 STEP Writer: 생성된 Entity 슬롯을 이용해 단순 Entity 인스턴스 직렬화.
-2. Reader/Validator 단계에서 필요해지는 EXPRESS 식 분석 범위를 별도 결정한다.
+1. 단순 Entity Reader와 Writer 출력 왕복 검증.
+2. 프로젝트·단위·공간 구조를 포함하는 IFC4 Writer 확대.
+3. Reader/Validator 단계에서 필요해지는 EXPRESS 식 분석 범위를 별도 결정한다.
 
 ## 재현 명령
 
@@ -45,6 +49,7 @@ npm run typecheck
 npm test
 npm run schema:inspect
 npm run schema:generate
+npm run demo:write
 npm run typecheck:tester
 npm run build:tester
 ~~~

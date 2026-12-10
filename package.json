@@ -14,7 +14,8 @@
     "references:fetch": "node scripts/references.mjs fetch",
     "references:verify": "node scripts/references.mjs verify",
     "schema:inspect": "node scripts/inspect-schema.mjs",
-    "schema:generate": "npm run build && node scripts/generate-schema.mjs"
+    "schema:generate": "npm run build && node scripts/generate-schema.mjs",
+    "demo:write": "npm run build && node scripts/write-demo-ifc.mjs"
   },
   "devDependencies": {
     "@types/react": "19.2.14",
