@@ -1,5 +1,6 @@
 import { entityModel, type SchemaModel } from "@ifc-engine/schema-model";
 import { encodeStepString, encodeStepValue, type StepValue } from "@ifc-engine/step-codec";
+import { inspectIfc, type StepRecord } from "@ifc-engine/step-inspect";
 
 export interface StepEntity {
   id: number;
@@ -20,6 +21,11 @@ export interface StepHeader {
   descriptions?: string[];
 }
 
+export interface WriteStepOptions {
+  /** Records of unknown simple entity types retained by readStepFile. */
+  opaqueRecords?: Array<Pick<StepRecord, "id" | "type" | "raw">>;
+}
+
 function referencesOf(value: StepValue, output: number[], depth = 0): void {
   if (depth > 64) throw new Error("STEP value nesting limit exceeded");
   if (value.kind === "reference") output.push(value.id);
@@ -29,18 +35,44 @@ function referencesOf(value: StepValue, output: number[], depth = 0): void {
 }
 
 /** Write simple STEP entity instances. Attribute values are not yet EXPRESS type-checked. */
-export function writeStepFile(model: SchemaModel, entities: StepEntity[], header: StepHeader): string {
+export function writeStepFile(
+  model: SchemaModel, entities: StepEntity[], header: StepHeader, options: WriteStepOptions = {},
+): string {
   if (!model.schema || !/^[A-Za-z_][A-Za-z_0-9]*$/.test(model.schema)) {
     throw new Error("Invalid schema name");
   }
   if (!header.fileName || !header.timestamp) throw new Error("FILE_NAME and timestamp are required");
-  const byId = new Map<number, StepEntity>();
+  const ids = new Set<number>();
   for (const entity of entities) {
     if (!Number.isSafeInteger(entity.id) || entity.id < 1) throw new Error("Invalid entity id");
-    if (byId.has(entity.id)) throw new Error("Duplicate entity id #" + entity.id);
-    byId.set(entity.id, entity);
+    if (ids.has(entity.id)) throw new Error("Duplicate entity id #" + entity.id);
+    ids.add(entity.id);
   }
-  const data: string[] = [];
+  const data: Array<{ id: number; line: string }> = [];
+  const opaqueReferences: Array<{ from: number; to: number }> = [];
+  for (const record of options.opaqueRecords ?? []) {
+    if (!Number.isSafeInteger(record.id) || record.id < 1) throw new Error("Invalid opaque entity id");
+    if (ids.has(record.id)) throw new Error("Duplicate entity id #" + record.id);
+    if (entityModel(model, record.type)) throw new Error("Known entity cannot be opaque: " + record.type);
+    const probe = inspectIfc([
+      "ISO-10303-21;", "HEADER;", "FILE_SCHEMA((" + encodeStepString(model.schema) + "));",
+      "ENDSEC;", "DATA;", record.raw, "ENDSEC;", "END-ISO-10303-21;",
+    ].join("\n"));
+    const parsed = probe.records[0];
+    if (probe.records.length !== 1 || !parsed || parsed.id !== record.id ||
+      parsed.type !== record.type.toUpperCase() || parsed.raw !== record.raw.trim() ||
+      probe.issues.some((issue) => issue.code !== "DANGLING_REF")) {
+      throw new Error("Invalid opaque STEP record #" + record.id);
+    }
+    ids.add(record.id);
+    data.push({ id: record.id, line: parsed.raw });
+    for (const to of parsed.references) opaqueReferences.push({ from: record.id, to });
+  }
+  for (const reference of opaqueReferences) {
+    if (!ids.has(reference.to)) {
+      throw new Error("Dangling reference #" + reference.to + " in opaque entity #" + reference.from);
+    }
+  }
   for (const entity of [...entities].sort((left, right) => left.id - right.id)) {
     const definition = entityModel(model, entity.type);
     if (!definition) throw new Error("Unknown entity type " + entity.type);
@@ -66,11 +98,11 @@ export function writeStepFile(model: SchemaModel, entities: StepEntity[], header
       const references: number[] = [];
       referencesOf(value, references);
       for (const id of references) {
-        if (!byId.has(id)) throw new Error("Dangling reference #" + id + " in entity #" + entity.id);
+        if (!ids.has(id)) throw new Error("Dangling reference #" + id + " in entity #" + entity.id);
       }
       return encodeStepValue(value);
     });
-    data.push("#" + entity.id + "=" + definition.name.toUpperCase() + "(" + values.join(",") + ");");
+    data.push({ id: entity.id, line: "#" + entity.id + "=" + definition.name.toUpperCase() + "(" + values.join(",") + ");" });
   }
   const list = (values: string[]) => "(" + values.map(encodeStepString).join(",") + ")";
   return [
@@ -89,7 +121,7 @@ export function writeStepFile(model: SchemaModel, entities: StepEntity[], header
     "FILE_SCHEMA((" + encodeStepString(model.schema.toUpperCase()) + "));",
     "ENDSEC;",
     "DATA;",
-    ...data,
+    ...data.sort((left, right) => left.id - right.id).map((record) => record.line),
     "ENDSEC;",
     "END-ISO-10303-21;",
     "",

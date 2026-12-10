@@ -1,6 +1,6 @@
 # 개발 상태
 
-2026-12-10 · IFC4 단순 Entity Reader 체크포인트
+2026-12-10 · 미지원 Entity 재출력 체크포인트
 
 이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 이후 Downloads의 원본 ZIP과 Git bundle을 찾아 해시 및 이력을 확인하고 원본 Lexer·테스트·참조 스크립트를 비교했다. 상세 기록은 [checkpoint-001-review.md](docs/checkpoint-001-review.md)에 있다. 현재 main은 원본 체크포인트의 이력을 직접 잇지 않는 별도 루트 커밋이다.
 
@@ -20,6 +20,7 @@
 - P1-03 첫 단위: 순수 TypeScript STEP 기본 값 codec을 추가했다. ASCII·Unicode X2/X4 문자열, 숫자, 참조, 열거, 집합, 타입 지정 값을 왕복 처리한다. npm test 17/17 통과.
 - P1-03 두 번째 단위: 생성 스키마 슬롯을 사용하는 IFC4 단순 Entity STEP Writer를 추가했다. ID·필수 속성·참조를 검사하고 결정적 HEADER·DATA를 출력한다. Writer 출력 IFC를 구조 검사기에 재입력하고 테스터에서 직접 열어 2개 레코드와 6개 삼각형을 확인했다. npm test 20/20 통과.
 - P1-04 초기 구현: 단순 Entity STEP Reader가 생성 스키마 슬롯을 이용해 위치별 값을 속성 이름에 매핑한다. Writer 출력의 텍스트 왕복과 기존 합성 IFC fixture를 확인했다. 미지원 Entity는 별도 목록에 남긴다. npm test 24/24 통과.
+- 미지원 단순 Entity의 불투명 레코드를 Writer 옵션으로 재출력한다. 원문 구조, ID 충돌, 참조 누락을 검사한다. 주석은 보존하지 않는다. npm test 26/26 통과.
 
 ## 현재 범위
 
@@ -33,13 +34,13 @@ P1-02: 상속된 직렬화 속성 순서와 optional/derived 슬롯 생성 완�
 
 P1-03: 기본 값 codec 및 단순 Entity Writer 초기 구현. 속성 타입·제약·IFC 관계는 미검증이고 완전한 프로젝트 출력은 아직 미구현이다.
 
-P1-04: 단순 Entity Reader 초기 구현. 미지원 Entity의 레코드 텍스트를 보관하지만 Writer 재출력은 미구현이다.
+P1-04: 단순 Entity Reader 초기 구현. 미지원 단순 Entity 레코드 재출력까지 가능하지만 내부 주석과 원본 파일 전체 바이트는 보존하지 않는다.
 
 개발 테스터: STEP 구조 검사와 제한된 IfcTriangulatedFaceSet 미리보기까지 동작한다. IFC 스키마 적합성 및 일반 형상·배치·단위 해석은 미구현이다.
 
 ## 다음 작업
 
-1. 미지원 Entity의 원문 보존 및 Writer 재출력 범위를 정한다.
+1. 미지원 Entity의 레코드 내부 주석 보존 및 Writer 재출력 정밀도 향상.
 2. 프로젝트·단위·공간 구조를 포함하는 IFC4 Writer 확대.
 3. Reader/Validator 단계에서 필요해지는 EXPRESS 식 분석 범위를 별도 결정한다.
 

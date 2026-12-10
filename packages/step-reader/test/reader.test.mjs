@@ -43,6 +43,14 @@ test("reads derived placeholders and preserves unknown record text", () => {
   assert.equal(parsed.entities[0].attributes.Dimensions, undefined);
   assert.equal(parsed.entities[0].attributes.Prefix.kind, "null");
   assert.equal(parsed.unknownRecords[0].raw, "#2=IFCFUTURETYPE('raw');");
+  assert.equal(writeStepFile(model, parsed.entities, header, { opaqueRecords: parsed.unknownRecords }), withUnknown);
+});
+
+test("preserves unknown records that reference known entities", () => {
+  const source = writeStepFile(model, records, header);
+  const withUnknown = source.replace("ENDSEC;\nEND-ISO", "#3=IFCFUTURETYPE(#1,'raw');\nENDSEC;\nEND-ISO");
+  const parsed = readStepFile(withUnknown, model);
+  assert.equal(writeStepFile(model, parsed.entities, header, { opaqueRecords: parsed.unknownRecords }), withUnknown);
 });
 
 test("reads the existing tessellation fixture", async () => {

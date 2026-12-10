@@ -5,5 +5,5 @@
     "rootDir": "src", "outDir": "dist", "skipLibCheck": true
   },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../schema-model" }, { "path": "../step-codec" }]
+  "references": [{ "path": "../schema-model" }, { "path": "../step-codec" }, { "path": "../step-inspect" }]
 }

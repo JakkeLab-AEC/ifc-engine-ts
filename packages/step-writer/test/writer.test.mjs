@@ -56,3 +56,16 @@ test("rejects invalid instances before output", () => {
   assert.throws(() => writeStepFile(model, [{ ...valid, type: "IfcRoot" }], header), /abstract entity/);
   assert.throws(() => writeStepFile(model, [{ ...valid, attributes: { CoordList: aggregate(points), Fake: integer(1) } }], header), /Unknown attribute/);
 });
+
+test("validates opaque records before retaining them", () => {
+  const valid = entities[1];
+  assert.throws(() => writeStepFile(model, [valid], header, { opaqueRecords: [
+    { id: 2, type: "IfcUnknown", raw: "#2=IFCUNKNOWN(#99);" },
+  ] }), /Dangling reference/);
+  assert.throws(() => writeStepFile(model, [valid], header, { opaqueRecords: [
+    { id: 2, type: "IfcUnknown", raw: "#2=IFCUNKNOWN('x');#3=IFCUNKNOWN('y');" },
+  ] }), /Invalid opaque STEP record/);
+  assert.throws(() => writeStepFile(model, [valid], header, { opaqueRecords: [
+    { id: 2, type: "IfcCartesianPointList3D", raw: "#2=IFCCARTESIANPOINTLIST3D($);" },
+  ] }), /Known entity cannot be opaque/);
+});

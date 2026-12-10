@@ -40,7 +40,7 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 @ifc-engine/step-writer의 writeStepFile(model, entities, header)는 생성된 속성 슬롯 순서대로 단순 Entity 인스턴스를 기록한다. ID·필수 속성·참조를 검사하지만 속성 타입과 IFC 관계·제약은 아직 검증하지 않는다. 아래 명령은 합성 삼각 메시 IFC를 `generated/writer-tessellation.ifc`에 만들고 구조 검사로 확인한다. 테스터에서 **IFC 열기**로 이 파일을 선택하면 메시가 표시된다.
 
-@ifc-engine/step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 텍스트로 남긴다. 현재 Writer는 이 모르는 Entity를 재출력하지 않으며, Reader도 속성 타입·관계·제약을 검증하지 않는다.
+@ifc-engine/step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 텍스트로 남긴다. Writer의 네 번째 인수 `{ opaqueRecords: result.unknownRecords }`로 이 레코드를 재출력할 수 있다. 내부 주석은 구조 검사에서 제거되므로 파일 바이트의 무손실 왕복은 아니다. Reader와 Writer 모두 속성 타입·관계·제약을 검증하지 않는다.
 
 ~~~sh
 npm run references:fetch
