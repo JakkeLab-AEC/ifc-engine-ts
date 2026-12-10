@@ -255,6 +255,8 @@ npm run build:tester
 
 `npm run demo:window-building`은 오른쪽 벽에 실제 창 자리를 비우고 파란 `IfcWindow`를 추가한다. 91 레코드 건물은 10 메시·140 삼각형이며 [창 객체와 건물 렌더링 화면](docs/ifc4-window-building.md)에 기록했다.
 
+창 유리의 `IfcSurfaceStyleShading.Transparency=0.55`도 테스터 불투명도 0.45로 표시한다. [실제 화면](docs/ifc4-window-glazing.md)에 스타일 레코드와 건물을 함께 저장했다.
+
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 
 같은 표면 스타일의 `Transparency`를 Three.js 불투명도로 변환한다. `npm run demo:transparent`는 지붕 투명도 0.45를 가진 건물을 만들며 [테스터 화면](docs/images/transparent-building-tester.jpg)에서 내부가 지붕을 통해 보인다.

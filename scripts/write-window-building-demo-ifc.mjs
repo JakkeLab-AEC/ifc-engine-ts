@@ -58,7 +58,9 @@ entities.push(
   { id: 88, type: "IfcColourRgb", attributes: { Name: str("Window blue"),
     Red: real(0.18), Green: real(0.58), Blue: real(0.85),
   } },
-  { id: 89, type: "IfcSurfaceStyleShading", attributes: { SurfaceColour: ref(88) } },
+  { id: 89, type: "IfcSurfaceStyleShading", attributes: {
+    SurfaceColour: ref(88), Transparency: real(0.55),
+  } },
   { id: 90, type: "IfcSurfaceStyle", attributes: { Name: str("Window blue"),
     Side: { kind: "enum", value: "BOTH" }, Styles: list(ref(89)),
   } },

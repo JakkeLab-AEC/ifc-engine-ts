@@ -75,6 +75,7 @@ test("side wall has a geometric window void and a related blue IfcWindow", async
     return !(centroid[1] > 2 && centroid[1] < 4 && centroid[2] > 1 && centroid[2] < 2.2);
   }));
   assert.deepEqual(meshes.find((mesh) => mesh.productId === 84)?.color, [0.18, 0.58, 0.85]);
+  assert.ok(Math.abs(meshes.find((mesh) => mesh.productId === 84)?.opacity - 0.45) < 1e-12);
   const edges = new Map();
   let volume = 0;
   for (const [a, b, c] of wall.triangles) {
