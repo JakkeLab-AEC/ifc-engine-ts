@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { extractGltfMeshes, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
+import { extractGltfMeshes, parseGlb, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
 
 const positions = Buffer.alloc(36);
 [[0, 0, 0], [1000, 0, 0], [0, 1000, 0]].flat().forEach((value, i) => positions.writeFloatLE(value, i * 4));
@@ -23,6 +28,27 @@ const fixture = {
   accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" },
     { bufferView: 1, componentType: 5123, count: 3, type: "SCALAR" }],
 };
+
+function glbFixture() {
+  const document = structuredClone(fixture);
+  delete document.buffers[0].uri;
+  const json = Buffer.from(JSON.stringify(document), "utf8");
+  const jsonLength = Math.ceil(json.length / 4) * 4;
+  const binLength = Math.ceil(data.length / 4) * 4;
+  const bytes = Buffer.alloc(12 + 8 + jsonLength + 8 + binLength);
+  bytes.writeUInt32LE(0x46546c67, 0);
+  bytes.writeUInt32LE(2, 4);
+  bytes.writeUInt32LE(bytes.length, 8);
+  bytes.writeUInt32LE(jsonLength, 12);
+  bytes.writeUInt32LE(0x4e4f534a, 16);
+  bytes.fill(0x20, 20, 20 + jsonLength);
+  json.copy(bytes, 20);
+  const binHeader = 20 + jsonLength;
+  bytes.writeUInt32LE(binLength, binHeader);
+  bytes.writeUInt32LE(0x004e4942, binHeader + 4);
+  data.copy(bytes, binHeader + 8);
+  return bytes;
+}
 
 test("glTF hierarchy and millimetres become IFC metre tessellation", async () => {
   const meshes = extractGltfMeshes(fixture, { scale: 0.001 });
@@ -71,4 +97,45 @@ test("glTF transfer rejects unsupported color inputs instead of silently discard
   assert.throws(() => extractGltfMeshes(invalid), /textures are unsupported/);
   invalid.materials = [{ pbrMetallicRoughness: { baseColorFactor: [1, 2, 1, 1] } }];
   assert.throws(() => extractGltfMeshes(invalid), /Invalid glTF baseColorFactor/);
+});
+
+test("GLB JSON and BIN chunks feed the same IFC mesh transfer", async () => {
+  const { document, binChunk } = parseGlb(glbFixture());
+  assert.deepEqual(extractGltfMeshes(document, { scale: 0.001, binChunk }),
+    extractGltfMeshes(fixture, { scale: 0.001 }));
+  const source = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(source));
+  const result = writeGltfIfc(document, model, { scale: 0.001, binChunk });
+  assert.equal(result.meshes, 1);
+  assert.equal(result.triangles, 1);
+  assert.deepEqual(inspectIfc(result.content).issues, []);
+});
+
+test("GLB parser rejects incorrect header and chunk boundaries", () => {
+  const bytes = glbFixture();
+  const badHeader = Buffer.from(bytes);
+  badHeader.writeUInt32LE(bytes.length + 4, 8);
+  assert.throws(() => parseGlb(badHeader), /Invalid GLB header/);
+  const badOrder = Buffer.from(bytes);
+  badOrder.writeUInt32LE(0x004e4942, 16);
+  assert.throws(() => parseGlb(badOrder), /JSON chunk must be first/);
+  const badLength = Buffer.from(bytes);
+  badLength.writeUInt32LE(bytes.length, 12);
+  assert.throws(() => parseGlb(badLength), /Invalid GLB chunk length/);
+});
+
+test("GLB command line conversion writes a readable IFC", async () => {
+  const temporary = await mkdtemp(join(tmpdir(), "ifc-glb-"));
+  try {
+    const input = join(temporary, "triangle.glb");
+    const output = join(temporary, "triangle.ifc");
+    await writeFile(input, glbFixture());
+    await promisify(execFile)(process.execPath, [fileURLToPath(new URL("../scripts/gltf-to-ifc.mjs", import.meta.url)),
+      input, output, "0.001"]);
+    const inspected = inspectIfc(await readFile(output, "utf8"));
+    assert.deepEqual(inspected.issues, []);
+    assert.equal(inspected.records.filter((record) => record.type === "IFCTRIANGULATEDFACESET").length, 1);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
 });

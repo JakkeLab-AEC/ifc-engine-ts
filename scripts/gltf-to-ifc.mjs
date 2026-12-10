@@ -25,8 +25,44 @@ function requireIndex(items, index, label) {
   return items[index];
 }
 
-function loadBuffers(document) {
-  return (document.buffers ?? []).map((buffer) => {
+/** Parse glTF 2.0 binary container; unknown extension chunks remain ignorable. */
+export function parseGlb(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 20 || bytes.readUInt32LE(0) !== 0x46546c67 ||
+      bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) {
+    throw new Error("Invalid GLB header");
+  }
+  let offset = 12;
+  let json;
+  let binChunk;
+  let chunkIndex = 0;
+  while (offset < bytes.length) {
+    if (offset + 8 > bytes.length) throw new Error("Truncated GLB chunk header");
+    const length = bytes.readUInt32LE(offset);
+    const type = bytes.readUInt32LE(offset + 4);
+    offset += 8;
+    if (length % 4 !== 0 || offset + length > bytes.length) throw new Error("Invalid GLB chunk length");
+    const chunk = bytes.subarray(offset, offset + length);
+    if (chunkIndex === 0) {
+      if (type !== 0x4e4f534a) throw new Error("GLB JSON chunk must be first");
+      json = JSON.parse(chunk.toString("utf8"));
+    } else if (type === 0x004e4942) {
+      if (chunkIndex !== 1 || binChunk) throw new Error("GLB BIN chunk must be second and unique");
+      binChunk = chunk;
+    }
+    offset += length;
+    chunkIndex++;
+  }
+  if (!json) throw new Error("Missing GLB JSON chunk");
+  return { document: json, binChunk };
+}
+
+function loadBuffers(document, binChunk) {
+  return (document.buffers ?? []).map((buffer, index) => {
+    if (!Number.isSafeInteger(buffer.byteLength) || buffer.byteLength < 0) throw new Error("Invalid glTF buffer length");
+    if (buffer.uri === undefined && index === 0 && binChunk) {
+      if (binChunk.length < buffer.byteLength || binChunk.length - buffer.byteLength > 3) throw new Error("GLB BIN length mismatch");
+      return binChunk;
+    }
     const match = /^data:application\/(?:octet-stream|gltf-buffer);base64,([A-Za-z0-9+/=]+)$/.exec(buffer.uri ?? "");
     if (!match) throw new Error("Only embedded base64 glTF buffers are supported");
     const data = Buffer.from(match[1], "base64");
@@ -108,10 +144,10 @@ function nodeMatrix(node) {
   ];
 }
 /** Static triangle meshes only. World transforms are baked into metre coordinates. */
-export function extractGltfMeshes(document, { scale = 1 } = {}) {
+export function extractGltfMeshes(document, { scale = 1, binChunk } = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");
   if (document.asset?.version !== "2.0") throw new Error("glTF 2.0 is required");
-  const buffers = loadBuffers(document);
+  const buffers = loadBuffers(document, binChunk);
   const scene = requireIndex(document.scenes, document.scene ?? 0, "scene");
   const meshes = [];
   const visiting = new Set();
@@ -199,14 +235,17 @@ export function writeGltfIfc(document, model, options = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [input, output, scaleArgument] = process.argv.slice(2);
-  if (!input || !output) throw new Error("Usage: node scripts/gltf-to-ifc.mjs input.gltf output.ifc [metres-per-source-unit]");
+  if (!input || !output) throw new Error("Usage: node scripts/gltf-to-ifc.mjs input.gltf|input.glb output.ifc [metres-per-source-unit]");
   const root = resolve(import.meta.dirname, "..");
   const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
   const source = await readFile(resolve(root, manifest.localPath), "utf8");
   if (createHash("sha256").update(source).digest("hex") !== manifest.sha256) throw new Error("Pinned schema hash mismatch");
   const model = compileSchema(parseSchema(source));
-  const document = JSON.parse(await readFile(resolve(input), "utf8"));
-  const result = writeGltfIfc(document, model, { scale: scaleArgument === undefined ? 0.001 : Number(scaleArgument), fileName: output.split(/[\\/]/).at(-1) });
+  const inputBytes = await readFile(resolve(input));
+  const { document, binChunk } = input.toLowerCase().endsWith(".glb") ? parseGlb(inputBytes) :
+    { document: JSON.parse(inputBytes.toString("utf8")), binChunk: undefined };
+  const result = writeGltfIfc(document, model, { scale: scaleArgument === undefined ? 0.001 : Number(scaleArgument),
+    fileName: output.split(/[\\/]/).at(-1), binChunk });
   await mkdir(dirname(resolve(output)), { recursive: true });
   await writeFile(resolve(output), result.content, "utf8");
   console.log(JSON.stringify({ output: resolve(output), meshes: result.meshes, triangles: result.triangles,

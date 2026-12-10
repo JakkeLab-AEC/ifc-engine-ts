@@ -6,6 +6,8 @@
 
 ## 완료
 
+- GLB 입력 경로: glTF 2.0 바이너리 컨테이너의 JSON·BIN 청크를 읽고 같은 IFC 삼각 메시 변환기를 사용한다. 헤더 길이·청크 순서·경계·버퍼 길이를 검사하며 CLI에서 `.glb`를 자동 판별한다. 실제 CLI 실행으로 IFC 파일 생성과 구조 검사를 확인했다. npm test 145/145.
+
 - RWDesigner glTF 재료색 전달: 삼각 메시별 `baseColorFactor`의 선형 RGB를 표시용 sRGB로 바꿔 IFC 표면 스타일로 기록하고 `BLEND` alpha는 투명도로 옮긴다. 기존 RWDesigner 보강빔 glTF로 만든 35 DATA 레코드 IFC를 테스터에서 빨간 2 메시·88 삼각형·진단 0건으로 확인했다. [실제 화면](docs/images/gltf-material-beams.jpg). npm test 142/142.
 
 - 테스터 제품 선택 일치: 목록에서 `IfcWindow #84` 선택 시 창 메시가 강조되고, 렌더링된 문 클릭은 형상 ID 대신 `IfcDoor #73`을 선택한다. 카메라 드래그 후 선택은 유지된다. [실제 화면](docs/images/viewport-product-selection.jpg). 테스터 타입 검사·빌드 통과.
