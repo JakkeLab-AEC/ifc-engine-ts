@@ -52,6 +52,7 @@
     "demo:quantity-mix": "npm run build && node scripts/write-quantity-mix-demo-ifc.mjs",
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",
+    "demo:material-list": "npm run build && node scripts/write-material-list-demo-ifc.mjs",
     "demo:material-profiles": "npm run build && node scripts/write-material-profile-demo-ifc.mjs",
     "demo:material-constituents": "npm run build && node scripts/write-material-constituent-demo-ifc.mjs",
     "demo:styled": "npm run build && node scripts/write-styled-building-demo-ifc.mjs",

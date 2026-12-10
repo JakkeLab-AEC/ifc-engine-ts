@@ -17,7 +17,7 @@ export interface IfcMaterialAssignment {
   materialId: number;
   source: "direct" | "type";
   typeObjectId?: number;
-  kind: "material" | "layer-set" | "layer-set-usage" | "profile-set" | "profile-set-usage" | "constituent-set";
+  kind: "material" | "material-list" | "layer-set" | "layer-set-usage" | "profile-set" | "profile-set-usage" | "constituent-set";
   name: string;
   parts: IfcMaterialPart[];
 }
@@ -62,6 +62,20 @@ export function readIfcProductMaterials(entities: readonly StepEntity[], product
     if (materialType === "IFCMATERIAL") {
       result.assignments.push({ ...shared, kind: "material", name: name(material.attributes.Name) ?? `#${material.id}`,
         parts: [] });
+      continue;
+    }
+    if (materialType === "IFCMATERIALLIST") {
+      const materialIds = refs(material.attributes.Materials);
+      if (!materialIds?.length) { result.issues.push(`Invalid material list at #${material.id}`); continue; }
+      const parts: IfcMaterialPart[] = [];
+      for (const id of materialIds) {
+        const part = byId.get(id);
+        if (part?.type.toUpperCase() !== "IFCMATERIAL") {
+          result.issues.push(`Invalid list material #${id}`); continue;
+        }
+        parts.push({ id, materialId: id, name: name(part.attributes.Name) ?? `#${id}` });
+      }
+      result.assignments.push({ ...shared, kind: "material-list", name: `Material list #${material.id}`, parts });
       continue;
     }
     if (materialType === "IFCMATERIALCONSTITUENTSET") {

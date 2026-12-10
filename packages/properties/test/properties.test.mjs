@@ -275,6 +275,26 @@ test("material reader resolves direct, type and layer-set usage assignments", as
   assert.match(partial.issues[0], /Invalid material layer thickness #80/);
 });
 
+test("material list assignment retains each named material", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/material-list-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "material-list-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductMaterials(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments.map(({ kind, materialId, source }) => [kind, materialId, source]),
+    [["material-list", 63, "direct"]]);
+  assert.deepEqual(result.assignments[0].parts.map(({ id, materialId, name }) => [id, materialId, name]),
+    [[61, 61, "Concrete"], [62, 62, "Steel"]]);
+  const damaged = entities.map((item) => item.id === 62 ? { ...item, type: "IfcCartesianPoint" } : item);
+  const partial = readIfcProductMaterials(damaged, 24);
+  assert.deepEqual(partial.assignments[0].parts.map((part) => part.name), ["Concrete"]);
+  assert.match(partial.issues[0], /Invalid list material #62/);
+});
+
 test("material profile set usage resolves a named section and material", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

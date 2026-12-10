@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 재료 목록 Reader: `IfcMaterialList` 직접·타입 할당의 재료 순서·ID·이름을 반환하고 부적합 항목만 진단한다. 64 DATA 레코드 fixture에서 바닥의 Concrete·Steel을 테스터에 표시하고 `docs/images/material-list-building-tester.jpg`로 저장했다. 8 메시·96 삼각형, IFC4 값 오류 0개, npm test 97/97 및 테스터 타입 검사·빌드 통과.
+
 - P1-05 임의 중공 프로필: `IfcArbitraryProfileDefWithVoids`의 닫힌 polyline 외곽과 복수 내부 곡선을 압출한다. 구멍 윤곽을 검증하고 캡·내벽을 삼각화했다. 86 DATA 레코드 fixture의 두 구멍 기둥 체적 11.7 m³, 9 메시·140 삼각형, IFC4 값 오류 0개를 확인하고 `docs/images/void-profile-building-tester.jpg`를 저장했다. npm test 96/96 및 테스터 타입 검사·빌드 통과.
 
 - P1-06 표 속성: `IfcPropertyTableValue` Writer/Reader에 동일 길이의 정의·결과 열, 같은 열의 IFC 타입 일치, 정의값 중복 검사를 추가했다. 표현식·단위 참조·보간 enum을 보존하며 테스터에서 `LoadCurve`의 세 값 쌍을 표시한다. 63 DATA 레코드·8 메시·96 삼각형 fixture의 IFC4 값 오류 0개, `docs/images/table-property-building-tester.jpg` 저장, npm test 95/95 및 테스터 타입 검사·빌드 통과.
