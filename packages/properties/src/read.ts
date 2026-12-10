@@ -119,7 +119,10 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
         const quantityType = entry.type.toUpperCase();
         const attribute = quantityType === "IFCQUANTITYLENGTH" ? "LengthValue" :
           quantityType === "IFCQUANTITYAREA" ? "AreaValue" :
-          quantityType === "IFCQUANTITYVOLUME" ? "VolumeValue" : null;
+          quantityType === "IFCQUANTITYVOLUME" ? "VolumeValue" :
+          quantityType === "IFCQUANTITYCOUNT" ? "CountValue" :
+          quantityType === "IFCQUANTITYWEIGHT" ? "WeightValue" :
+          quantityType === "IFCQUANTITYTIME" ? "TimeValue" : null;
         if (!attribute) { result.issues.push(`Unsupported quantity #${id} ${entry.type}`); continue; }
         const value = entry.attributes[attribute];
         if ((value?.kind !== "real" && value?.kind !== "integer") || !Number.isFinite(value.value)) {

@@ -98,9 +98,9 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 테스터도 IFC4 파일에서 같은 부분 값 검사를 실행해 확인한 속성·오류·미검사 개수를 보여준다. 진단 탭과 JSON 보고서에는 Entity ID와 속성 경로가 포함된다. [잘못된 프로파일 값을 넣은 IFC의 실제 진단 화면](docs/images/value-diagnostic-tester.jpg)에서는 정상 건물 8개 메시가 유지되고 값 오류와 형상 오류가 각각 1개 표시된다.
 
-`@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 `IfcPropertySingleValue`, `IfcPropertySet`, `IfcRelDefinesByProperties`를 만들며 Label/Text/Boolean/Integer/Real/Length/Area/Volume 값을 타입 지정 STEP 값으로 기록한다. `createElementQuantityEntities`는 길이·면적·체적 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 지원 수량은 세 종류이며 다른 Quantity Entity와 복잡한 속성은 후속 범위다.
+`@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 단일·목록·열거형 속성과 `IfcPropertySet` 관계를 만든다. `createElementQuantityEntities`는 길이·면적·체적·개수·중량·시간 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 다른 Quantity Entity와 복잡한 속성은 후속 범위다.
 
-`readIfcProductProperties(entities, productId)`는 제품에 직접 연결된 Pset/Qto의 단일 속성값과 길이·면적·체적 수량을 읽고 미지원 항목을 진단한다. 숫자는 IFC에 저장된 단위 그대로 반환한다. `npm run demo:properties`는 바닥에 Pset·Qto 2개와 항목 6개를 붙인 건물을 만든다. 테스터의 **속성 샘플**에서 `#24` 제품을 선택하면 [Pset 화면](docs/images/property-set-building-tester.jpg)과 [Qto 화면](docs/images/quantity-set-building-tester.jpg)을 볼 수 있다.
+`readIfcProductProperties(entities, productId)`는 직접·타입 상속 Pset/Qto의 지원 속성과 여섯 종류 수량을 읽고 미지원 항목을 진단한다. 숫자는 IFC에 저장된 단위 그대로 반환한다. `npm run demo:quantity-mix`는 바닥에 Pset·Qto 2개와 항목 9개를 붙인 건물을 만든다. 테스터의 **개수·중량·시간 Qto** 샘플에서 `#24`를 선택하면 [Qto 화면](docs/images/quantity-mix-building-tester.jpg)을 볼 수 있다. 자세한 값 매핑은 [수량 개발 기록](docs/ifc4-quantity-count-weight-time.md)에 있다.
 
 같은 Reader는 `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 같은 타입 값 목록을 순서대로 읽는다. 열거 참조가 있으면 선택 값의 허용 목록 포함 여부를 검사한다. `createPropertySetEntities`도 목록·열거형 속성 Entity를 연속 ID로 작성한다. `npm run demo:property-values`와 테스터의 **목록·열거 속성** 샘플에서 [Writer→Reader 왕복 화면](docs/images/property-values-writer-tester.jpg)을 확인할 수 있다.
 

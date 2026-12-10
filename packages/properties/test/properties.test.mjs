@@ -158,6 +158,26 @@ test("property writer allocates contiguous list and enumeration entities", () =>
   }] }), /Duplicate enumeration allowed value/);
 });
 
+test("count, weight and time quantities round-trip in stored project units", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/quantity-mix-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "quantity-mix-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const quantities = readIfcProductProperties(entities, 24).sets.find((set) => set.kind === "element-quantity");
+  assert.deepEqual(quantities?.entries.slice(-3).map(({ name, type, value }) => [name, type, value]), [
+    ["PanelCount", "IfcQuantityCount", 4], ["Mass", "IfcQuantityWeight", 1250],
+    ["InstallTime", "IfcQuantityTime", 7.5],
+  ]);
+  for (const kind of ["count", "weight", "time"]) {
+    assert.throws(() => createElementQuantityEntities({ baseId: 1, name: "Bad", targetIds: [24],
+      setGlobalId: guid(1), relationGlobalId: guid(2), quantities: [{ name: "Invalid", kind, value: -1 }],
+    }), /nonnegative/);
+  }
+});
+
 test("type relationship contributes an inherited Pset beside direct Pset and Qto", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

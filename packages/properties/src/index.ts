@@ -23,7 +23,7 @@ export interface PropertySpec {
 
 export interface QuantitySpec {
   name: string;
-  kind: "length" | "area" | "volume";
+  kind: "length" | "area" | "volume" | "count" | "weight" | "time";
   value: number;
   description?: string;
   /** Optional IfcNamedUnit; omit to use project units. */
@@ -161,7 +161,7 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
   ];
 }
 
-/** Create IfcQuantityLength/Area/Volume entities, one IfcElementQuantity and its relation. */
+/** Create supported IFC4 simple quantities, one IfcElementQuantity and its relation. */
 export function createElementQuantityEntities(options: ElementQuantityOptions): StepEntity[] {
   checkOptions(options, options.quantities.length);
   const names = new Set<string>();
@@ -171,9 +171,11 @@ export function createElementQuantityEntities(options: ElementQuantityOptions): 
     names.add(spec.name);
     if (!Number.isFinite(spec.value) || spec.value < 0) throw new Error("Quantity must be a finite nonnegative number");
     if (spec.unitId !== undefined) checkId(spec.unitId);
-    const type = { length: "IfcQuantityLength", area: "IfcQuantityArea", volume: "IfcQuantityVolume" }[spec.kind];
+    const type = { length: "IfcQuantityLength", area: "IfcQuantityArea", volume: "IfcQuantityVolume",
+      count: "IfcQuantityCount", weight: "IfcQuantityWeight", time: "IfcQuantityTime" }[spec.kind];
     if (!type) throw new Error("Unsupported quantity kind");
-    const valueName = { length: "LengthValue", area: "AreaValue", volume: "VolumeValue" }[spec.kind];
+    const valueName = { length: "LengthValue", area: "AreaValue", volume: "VolumeValue",
+      count: "CountValue", weight: "WeightValue", time: "TimeValue" }[spec.kind];
     const attributes: Record<string, StepValue> = { Name: str(spec.name), [valueName]: { kind: "real", value: spec.value } };
     if (spec.description !== undefined) attributes.Description = str(spec.description);
     if (spec.unitId !== undefined) attributes.Unit = ref(spec.unitId);
