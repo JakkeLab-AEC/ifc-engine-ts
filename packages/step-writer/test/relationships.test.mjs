@@ -102,3 +102,12 @@ test("path connection rejects priorities outside IFC's 0 to 100 range", () => {
     ["PATH_PRIORITY_RANGE", 1], ["PATH_PRIORITY_RANGE", 1],
   ]);
 });
+
+test("port connection rejects a self connection", () => {
+  const entities = [{ id: 1, type: "IfcRelConnectsPorts", attributes: {
+    RelatingPort: ref(2), RelatedPort: ref(2),
+  } }];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["PORT_SELF_CONNECTION", 1],
+  ]);
+});

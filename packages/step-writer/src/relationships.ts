@@ -5,7 +5,7 @@ export interface RelationshipIssue {
   entityId: number;
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
     | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
-    | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE";
+    | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE" | "PORT_SELF_CONNECTION";
   message: string;
 }
 
@@ -79,6 +79,13 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
           issues.push({ entityId: entity.id, code: "PATH_PRIORITY_RANGE",
             message: `${field} in relation #${entity.id} must be between 0 and 100` });
         }
+      }
+    } else if (name === "IFCRELCONNECTSPORTS") {
+      const relating = reference(entity.attributes.RelatingPort);
+      const related = reference(entity.attributes.RelatedPort);
+      if (relating !== undefined && relating === related) {
+        issues.push({ entityId: entity.id, code: "PORT_SELF_CONNECTION",
+          message: `Port #${relating} connects to itself in relation #${entity.id}` });
       }
     } else if (name === "IFCRELDEFINESBYTYPE") {
       const type = reference(entity.attributes.RelatingType);

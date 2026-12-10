@@ -120,6 +120,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcRelConnectsPathElements`의 두 연결 위치(`ATSTART`/`ATEND` 등)와 우선순위 목록도 읽는다. `npm run demo:path-connection`은 뒷벽·왼쪽 벽 접합부 예제를 만든다. [실제 경로 연결 화면](docs/images/path-connection-building.jpg). 우선순위 0~100 범위를 벗어나면 관계 진단에 표시한다.
 
+`readIfcPortConnections(entities)`는 `IfcRelConnectsPorts`의 포트 간 연결 및 `IfcRelConnectsPortToElement`의 포트·설비 부재 연결을 읽는다. 연결을 실현하는 부재 ID도 반환한다. `npm run demo:port-connection`은 두 배관 세그먼트의 포트를 연결한 건물을 만든다. 테스터의 **설비 포트 연결** 샘플에서 포트 `#86`의 상대 포트 `#87`과 소속 배관 `#88`을 링크로 따라갈 수 있다. [실제 포트 연결 화면](docs/images/port-connection-building.jpg). 포트 자기 연결은 관계 진단에 표시한다.
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.

@@ -8,6 +8,7 @@ export { readIfcTypeConnections, type IfcTypeConnection } from "./types.js";
 export { readIfcGroupConnections, type IfcGroupConnection } from "./groups.js";
 export { readIfcProductAssignments, type IfcProductAssignment } from "./products.js";
 export { readIfcElementConnections, type IfcElementConnection } from "./connections.js";
+export { readIfcPortConnections, type IfcPortConnection } from "./ports.js";
 
 export interface ReadStepResult {
   schemaIdentifiers: string[];
