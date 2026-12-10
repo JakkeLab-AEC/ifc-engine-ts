@@ -17,7 +17,9 @@
     "schema:generate": "npm run build && node scripts/generate-schema.mjs",
     "demo:write": "npm run build && node scripts/write-demo-ifc.mjs",
     "demo:project": "npm run build && node scripts/write-project-demo-ifc.mjs",
-    "demo:building": "npm run build && node scripts/write-building-demo-ifc.mjs"
+    "demo:building": "npm run build && node scripts/write-building-demo-ifc.mjs",
+    "release:verify": "npm test && npm run typecheck:tester && npm run build:tester && npm audit --omit=dev --audit-level=high",
+    "publish:github": "node scripts/publish-github.mjs"
   },
   "devDependencies": {
     "@types/react": "19.2.14",

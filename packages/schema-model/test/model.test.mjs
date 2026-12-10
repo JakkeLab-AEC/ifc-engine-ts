@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { parseSchema } from "@ifc-engine/express-parser";
+import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema, entityModel } from "../dist/index.js";
 
 test("flattens inherited STEP slots and retains derived placeholders", () => {

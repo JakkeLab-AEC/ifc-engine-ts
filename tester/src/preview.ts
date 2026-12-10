@@ -1,4 +1,4 @@
-import { splitStepArguments, type StepRecord } from "@ifc-engine/step-inspect/source";
+import { splitStepArguments, type StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
 
 export interface PreviewMesh {
   recordId: number;

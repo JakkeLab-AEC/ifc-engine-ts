@@ -1,7 +1,7 @@
-import { entityModel, type SchemaModel } from "@ifc-engine/schema-model";
-import { decodeStepValue, type StepValue } from "@ifc-engine/step-codec";
-import { inspectIfc, splitStepArguments, type HeaderStatement, type StepRecord } from "@ifc-engine/step-inspect";
-import type { StepEntity } from "@ifc-engine/step-writer";
+import { entityModel, type SchemaModel } from "@jakkelab-aec/ifc-schema-model";
+import { decodeStepValue, type StepValue } from "@jakkelab-aec/ifc-step-codec";
+import { inspectIfc, splitStepArguments, type HeaderStatement, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
+import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 
 export interface ReadStepResult {
   schemaIdentifiers: string[];

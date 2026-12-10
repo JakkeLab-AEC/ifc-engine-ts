@@ -1,4 +1,4 @@
-import type { EntityDeclaration, Schema } from "@ifc-engine/express-parser";
+import type { EntityDeclaration, Schema } from "@jakkelab-aec/ifc-express-parser";
 
 export interface SerializedAttribute {
   name: string;

@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "strict": true, "declaration": true, "composite": true,
+    "rootDir": "src", "outDir": "dist", "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../express-parser" }, { "path": "../schema-model" },
+    { "path": "../step-codec" }, { "path": "../step-inspect" },
+    { "path": "../step-reader" }, { "path": "../step-writer" }
+  ]
+}

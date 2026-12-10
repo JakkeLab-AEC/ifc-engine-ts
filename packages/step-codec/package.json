@@ -1,9 +1,27 @@
 {
-  "name": "@ifc-engine/step-codec",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@jakkelab-aec/ifc-step-codec",
+  "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } }
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "description": "IFC4 STEP step-codec primitives for ifc-engine-ts",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JakkeLab-AEC/ifc-engine-ts.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "dist",
+    "package.json"
+  ],
+  "sideEffects": false
 }

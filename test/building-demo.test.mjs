@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
-import { inspectIfc, splitStepArguments } from "@ifc-engine/step-inspect";
+import { inspectIfc, splitStepArguments } from "@jakkelab-aec/ifc-step-inspect";
 
 const execFileAsync = promisify(execFile);
 

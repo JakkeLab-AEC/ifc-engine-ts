@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { parseSchema } from "@ifc-engine/express-parser";
-import { compileSchema } from "@ifc-engine/schema-model";
-import { inspectIfc } from "@ifc-engine/step-inspect";
+import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
+import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
+import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { writeStepFile } from "../dist/index.js";
 
 const source = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");

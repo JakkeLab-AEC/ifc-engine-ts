@@ -1,0 +1,22 @@
+{
+  "name": "@jakkelab-aec/ifc-engine-ts",
+  "version": "0.1.0",
+  "description": "Pure TypeScript IFC4 STEP parser and writer foundation",
+  "license": "UNLICENSED",
+  "type": "module",
+  "repository": { "type": "git", "url": "https://github.com/JakkeLab-AEC/ifc-engine-ts.git" },
+  "publishConfig": { "registry": "https://npm.pkg.github.com" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "package.json"],
+  "sideEffects": false,
+  "dependencies": {
+    "@jakkelab-aec/ifc-express-parser": "0.1.0",
+    "@jakkelab-aec/ifc-schema-model": "0.1.0",
+    "@jakkelab-aec/ifc-step-codec": "0.1.0",
+    "@jakkelab-aec/ifc-step-inspect": "0.1.0",
+    "@jakkelab-aec/ifc-step-reader": "0.1.0",
+    "@jakkelab-aec/ifc-step-writer": "0.1.0"
+  }
+}

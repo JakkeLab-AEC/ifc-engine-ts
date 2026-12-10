@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@ifc-engine/step-inspect/source": resolve(repoRoot, "packages/step-inspect/src/index.ts"),
+      "@jakkelab-aec/ifc-step-inspect/source": resolve(repoRoot, "packages/step-inspect/src/index.ts"),
     },
   },
   server: {

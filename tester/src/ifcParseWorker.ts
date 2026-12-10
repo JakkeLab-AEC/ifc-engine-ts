@@ -1,4 +1,4 @@
-import { inspectIfc, type IfcInspection } from "@ifc-engine/step-inspect/source";
+import { inspectIfc, type IfcInspection } from "@jakkelab-aec/ifc-step-inspect/source";
 import { buildRawTessellationPreview, type PreviewResult } from "./preview";
 
 interface ParseRequest {

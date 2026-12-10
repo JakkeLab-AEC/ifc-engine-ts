@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IfcInspection, StepRecord } from "@ifc-engine/step-inspect/source";
+import type { IfcInspection, StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
 import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";

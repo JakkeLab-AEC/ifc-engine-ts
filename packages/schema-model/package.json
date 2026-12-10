@@ -1,7 +1,6 @@
 {
-  "name": "@ifc-engine/schema-model",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@jakkelab-aec/ifc-schema-model",
+  "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,6 +11,20 @@
     }
   },
   "dependencies": {
-    "@ifc-engine/express-parser": "0.0.0"
-  }
+    "@jakkelab-aec/ifc-express-parser": "0.1.0"
+  },
+  "description": "IFC4 STEP schema-model primitives for ifc-engine-ts",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JakkeLab-AEC/ifc-engine-ts.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "dist",
+    "package.json"
+  ],
+  "sideEffects": false
 }

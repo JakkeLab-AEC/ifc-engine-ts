@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { parseSchema } from "@ifc-engine/express-parser";
-import { compileSchema } from "@ifc-engine/schema-model";
-import { writeStepFile } from "@ifc-engine/step-writer";
+import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
+import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
+import { writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 import { readStepFile } from "../dist/index.js";
 
 const schema = parseSchema(await readFile(

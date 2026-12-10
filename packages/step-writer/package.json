@@ -1,14 +1,32 @@
 {
-  "name": "@ifc-engine/step-writer",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@jakkelab-aec/ifc-step-writer",
+  "version": "0.1.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "dependencies": {
-    "@ifc-engine/schema-model": "0.0.0",
-    "@ifc-engine/step-codec": "0.0.0",
-    "@ifc-engine/step-inspect": "0.0.0"
-  }
+    "@jakkelab-aec/ifc-schema-model": "0.1.0",
+    "@jakkelab-aec/ifc-step-codec": "0.1.0",
+    "@jakkelab-aec/ifc-step-inspect": "0.1.0"
+  },
+  "description": "IFC4 STEP step-writer primitives for ifc-engine-ts",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JakkeLab-AEC/ifc-engine-ts.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "dist",
+    "package.json"
+  ],
+  "sideEffects": false
 }

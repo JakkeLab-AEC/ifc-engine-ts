@@ -2,6 +2,8 @@
 
 공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. 현재 EXPRESS Lexer·선언 AST Parser, STEP 속성 슬롯 생성기, 기본 값 codec, 파일 구조 검사기와 단순 Entity STEP Writer·Reader를 제공한다. 완전한 IFC 프로젝트 Writer·Reader와 일반 형상 해석은 아직 구현되지 않았다.
 
+GitHub Packages 배포를 위해 `@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 6개를 `0.1.0`으로 준비했다. 현재 패키지 이름과 버전은 초기 배포 후보이며 실제 게시 상태는 GitHub Packages에서 확인한다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
+
 ## 시작
 
 Node.js 22 이상이 필요하다.
@@ -19,7 +21,7 @@ npm run schema:inspect
 
 ## 현재 API
 
-@ifc-engine/express-parser 패키지의 tokenize(source)는 위치 정보가 있는 토큰을 반환한다. parseSchema(source)는 ENTITY, TYPE, ENUMERATION, SELECT, 상속, 명시적·파생·역속성과 UNIQUE/WHERE 절을 추출한다. 절의 식은 원문으로 보존하며 아직 실행하거나 의미 검증하지 않는다. FUNCTION과 RULE 본문은 선언 분석에서 제외한다. 지원하지 않는 선언이나 잘못된 구문은 위치가 포함된 오류로 즉시 중단한다.
+@jakkelab-aec/ifc-express-parser 패키지의 tokenize(source)는 위치 정보가 있는 토큰을 반환한다. parseSchema(source)는 ENTITY, TYPE, ENUMERATION, SELECT, 상속, 명시적·파생·역속성과 UNIQUE/WHERE 절을 추출한다. 절의 식은 원문으로 보존하며 아직 실행하거나 의미 검증하지 않는다. FUNCTION과 RULE 본문은 선언 분석에서 제외한다. 지원하지 않는 선언이나 잘못된 구문은 위치가 포함된 오류로 즉시 중단한다.
 
 ~~~js
 import { readFile } from "node:fs/promises";
@@ -32,19 +34,19 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 현재 IFC4 테스트에서는 ENTITY 776개와 TYPE 397개를 읽었다. 파생속성 62개, 역속성 153개, UNIQUE 4개, WHERE 677개도 추출했다. 이 수치는 파서 회귀 확인용이며 IFC 기능 지원 범위를 뜻하지 않는다.
 
-@ifc-engine/step-inspect의 inspectIfc(source)는 STEP 파일 경계, HEADER, DATA 레코드 및 참조를 구조적으로 검사한다. 반환된 진단은 IFC 스키마 적합성 판정이 아니다.
+@jakkelab-aec/ifc-step-inspect의 inspectIfc(source)는 STEP 파일 경계, HEADER, DATA 레코드 및 참조를 구조적으로 검사한다. 반환된 진단은 IFC 스키마 적합성 판정이 아니다.
 
-@ifc-engine/schema-model의 compileSchema(schema)는 EXPRESS 선언에서 Entity별 STEP 직렬화 속성 순서를 만든다. 상속된 명시적 속성과 하위 Entity에서 파생으로 재선언된 `*` 슬롯을 구분한다. 공식 스키마 기반 메타데이터는 다음 명령으로 재생성한다. 결과인 `generated/ifc4.schema.json`은 Git에 포함하지 않는다.
+@jakkelab-aec/ifc-schema-model의 compileSchema(schema)는 EXPRESS 선언에서 Entity별 STEP 직렬화 속성 순서를 만든다. 상속된 명시적 속성과 하위 Entity에서 파생으로 재선언된 `*` 슬롯을 구분한다. 공식 스키마 기반 메타데이터는 다음 명령으로 재생성한다. 결과인 `generated/ifc4.schema.json`은 Git에 포함하지 않는다.
 
-@ifc-engine/step-codec은 문자열과 STEP 기본 값을 인코딩·디코딩한다. IFC4 호환 문자열은 ASCII와 `\X2\`/`\X4\` 유니코드 제어문으로 기록한다. 현재 디코더는 codec 인코더가 내는 형태와 `\X\hh`를 읽으며, 레거시 `\S\` 및 코드 페이지 제어문은 아직 지원하지 않는다. `.T.`/`.F.`/`.U.`는 문맥 없는 디코딩에서 열거 토큰으로 보존하므로 스키마 타입 판정은 후속 Reader가 맡는다.
+@jakkelab-aec/ifc-step-codec은 문자열과 STEP 기본 값을 인코딩·디코딩한다. IFC4 호환 문자열은 ASCII와 `\X2\`/`\X4\` 유니코드 제어문으로 기록한다. 현재 디코더는 codec 인코더가 내는 형태와 `\X\hh`를 읽으며, 레거시 `\S\` 및 코드 페이지 제어문은 아직 지원하지 않는다. `.T.`/`.F.`/`.U.`는 문맥 없는 디코딩에서 열거 토큰으로 보존하므로 스키마 타입 판정은 후속 Reader가 맡는다.
 
-@ifc-engine/step-writer의 writeStepFile(model, entities, header)는 생성된 속성 슬롯 순서대로 단순 Entity 인스턴스를 기록한다. ID·필수 속성·참조를 검사하고, 스키마가 직접 Entity 타입을 지정한 단일 참조와 Entity 집합 참조는 대상의 상속 타입을 확인한다. 그 밖의 속성 타입과 IFC 관계·제약은 아직 검증하지 않는다. 아래 명령은 합성 삼각 메시 IFC를 `generated/writer-tessellation.ifc`에 만들고 구조 검사로 확인한다. 테스터에서 **IFC 열기**로 이 파일을 선택하면 메시가 표시된다.
+@jakkelab-aec/ifc-step-writer의 writeStepFile(model, entities, header)는 생성된 속성 슬롯 순서대로 단순 Entity 인스턴스를 기록한다. ID·필수 속성·참조를 검사하고, 스키마가 직접 Entity 타입을 지정한 단일 참조와 Entity 집합 참조는 대상의 상속 타입을 확인한다. 그 밖의 속성 타입과 IFC 관계·제약은 아직 검증하지 않는다. 아래 명령은 합성 삼각 메시 IFC를 `generated/writer-tessellation.ifc`에 만들고 구조 검사로 확인한다. 테스터에서 **IFC 열기**로 이 파일을 선택하면 메시가 표시된다.
 
 `npm run demo:project`는 프로젝트, SI 단위, 대지·건물·층, 공간 포함 관계, 삼각 메시 부재를 연결한 25개 레코드 IFC4 예제를 `generated/project-tessellation.ifc`에 생성한다. 생성 시 구조 검사와 Reader/Writer 텍스트 왕복을 확인한다. 이 예제는 스키마 타입·관계 제약의 공식 적합성 검증을 대신하지 않는다.
 
 `npm run demo:building`은 바닥, 네 면의 벽, 전면 문 개구부, 지붕으로 구성된 8개 메시 건물을 `generated/small-building.ifc`에 생성한다. 60개 Entity와 96개 삼각형을 갖춘 합성 테스트 파일이며, 생성 시 구조 검사와 Reader/Writer 왕복을 확인한다.
 
-@ifc-engine/step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 원문 구간으로 남긴다. Writer의 네 번째 인수 `{ opaqueRecords: result.unknownRecords }`로 내부 주석까지 재출력할 수 있다. HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아니다. Reader와 Writer 모두 속성 타입·관계·제약을 검증하지 않는다.
+@jakkelab-aec/ifc-step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 원문 구간으로 남긴다. Writer의 네 번째 인수 `{ opaqueRecords: result.unknownRecords }`로 내부 주석까지 재출력할 수 있다. HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아니다. Reader와 Writer 모두 속성 타입·관계·제약을 검증하지 않는다.
 
 ~~~sh
 npm run references:fetch
@@ -87,4 +89,18 @@ npm run build:tester
 
 범용 SDK를 독립 패키지로 개발한다. 초기 실용 목표는 IFC4 Writer로 부재별 형상, 속성, 수량을 전달하는 것이다. 그 뒤 Reader, 의미 해석, 형상 처리, Three.js 어댑터와 독립 뷰어를 순서대로 개발한다. 회사 전용 매핑 및 산출 규칙은 이 저장소에 포함하지 않는다.
 
-진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. 패키지명과 라이선스는 공개 전에 확정한다. npm 배포는 아직 하지 않았다.
+진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. 초기 GitHub Packages 범위와 이름은 정했으며 라이선스는 `UNLICENSED`다. 실제 게시 여부는 레지스트리에서 확인한다.
+
+## GitHub Packages 배포 준비
+
+~~~sh
+npm ci
+npm run references:fetch
+npm run release:verify
+npm pack --dry-run --workspace @jakkelab-aec/ifc-engine-ts
+npm run publish:github
+~~~
+
+`publish:github`는 하위 패키지 6개와 통합 진입점을 의존성 순서로 게시한다. GitHub Packages에 게시하려면 `@jakkelab-aec` 범위의 쓰기 권한이 있는 npm 인증이 필요하다. 설정 파일에는 토큰을 넣지 않는다.
+
+배포 패키지에는 공식 IFC EXPRESS 원본이나 생성 스키마 JSON을 넣지 않는다. Reader/Writer 사용자는 `parseSchema`와 `compileSchema`로 별도 확보한 IFC4 스키마를 컴파일해야 한다.

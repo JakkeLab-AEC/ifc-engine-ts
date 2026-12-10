@@ -12,7 +12,7 @@
     "types": ["vite/client"],
     "baseUrl": "..",
     "paths": {
-      "@ifc-engine/step-inspect/source": ["packages/step-inspect/src/index.ts"]
+      "@jakkelab-aec/ifc-step-inspect/source": ["packages/step-inspect/src/index.ts"]
     }
   },
   "include": ["src"]

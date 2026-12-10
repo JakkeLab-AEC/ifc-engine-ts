@@ -1,6 +1,6 @@
-import { entityModel, type SchemaModel } from "@ifc-engine/schema-model";
-import { encodeStepString, encodeStepValue, type StepValue } from "@ifc-engine/step-codec";
-import { inspectIfc, type StepRecord } from "@ifc-engine/step-inspect";
+import { entityModel, type SchemaModel } from "@jakkelab-aec/ifc-schema-model";
+import { encodeStepString, encodeStepValue, type StepValue } from "@jakkelab-aec/ifc-step-codec";
+import { inspectIfc, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
 
 export interface StepEntity {
   id: number;
