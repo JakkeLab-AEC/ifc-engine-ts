@@ -5,7 +5,7 @@ import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { writeStepFile } from "@jakkelab-aec/ifc-step-writer";
+import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
 import { createPropertySetEntities, createElementQuantityEntities } from "@jakkelab-aec/ifc-properties";
 
 const guid = (id) => id.toString(36).padStart(22, "0");
@@ -35,6 +35,9 @@ test("property and quantity builders attach typed values to an existing building
   const content = writeStepFile(model, [...parsed.entities, ...properties, ...quantities], header);
   const inspection = inspectIfc(content);
   assert.deepEqual(inspection.issues, []);
+  const validation = validateStepEntityValues(model, [...parsed.entities, ...properties, ...quantities]);
+  assert.deepEqual(validation.issues, []);
+  assert.deepEqual(validation.uncheckedAttributes, []);
   assert.equal(inspection.records.length, 70);
   assert.match(content, /IFCLABEL\('Concrete'\)/);
   assert.match(content, /IFCBOOLEAN\(\.T\.\)/);

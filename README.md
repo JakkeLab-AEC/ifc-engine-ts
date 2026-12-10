@@ -52,6 +52,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `resolveIfcTessellatedProducts(entities)`는 상품의 직접 `IfcTriangulatedFaceSet` 표현을 찾아 제품 ID·이름·face set ID와 세계 미터 좌표를 반환한다. PnIndex 간접 인덱스도 처리한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다. 다른 IFC 형상 종류와 mapped geometry는 아직 생략한다.
 
+`validateStepEntityValues(model, entities)`는 컴파일된 IFC4 스키마의 속성 슬롯에 대해 기본 문자열·숫자·BOOLEAN/LOGICAL, ENUM, SELECT, Entity 참조와 중첩 집합의 크기·값 형식을 검사한다. 결과는 `issues`, `checkedAttributes`, `uncheckedAttributes`로 나뉜다. `scene:inspect` 출력에도 검사 결과를 포함하며 값 오류가 있으면 종료 코드 1을 반환한다. EXPRESS WHERE/UNIQUE 규칙과 수치 범위 제약은 아직 평가하지 않는다.
+
 `@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 `IfcPropertySingleValue`, `IfcPropertySet`, `IfcRelDefinesByProperties`를 만들며 Label/Text/Boolean/Integer/Real/Length/Area/Volume 값을 타입 지정 STEP 값으로 기록한다. `createElementQuantityEntities`는 길이·면적·체적 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 지원 수량은 세 종류이며 다른 Quantity Entity와 복잡한 속성은 후속 범위다.
 
 `compressIfcGuid(crypto.randomUUID())`는 표준 UUID를 22자리 IFC GlobalId로 변환한다. `expandIfcGuid`는 역변환한다. 데모 fixture의 고정 ID는 재현성 확보용이므로 서로 다른 실제 모델에서는 새 UUID를 생성해야 한다.

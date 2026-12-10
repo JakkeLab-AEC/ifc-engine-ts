@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { parseSchema } from "../packages/express-parser/dist/index.js";
 import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
+import { validateStepEntityValues } from "../packages/step-writer/dist/index.js";
 import { resolveIfcTessellatedProducts } from "../packages/geometry/dist/index.js";
 
 const [file] = process.argv.slice(2);
@@ -15,6 +16,7 @@ if (createHash("sha256").update(source).digest("hex") !== manifest.sha256) throw
 const model = compileSchema(parseSchema(source));
 const content = await readFile(resolve(file), "utf8");
 const parsed = readStepFile(content, model);
+const validation = validateStepEntityValues(model, parsed.entities);
 const meshes = resolveIfcTessellatedProducts(parsed.entities);
 const products = meshes.map((mesh) => ({
   productId: mesh.productId, productType: mesh.productType, name: mesh.name,
@@ -24,4 +26,6 @@ const products = meshes.map((mesh) => ({
 }));
 console.log(JSON.stringify({ file: resolve(file), schema: model.schema, records: parsed.entities.length,
   supportedMeshes: meshes.length, triangleCount: meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0),
-  unsupportedRecords: parsed.unknownRecords.length, products }, null, 2));
+  unsupportedRecords: parsed.unknownRecords.length, checkedAttributes: validation.checkedAttributes,
+  uncheckedAttributes: validation.uncheckedAttributes, valueIssues: validation.issues, products }, null, 2));
+if (validation.issues.length) process.exitCode = 1;
