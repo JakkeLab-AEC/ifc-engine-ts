@@ -2,6 +2,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 export { resolveIfcLocalPlacement, resolveIfcAxis2Placement3D, resolveIfcLengthUnitScale } from "./placement.js";
 export { createIfcRectangleExtrusion, createIfcProfileExtrusion } from "./extrusion.js";
+export { resolveIfcMappedItem, multiplyIfcMatrices } from "./mapping.js";
 export { resolveIfcTessellatedProducts, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
   type TessellatedProduct, type IfcProductMesh, type IfcProductMeshIssue, type IfcProductMeshReport } from "./scene.js";
 

@@ -3,6 +3,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
+import { multiplyIfcMatrices, resolveIfcMappedItem } from "./mapping.js";
 
 export interface TessellatedProduct {
   productId: number;
@@ -18,6 +19,8 @@ export interface TessellatedProduct {
 export interface IfcProductMesh extends Omit<TessellatedProduct, "faceSetId"> {
   itemId: number;
   itemType: string;
+  /** Original geometry item when itemId points to an IfcMappedItem. */
+  sourceItemId: number;
 }
 
 export interface IfcProductMeshIssue {
@@ -127,6 +130,48 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
   const unitScale = resolveIfcLengthUnitScale(entities);
   const resolvePlacement = createIfcPlacementResolver(entities);
   const result: IfcProductMeshReport = { meshes: [], issues: [] };
+
+  function appendItem(product: StepEntity, item: StepEntity, matrix: readonly number[],
+    displayItemId: number, body: boolean, visited = new Set<number>()): void {
+    const itemType = item.type.toUpperCase();
+    if (itemType === "IFCMAPPEDITEM") {
+      if (visited.has(item.id)) throw new Error(`Cyclic IfcMappedItem at #${item.id}`);
+      const nextVisited = new Set(visited);
+      nextVisited.add(item.id);
+      const mapped = resolveIfcMappedItem(entities, item.id);
+      const representation = byId.get(mapped.representationId);
+      if (!representation) throw new Error(`Missing mapped representation #${mapped.representationId}`);
+      const mappedMatrix = multiplyIfcMatrices(matrix, mapped.matrix);
+      for (const sourceItem of references(byId, representation.attributes.Items, "Mapped Items")) {
+        appendItem(product, sourceItem, mappedMatrix, displayItemId, body, nextVisited);
+      }
+      return;
+    }
+    if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID"].includes(itemType)) {
+      if (tolerant && body) result.issues.push({ productId: product.id, itemId: displayItemId,
+        code: "UNSUPPORTED_ITEM", message: `Unsupported ${item.type} body item` });
+      return;
+    }
+    let raw;
+    if (itemType === "IFCEXTRUDEDAREASOLID") {
+      raw = createIfcProfileExtrusion(entities, item.id);
+    } else {
+      const coordinateList = referenced(byId, item.attributes.Coordinates, "Coordinates");
+      if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");
+      const rawPoints = points(coordinateList.attributes.CoordList);
+      raw = { points: rawPoints, triangles: itemType === "IFCPOLYGONALFACESET" ?
+        polygonTriangles(byId, item.attributes.Faces, item.attributes.PnIndex, rawPoints) :
+        triangles(item.attributes.CoordIndex, item.attributes.PnIndex, rawPoints.length) };
+    }
+    const transformed = transformTessellation(raw, { matrix, unitScale });
+    const closed = item.attributes.Closed;
+    const name = product.attributes.Name;
+    result.meshes.push({ productId: product.id, productType: product.type,
+      name: name?.kind === "string" ? name.value : null, itemId: displayItemId, itemType: item.type,
+      sourceItemId: item.id, ...transformed, closed: itemType === "IFCEXTRUDEDAREASOLID" ? true :
+        closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null });
+  }
+
   for (const product of entities) {
     const representation = product.attributes.Representation;
     if (representation?.kind !== "reference") continue;
@@ -139,34 +184,10 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     for (const shape of references(byId, definition.attributes.Representations, "Representations")) {
       if (shape.type.toUpperCase() !== "IFCSHAPEREPRESENTATION") continue;
       for (const item of references(byId, shape.attributes.Items, "Items")) {
-        const itemType = item.type.toUpperCase();
-        if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID"].includes(itemType)) {
-          if (tolerant && shape.attributes.RepresentationIdentifier?.kind === "string" &&
-            shape.attributes.RepresentationIdentifier.value.toUpperCase() === "BODY") {
-            result.issues.push({ productId: product.id, itemId: item.id, code: "UNSUPPORTED_ITEM",
-              message: `Unsupported ${item.type} body item` });
-          }
-          continue;
-        }
+        const body = shape.attributes.RepresentationIdentifier?.kind === "string" &&
+          shape.attributes.RepresentationIdentifier.value.toUpperCase() === "BODY";
         try {
-        let raw;
-        if (itemType === "IFCEXTRUDEDAREASOLID") {
-          raw = createIfcProfileExtrusion(entities, item.id);
-        } else {
-          const coordinateList = referenced(byId, item.attributes.Coordinates, "Coordinates");
-          if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");
-          const rawPoints = points(coordinateList.attributes.CoordList);
-          raw = { points: rawPoints, triangles: itemType === "IFCPOLYGONALFACESET" ?
-            polygonTriangles(byId, item.attributes.Faces, item.attributes.PnIndex, rawPoints) :
-            triangles(item.attributes.CoordIndex, item.attributes.PnIndex, rawPoints.length) };
-        }
-        const transformed = transformTessellation(raw, { matrix, unitScale });
-        const closed = item.attributes.Closed;
-        const name = product.attributes.Name;
-        result.meshes.push({ productId: product.id, productType: product.type,
-          name: name?.kind === "string" ? name.value : null, itemId: item.id, itemType: item.type,
-          ...transformed, closed: itemType === "IFCEXTRUDEDAREASOLID" ? true :
-            closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null });
+          appendItem(product, item, matrix, item.id, body);
         } catch (error) {
           if (!tolerant) throw error;
           result.issues.push({ productId: product.id, itemId: item.id, code: "INVALID_ITEM",
@@ -197,5 +218,6 @@ export function resolveIfcProductMeshesReport(entities: readonly StepEntity[]): 
 export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): TessellatedProduct[] {
   return resolveIfcProductMeshes(entities)
     .filter((item) => item.itemType.toUpperCase() !== "IFCEXTRUDEDAREASOLID")
-    .map(({ itemId, itemType: _itemType, ...item }) => ({ ...item, faceSetId: itemId }));
+    .map(({ itemId: _itemId, itemType: _itemType, sourceItemId, ...item }) =>
+      ({ ...item, faceSetId: sourceItemId }));
 }

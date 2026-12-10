@@ -21,7 +21,8 @@ const scene = resolveIfcProductMeshesReport(parsed.entities);
 const meshes = scene.meshes;
 const products = meshes.map((mesh) => ({
   productId: mesh.productId, productType: mesh.productType, name: mesh.name,
-  itemId: mesh.itemId, itemType: mesh.itemType, vertices: mesh.points.length, triangles: mesh.triangles.length,
+  itemId: mesh.itemId, sourceItemId: mesh.sourceItemId, itemType: mesh.itemType,
+  vertices: mesh.points.length, triangles: mesh.triangles.length,
   bounds: [0, 1, 2].map((axis) => mesh.points.reduce(([min, max], point) =>
     [Math.min(min, point[axis]), Math.max(max, point[axis])], [Infinity, -Infinity])),
 }));

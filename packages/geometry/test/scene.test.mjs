@@ -4,7 +4,7 @@ import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { createIfcRectangleExtrusion, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
+import { createIfcRectangleExtrusion, resolveIfcMappedItem, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
   resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 
@@ -204,4 +204,69 @@ test("scene report preserves valid building meshes when one product fails", asyn
   } : item);
   assert.deepEqual(resolveIfcProductMeshesReport(missingPlacement).issues.map((issue) => issue.code),
     ["INVALID_PRODUCT"]);
+});
+
+test("mapped column applies target times inverse origin and product placement", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/round-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities.map((item) => item.id === 70 ? {
+    ...item, attributes: { ...item.attributes, RepresentationType: { kind: "string", value: "MappedRepresentation" },
+      Items: aggregate([ref(79)]) },
+  } : item);
+  entities.push(
+    { id: 73, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(0), real(0), real(1)]) } },
+    { id: 74, type: "IfcAxis2Placement3D", attributes: { Location: ref(73) } },
+    { id: 75, type: "IfcShapeRepresentation", attributes: {
+      ContextOfItems: ref(3), RepresentationIdentifier: { kind: "string", value: "Body" },
+      RepresentationType: { kind: "string", value: "SweptSolid" }, Items: aggregate([ref(69)]),
+    } },
+    { id: 76, type: "IfcRepresentationMap", attributes: { MappingOrigin: ref(74), MappedRepresentation: ref(75) } },
+    { id: 77, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(2), real(0), real(1)]) } },
+    { id: 78, type: "IfcCartesianTransformationOperator3D", attributes: { LocalOrigin: ref(77) } },
+    { id: 79, type: "IfcMappedItem", attributes: { MappingSource: ref(76), MappingTarget: ref(78) } },
+  );
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  const written = writeStepFile(model, entities, { fileName: "mapped-column-building.ifc", timestamp: "2026-12-11T00:00:00" });
+  assert.equal(written, await readFile(new URL("../../../fixtures/mapped-column-building.ifc", import.meta.url), "utf8"));
+  const roundTrip = readStepFile(written, model).entities;
+  const mapping = resolveIfcMappedItem(roundTrip, 79);
+  assert.equal(mapping.representationId, 75);
+  assert.deepEqual([mapping.matrix[12], mapping.matrix[13], mapping.matrix[14]], [2, 0, 0]);
+  const products = resolveIfcProductMeshes(roundTrip);
+  const column = products.find((item) => item.productId === 72);
+  assert.equal(products.length, 9);
+  assert.equal(column?.itemId, 79);
+  assert.equal(column?.sourceItemId, 69);
+  assert.deepEqual(column?.points[0], [6.2, -1, 0]);
+
+  const nonuniform = roundTrip.map((item) => item.id === 78 ? {
+    ...item, type: "IfcCartesianTransformationOperator3DnonUniform", attributes: {
+      LocalOrigin: ref(77), Axis1: ref(80), Axis2: ref(81), Axis3: ref(82),
+      Scale: real(2), Scale2: real(0.5), Scale3: real(1),
+    },
+  } : item);
+  nonuniform.push(
+    { id: 80, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(1), real(0)]) } },
+    { id: 81, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(-1), real(0), real(0)]) } },
+    { id: 82, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(0), real(1)]) } },
+  );
+  const moved = resolveIfcProductMeshes(nonuniform).find((item) => item.productId === 72);
+  assert.ok(Math.abs(moved.points[0][0] - 2.5) < 1e-9);
+  assert.ok(Math.abs(moved.points[0][1] - 8.4) < 1e-9);
+  assert.equal(moved.points[0][2], 0);
+
+  const reflected = [...roundTrip.map((item) => item.id === 78 ? {
+    ...item, attributes: { ...item.attributes, Axis1: ref(80) },
+  } : item),
+    { id: 80, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(-1), real(0), real(0)]) } },
+  ];
+  assert.deepEqual(resolveIfcProductMeshes(reflected).find((item) => item.productId === 72)?.triangles[0], [1, 2, 3]);
+
+  const cyclic = roundTrip.map((item) => item.id === 75 ? {
+    ...item, attributes: { ...item.attributes, Items: aggregate([ref(79)]) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(cyclic), /Cyclic IfcMappedItem/);
+  assert.equal(resolveIfcProductMeshesReport(cyclic).meshes.length, 8);
+  assert.match(resolveIfcProductMeshesReport(cyclic).issues[0].message, /Cyclic IfcMappedItem/);
 });
