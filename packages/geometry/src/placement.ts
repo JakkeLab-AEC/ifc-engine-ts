@@ -46,12 +46,24 @@ function cross(a: Point3, b: Point3): Point3 {
 }
 
 function axisPlacement(byId: Map<number, StepEntity>, id: number): number[] {
-  const placement = lookup(byId, id, "IfcAxis2Placement3D");
-  const origin = point(byId, reference(placement.attributes.Location, "Location"));
-  const z = placement.attributes.Axis && placement.attributes.Axis.kind !== "null" ?
-    normal(direction(byId, reference(placement.attributes.Axis, "Axis"))) : [0, 0, 1] as Point3;
-  const candidate = placement.attributes.RefDirection && placement.attributes.RefDirection.kind !== "null" ?
-    direction(byId, reference(placement.attributes.RefDirection, "RefDirection")) : [1, 0, 0] as Point3;
+  const placement = byId.get(id);
+  if (placement?.type.toUpperCase() === "IFCAXIS2PLACEMENT2D") {
+    const location = numbers(lookup(byId, reference(placement.attributes.Location, "Location"), "IfcCartesianPoint")
+      .attributes.Coordinates, "2D placement point");
+    if (location.length !== 2) throw new Error("Expected 2D placement point");
+    const ref = placement.attributes.RefDirection;
+    const ratios = ref && ref.kind !== "null" ? numbers(lookup(byId, reference(ref, "RefDirection"), "IfcDirection")
+      .attributes.DirectionRatios, "2D placement direction") : [1, 0];
+    if (ratios.length !== 2) throw new Error("Expected 2D placement direction");
+    const [x, y] = normal([ratios[0], ratios[1], 0]);
+    return [x, y, 0, 0, -y, x, 0, 0, 0, 0, 1, 0, location[0], location[1], 0, 1];
+  }
+  const placement3D = lookup(byId, id, "IfcAxis2Placement3D");
+  const origin = point(byId, reference(placement3D.attributes.Location, "Location"));
+  const z = placement3D.attributes.Axis && placement3D.attributes.Axis.kind !== "null" ?
+    normal(direction(byId, reference(placement3D.attributes.Axis, "Axis"))) : [0, 0, 1] as Point3;
+  const candidate = placement3D.attributes.RefDirection && placement3D.attributes.RefDirection.kind !== "null" ?
+    direction(byId, reference(placement3D.attributes.RefDirection, "RefDirection")) : [1, 0, 0] as Point3;
   const projection = dot(candidate, z);
   const x = normal([candidate[0] - projection * z[0], candidate[1] - projection * z[1], candidate[2] - projection * z[2]]);
   const y = cross(z, x);
@@ -61,7 +73,9 @@ function axisPlacement(byId: Map<number, StepEntity>, id: number): number[] {
 
 /** Resolve a standalone IfcAxis2Placement3D used by a representation item. */
 export function resolveIfcAxis2Placement3D(entities: readonly StepEntity[], placementId: number): Matrix4 {
-  return axisPlacement(new Map(entities.map((entity) => [entity.id, entity])), placementId);
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  lookup(byId, placementId, "IfcAxis2Placement3D");
+  return axisPlacement(byId, placementId);
 }
 
 function multiply(a: Matrix4, b: Matrix4): number[] {
@@ -71,7 +85,7 @@ function multiply(a: Matrix4, b: Matrix4): number[] {
   return out;
 }
 
-/** Build a cached IFC4 3D placement resolver for one entity graph. */
+/** Build a cached IFC4 placement resolver for 2D or 3D local placement chains. */
 export function createIfcPlacementResolver(entities: readonly StepEntity[]): (placementId: number) => Matrix4 {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const visiting = new Set<number>();
@@ -92,7 +106,7 @@ export function createIfcPlacementResolver(entities: readonly StepEntity[]): (pl
   return (placementId: number) => [...resolve(placementId)];
 }
 
-/** Resolve an IFC4 3D IfcLocalPlacement chain into a column-major world matrix. */
+/** Resolve an IFC4 IfcLocalPlacement chain into a column-major world matrix. */
 export function resolveIfcLocalPlacement(entities: readonly StepEntity[], placementId: number): Matrix4 {
   return createIfcPlacementResolver(entities)(placementId);
 }

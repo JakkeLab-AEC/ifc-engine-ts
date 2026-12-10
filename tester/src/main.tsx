@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "feet-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -193,6 +193,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("feet-building.ifc")} disabled={busy}>피트 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("2d-placement-building.ifc")} disabled={busy}>2D 배치 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           </div>

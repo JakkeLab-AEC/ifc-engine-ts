@@ -18,7 +18,7 @@ packages/step-reader는 구조 검사 결과의 위치별 값을 생성 스키�
 
 packages/geometry는 Three.js 없이 좌표·삼각 인덱스·아핀 행렬을 검증하고 세계 좌표로 변환한다. 반사 행렬에서는 winding을 뒤집고 IFC4 삼각 메시 표현을 구성한다. 예제 Writer와 glTF CLI가 이 공통 함수를 사용한다. 형상 표면의 닫힘 여부는 아직 계산하지 않는다.
 
-Reader 연계로 3D `IfcLocalPlacement`와 `IfcAxis2Placement3D`의 부모 변환을 합성하고 `IfcProject`의 SI 또는 변환 기반 길이 단위를 미터 배율로 읽는다. `IfcMappedItem`은 매핑 대상 행렬과 매핑 원점의 역행렬을 합성한다. 중첩 매핑의 순환을 거부하며 인스턴스 ID와 원본 형상 ID를 모두 Scene IR에 기록한다. 2D 로컬 배치는 후속 구현이 필요하다.
+Reader 연계로 `IfcLocalPlacement`의 2D·3D 축 배치와 부모 변환을 합성하고 `IfcProject`의 SI 또는 변환 기반 길이 단위를 미터 배율로 읽는다. 2D 배치는 XY 평면에서 회전·이동하고 Z 축을 유지한다. `IfcMappedItem`은 매핑 대상 행렬과 매핑 원점의 역행렬을 합성한다. 중첩 매핑의 순환을 거부하며 인스턴스 ID와 원본 형상 ID를 모두 Scene IR에 기록한다.
 
 직접 제품 표현의 삼각·볼록 다각형 face set과 직사각형·원형·타원·단순 폴리라인 프로파일 압출은 제품 ID와 원본 표현 item ID를 가진 메시 목록으로 해석하고 배치·단위 변환을 적용한다. 원형·타원 프로파일은 32분할로 근사하고 오목 폴리라인은 귀 절단으로 삼각화한다. Node CLI가 이 결과의 삼각형 수와 경계 상자를 확인한다. 테스터도 같은 Scene 해석기를 사용한다. 일반 IFC 형상 종류의 해석은 후속 작업이다.
 

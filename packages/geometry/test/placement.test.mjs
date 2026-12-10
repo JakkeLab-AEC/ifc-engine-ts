@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 import { resolveIfcLengthUnitScale, resolveIfcLocalPlacement, resolveIfcProductMeshes,
-  transformTessellation } from "@jakkelab-aec/ifc-geometry";
+  resolveIfcAxis2Placement3D, transformTessellation } from "@jakkelab-aec/ifc-geometry";
 
 const ref = (id) => ({ kind: "reference", id });
 const number = (value) => ({ kind: "real", value });
@@ -30,6 +30,41 @@ test("nested IfcLocalPlacement applies parent rotation and child translation", (
   assert.deepEqual(transformed.points, [[0.008, 0, 0], [0.008, 0.001, 0], [0.007, 0, 0]]);
   assert.throws(() => resolveIfcLocalPlacement([entities[0], ...entities.slice(1, 3),
     { ...entities[3], attributes: { ...entities[3].attributes, PlacementRelTo: ref(7) } }, ...entities.slice(4)], 7), /Cyclic/);
+});
+
+test("2D local placement rotates XY under a 3D parent while preserving Z", () => {
+  const entities = [
+    entity(1, "IfcCartesianPoint", { Coordinates: coordinates([3, 4, 5]) }),
+    entity(2, "IfcAxis2Placement3D", { Location: ref(1) }),
+    entity(3, "IfcLocalPlacement", { RelativePlacement: ref(2) }),
+    entity(4, "IfcCartesianPoint", { Coordinates: coordinates([10, 2]) }),
+    entity(5, "IfcDirection", { DirectionRatios: coordinates([0, 2]) }),
+    entity(6, "IfcAxis2Placement2D", { Location: ref(4), RefDirection: ref(5) }),
+    entity(7, "IfcLocalPlacement", { PlacementRelTo: ref(3), RelativePlacement: ref(6) }),
+  ];
+  const matrix = resolveIfcLocalPlacement(entities, 7);
+  assert.deepEqual(transformTessellation({ points: [[0, 0, -0.25], [8, 0, 0], [0, 6, 1]],
+    triangles: [[1, 2, 3]] }, { matrix }).points,
+    [[13, 6, 4.75], [13, 14, 5], [7, 6, 6]]);
+  assert.throws(() => resolveIfcAxis2Placement3D(entities, 6), /Expected IfcAxis2Placement3D/);
+  assert.throws(() => resolveIfcLocalPlacement(entities.map((item) => item.id === 4 ?
+    { ...item, attributes: { Coordinates: coordinates([10, 2, 0]) } } : item), 7), /Expected 2D placement point/);
+  assert.throws(() => resolveIfcLocalPlacement(entities.map((item) => item.id === 5 ?
+    { ...item, attributes: { DirectionRatios: coordinates([0, 0]) } } : item), 7), /Degenerate/);
+});
+
+test("2D placement building fixture reads and writes with world coordinates", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/2d-placement-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 63);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "2d-placement-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const floor = resolveIfcProductMeshes(entities)[0];
+  assert.deepEqual(floor.points[0], [10, 2, -0.25]);
+  assert.deepEqual(floor.points[1], [10, 10, -0.25]);
 });
 
 test("IFC SI length unit resolves from Reader entities", async () => {

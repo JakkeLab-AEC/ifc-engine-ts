@@ -137,6 +137,8 @@ npm run build:tester
 
 진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. 초기 GitHub Packages 범위와 이름은 정했으며 라이선스는 `UNLICENSED`다. 실제 게시 여부는 레지스트리에서 확인한다.
 
+`npm run demo:2d-placement`는 IFC4 `IfcAxis2Placement2D`로 건물을 XY 평면에서 90° 회전하고 이동한 재현용 파일을 만든다. 테스터의 **2D 배치 샘플**에서 8개 메시와 96개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/2d-placement-building-tester.jpg)을 저장했다.
+
 ## GitHub Packages 배포 준비
 
 ~~~sh
