@@ -1,6 +1,6 @@
 # 개발 상태
 
-2026-12-10 · IFC4 프로젝트 예제 체크포인트
+2026-12-10 · 작은 건물 렌더링 체크포인트
 
 이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 이후 Downloads의 원본 ZIP과 Git bundle을 찾아 해시 및 이력을 확인하고 원본 Lexer·테스트·참조 스크립트를 비교했다. 상세 기록은 [checkpoint-001-review.md](docs/checkpoint-001-review.md)에 있다. 현재 main은 원본 체크포인트의 이력을 직접 잇지 않는 별도 루트 커밋이다.
 
@@ -25,6 +25,7 @@
 - 25개 레코드로 프로젝트·SI 단위·대지·건물·층·공간 관계·삼각 메시 부재를 연결한 결정적 IFC4 예제를 추가했다. SHA-256, 관계 참조, Reader/Writer 왕복을 테스트한다. 테스터에서 IFC4, 레코드 25개, 참조 32개, 오류 0개, 삼각형 6개 표시를 확인했다. npm test 29/29 통과.
 - 같은 예제를 Git 추적 fixture로 고정하고 테스터에 **프로젝트 샘플** 버튼을 추가했다. 기존 두 레코드 예제는 **메시 샘플**로 계속 제공한다.
 - Writer가 직접 Entity 타입으로 선언된 단일·집합 참조의 대상 상속 타입을 검사한다. 다른 EXPRESS 타입·제약 검사는 후속 범위다. npm test 30/30 통과.
+- 바닥·벽·문 개구부·지붕을 8개 닫힌 삼각 메시로 나타내는 작은 IFC4 건물 fixture를 추가했다. 60개 레코드, 81개 참조, 96개 삼각형, 구조 오류 0개를 테스터에서 확인했다. npm test 31/31, 테스터 타입 검사·빌드 통과.
 
 ## 현재 범위
 
@@ -59,6 +60,7 @@ npm run schema:inspect
 npm run schema:generate
 npm run demo:write
 npm run demo:project
+npm run demo:building
 npm run typecheck:tester
 npm run build:tester
 ~~~

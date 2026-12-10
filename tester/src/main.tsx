@@ -78,7 +78,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -167,6 +167,7 @@ function App() {
           {file && <span className="file-chip" title={file.name}>{file.name} · {formatBytes(file.size)}</span>}
         </div>
         <div className="header-actions">
+          <button type="button" className="button secondary" onClick={() => void openSample("small-building.ifc")} disabled={busy}>건물 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>

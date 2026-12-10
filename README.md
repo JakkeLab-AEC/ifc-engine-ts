@@ -42,12 +42,15 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `npm run demo:project`는 프로젝트, SI 단위, 대지·건물·층, 공간 포함 관계, 삼각 메시 부재를 연결한 25개 레코드 IFC4 예제를 `generated/project-tessellation.ifc`에 생성한다. 생성 시 구조 검사와 Reader/Writer 텍스트 왕복을 확인한다. 이 예제는 스키마 타입·관계 제약의 공식 적합성 검증을 대신하지 않는다.
 
+`npm run demo:building`은 바닥, 네 면의 벽, 전면 문 개구부, 지붕으로 구성된 8개 메시 건물을 `generated/small-building.ifc`에 생성한다. 60개 Entity와 96개 삼각형을 갖춘 합성 테스트 파일이며, 생성 시 구조 검사와 Reader/Writer 왕복을 확인한다.
+
 @ifc-engine/step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 원문 구간으로 남긴다. Writer의 네 번째 인수 `{ opaqueRecords: result.unknownRecords }`로 내부 주석까지 재출력할 수 있다. HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아니다. Reader와 Writer 모두 속성 타입·관계·제약을 검증하지 않는다.
 
 ~~~sh
 npm run references:fetch
 npm run demo:write
 npm run demo:project
+npm run demo:building
 npm run dev:tester
 ~~~
 
@@ -65,7 +68,9 @@ npm ci
 npm run dev:tester
 ~~~
 
-브라우저에서 http://127.0.0.1:5174/ 를 연다. IFC 파일을 끌어다 놓거나 IFC 열기를 누를 수 있다. **프로젝트 샘플**은 25개 레코드의 프로젝트·공간 구조·삼각 메시 예제를, **메시 샘플**은 두 레코드의 작은 예제를 연다. Entity 종류·개수, 참조, 오류, HEADER, 원문 레코드를 탐색하고 분석 JSON을 저장할 수 있다. IfcTriangulatedFaceSet의 원시 좌표만 Three.js로 미리 본다.
+브라우저에서 http://127.0.0.1:5174/ 를 연다. IFC 파일을 끌어다 놓거나 IFC 열기를 누를 수 있다. **건물 샘플**은 8개 메시의 작은 건물, **프로젝트 샘플**은 25개 레코드의 피라미드 예제, **메시 샘플**은 두 레코드의 작은 예제를 연다. Entity 종류·개수, 참조, 오류, HEADER, 원문 레코드를 탐색하고 분석 JSON을 저장할 수 있다. IfcTriangulatedFaceSet의 원시 좌표만 Three.js로 미리 본다.
+
+![작은 건물 IFC를 테스터에서 표시한 화면](docs/images/small-building-tester.jpg)
 
 ![프로젝트 IFC 예제를 테스터에서 표시한 화면](docs/images/ifc-project-tester.jpg)
 

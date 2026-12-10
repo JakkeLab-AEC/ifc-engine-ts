@@ -16,7 +16,8 @@
     "schema:inspect": "node scripts/inspect-schema.mjs",
     "schema:generate": "npm run build && node scripts/generate-schema.mjs",
     "demo:write": "npm run build && node scripts/write-demo-ifc.mjs",
-    "demo:project": "npm run build && node scripts/write-project-demo-ifc.mjs"
+    "demo:project": "npm run build && node scripts/write-project-demo-ifc.mjs",
+    "demo:building": "npm run build && node scripts/write-building-demo-ifc.mjs"
   },
   "devDependencies": {
     "@types/react": "19.2.14",
