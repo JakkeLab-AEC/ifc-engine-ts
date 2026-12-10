@@ -106,23 +106,56 @@ test("list and enumerated property values retain IFC types and reference members
   assert.deepEqual(properties.sets[0].entries.slice(-2).map(({ name, type, value, enumerationId }) =>
     [name, type, value, enumerationId ?? null]), [
     ["FireCompartments", "IFCLABEL", ["A", "B"], null],
-    ["DesignStatus", "IFCLABEL", ["Approved"], 72],
+    ["DesignStatus", "IFCLABEL", ["Approved"], 66],
   ]);
-  const outside = entities.map((item) => item.id === 73 ? {
+  const outside = entities.map((item) => item.id === 65 ? {
     ...item, attributes: { ...item.attributes, EnumerationValues: {
       kind: "aggregate", values: [{ kind: "typed", type: "IfcLabel", value: { kind: "string", value: "Rejected" } }],
     } },
   } : item);
   const report = readIfcProductProperties(outside, 24);
   assert.equal(report.sets[0].entries.length, 4);
-  assert.match(report.issues[0], /outside reference at #73/);
-  const mixed = entities.map((item) => item.id === 71 ? {
+  assert.match(report.issues[0], /outside reference at #65/);
+  const mixed = entities.map((item) => item.id === 64 ? {
     ...item, attributes: { ...item.attributes, ListValues: { kind: "aggregate", values: [
       { kind: "typed", type: "IfcLabel", value: { kind: "string", value: "A" } },
       { kind: "typed", type: "IfcInteger", value: { kind: "integer", value: 1 } },
     ] } },
   } : item);
-  assert.match(readIfcProductProperties(mixed, 24).issues[0], /Invalid ListValues at #71/);
+  assert.match(readIfcProductProperties(mixed, 24).issues[0], /Invalid ListValues at #64/);
+});
+
+test("property writer allocates contiguous list and enumeration entities", () => {
+  const options = { baseId: 61, name: "Pset_Choice", targetIds: [24],
+    setGlobalId: guid(67), relationGlobalId: guid(68), properties: [
+      { name: "Zones", value: { kind: "list", values: [
+        { kind: "label", value: "A" }, { kind: "label", value: "B" },
+      ] } },
+      { name: "Status", value: { kind: "enumerated", enumerationName: "AllowedStatus",
+        allowedValues: [{ kind: "label", value: "Draft" }, { kind: "label", value: "Final" }],
+        values: [{ kind: "label", value: "Final" }],
+      } },
+    ] };
+  const entities = createPropertySetEntities(options);
+  assert.deepEqual(entities.map((item) => [item.id, item.type]), [
+    [61, "IfcPropertyListValue"], [62, "IfcPropertyEnumeratedValue"],
+    [63, "IfcPropertyEnumeration"], [64, "IfcPropertySet"], [65, "IfcRelDefinesByProperties"],
+  ]);
+  assert.deepEqual(entities[3].attributes.HasProperties.values.map((item) => item.id), [61, 62]);
+  assert.deepEqual(readIfcProductProperties(entities, 24).sets[0].entries.map((item) => item.value),
+    [["A", "B"], ["Final"]]);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Status",
+    value: { kind: "enumerated", enumerationName: "AllowedStatus",
+      allowedValues: [{ kind: "label", value: "Draft" }], values: [{ kind: "label", value: "Final" }] },
+  }] }), /outside allowed values/);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Zones",
+    value: { kind: "list", values: [{ kind: "label", value: "A" }, { kind: "integer", value: 1 }] },
+  }] }), /one IFC value type/);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Status",
+    value: { kind: "enumerated", enumerationName: "AllowedStatus",
+      allowedValues: [{ kind: "label", value: "Draft" }, { kind: "label", value: "Draft" }],
+      values: [{ kind: "label", value: "Draft" }] },
+  }] }), /Duplicate enumeration allowed value/);
 });
 
 test("type relationship contributes an inherited Pset beside direct Pset and Qto", async () => {

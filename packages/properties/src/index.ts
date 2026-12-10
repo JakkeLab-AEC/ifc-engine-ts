@@ -10,9 +10,14 @@ export type PropertyValue =
   | { kind: "boolean"; value: boolean }
   | { kind: "integer" | "real" | "length" | "area" | "volume"; value: number };
 
+export type PropertyDefinition = PropertyValue
+  | { kind: "list"; values: readonly PropertyValue[]; unitId?: number }
+  | { kind: "enumerated"; values: readonly PropertyValue[]; allowedValues: readonly PropertyValue[];
+      enumerationName: string; unitId?: number };
+
 export interface PropertySpec {
   name: string;
-  value: PropertyValue;
+  value: PropertyDefinition;
   description?: string;
 }
 
@@ -89,22 +94,68 @@ function nominalValue(value: PropertyValue): StepValue {
   return { kind: "typed", type, value: { kind: value.kind === "integer" ? "integer" : "real", value: value.value } };
 }
 
-/** Create IfcPropertySingleValue entities, one IfcPropertySet and its relation. */
+function valueList(values: readonly PropertyValue[], label: string): StepValue {
+  if (!values.length) throw new Error(`${label} must contain at least one value`);
+  const kind = values[0].kind;
+  if (values.some((value) => value.kind !== kind)) throw new Error(`${label} must use one IFC value type`);
+  return list(values.map(nominalValue));
+}
+
+/** Create IFC4 single, list or enumerated properties, one Pset and its relation. */
 export function createPropertySetEntities(options: PropertySetOptions): StepEntity[] {
-  checkOptions(options, options.properties.length);
+  const extra = options.properties.filter((spec) => spec.value.kind === "enumerated").length;
+  checkOptions(options, options.properties.length + extra);
   const names = new Set<string>();
-  const properties = options.properties.map((spec, index): StepEntity => {
+  const entities: StepEntity[] = [];
+  const propertyIds: number[] = [];
+  for (const spec of options.properties) {
     checkName(spec.name, "property");
     if (names.has(spec.name)) throw new Error("Duplicate property name " + spec.name);
     names.add(spec.name);
-    const attributes: Record<string, StepValue> = { Name: str(spec.name), NominalValue: nominalValue(spec.value) };
+    const id = options.baseId + entities.length;
+    propertyIds.push(id);
+    const attributes: Record<string, StepValue> = { Name: str(spec.name) };
     if (spec.description !== undefined) attributes.Description = str(spec.description);
-    return { id: options.baseId + index, type: "IfcPropertySingleValue", attributes };
-  });
-  const setId = options.baseId + properties.length;
-  return [...properties,
+    if (spec.value.kind === "list") {
+      attributes.ListValues = valueList(spec.value.values, "Property list");
+      if (spec.value.unitId !== undefined) {
+        checkId(spec.value.unitId);
+        attributes.Unit = ref(spec.value.unitId);
+      }
+      entities.push({ id, type: "IfcPropertyListValue", attributes });
+    } else if (spec.value.kind === "enumerated") {
+      checkName(spec.value.enumerationName, "enumeration");
+      const allowed = valueList(spec.value.allowedValues, "Enumeration allowed values");
+      const selected = valueList(spec.value.values, "Enumeration selected values");
+      const allowedValues = (allowed as { values: StepValue[] }).values;
+      if (new Set(allowedValues.map((value) => JSON.stringify(value))).size !== allowedValues.length) {
+        throw new Error("Duplicate enumeration allowed value");
+      }
+      if ((selected as { values: StepValue[] }).values.some((value) =>
+        !allowedValues.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value)))) {
+        throw new Error("Selected enumeration value is outside allowed values");
+      }
+      const enumerationId = id + 1;
+      attributes.EnumerationValues = selected;
+      attributes.EnumerationReference = ref(enumerationId);
+      entities.push({ id, type: "IfcPropertyEnumeratedValue", attributes });
+      const enumerationAttributes: Record<string, StepValue> = {
+        Name: str(spec.value.enumerationName), EnumerationValues: allowed,
+      };
+      if (spec.value.unitId !== undefined) {
+        checkId(spec.value.unitId);
+        enumerationAttributes.Unit = ref(spec.value.unitId);
+      }
+      entities.push({ id: enumerationId, type: "IfcPropertyEnumeration", attributes: enumerationAttributes });
+    } else {
+      attributes.NominalValue = nominalValue(spec.value);
+      entities.push({ id, type: "IfcPropertySingleValue", attributes });
+    }
+  }
+  const setId = options.baseId + entities.length;
+  return [...entities,
     { id: setId, type: "IfcPropertySet", attributes: {
-      GlobalId: str(options.setGlobalId), Name: str(options.name), HasProperties: list(properties.map((property) => ref(property.id))),
+      GlobalId: str(options.setGlobalId), Name: str(options.name), HasProperties: list(propertyIds.map(ref)),
     } },
     relation(setId + 1, options.targetIds, setId, options.relationGlobalId),
   ];

@@ -5,32 +5,38 @@ import { parseSchema } from "../packages/express-parser/dist/index.js";
 import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
 import { validateStepEntityValues, writeStepFile } from "../packages/step-writer/dist/index.js";
-import { readIfcProductProperties } from "../packages/properties/dist/index.js";
+import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties } from "../packages/properties/dist/index.js";
 
 const root = resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
 const schema = await readFile(resolve(root, manifest.localPath), "utf8");
 if (createHash("sha256").update(schema).digest("hex") !== manifest.sha256) throw new Error("Pinned schema hash mismatch");
 const model = compileSchema(parseSchema(schema));
-const source = await readFile(resolve(root, "fixtures/building-properties.ifc"), "utf8");
-const ref = (id) => ({ kind: "reference", id });
-const str = (value) => ({ kind: "string", value });
-const aggregate = (values) => ({ kind: "aggregate", values });
-const label = (value) => ({ kind: "typed", type: "IfcLabel", value: str(value) });
-const entities = readStepFile(source, model).entities.map((item) => item.id === 64 ? {
-  ...item, attributes: { ...item.attributes, HasProperties: aggregate([ref(61), ref(62), ref(63), ref(71), ref(73)]) },
-} : item);
-entities.push(
-  { id: 71, type: "IfcPropertyListValue", attributes: {
-    Name: str("FireCompartments"), ListValues: aggregate([label("A"), label("B")]),
-  } },
-  { id: 72, type: "IfcPropertyEnumeration", attributes: {
-    Name: str("DesignStatusOptions"), EnumerationValues: aggregate([label("Proposed"), label("Approved")]),
-  } },
-  { id: 73, type: "IfcPropertyEnumeratedValue", attributes: {
-    Name: str("DesignStatus"), EnumerationValues: aggregate([label("Approved")]), EnumerationReference: ref(72),
-  } },
-);
+const source = await readFile(resolve(root, "fixtures/small-building.ifc"), "utf8");
+const entities = readStepFile(source, model).entities;
+const guid = (id) => id.toString(36).padStart(22, "0");
+entities.push(...createPropertySetEntities({
+  baseId: 61, name: "Pset_TestSlab", targetIds: [24], setGlobalId: guid(64), relationGlobalId: guid(65),
+  properties: [
+    { name: "Material", value: { kind: "label", value: "Concrete" } },
+    { name: "LoadBearing", value: { kind: "boolean", value: true } },
+    { name: "ReferenceLength", value: { kind: "length", value: 8 } },
+    { name: "FireCompartments", value: { kind: "list", values: [
+      { kind: "label", value: "A" }, { kind: "label", value: "B" },
+    ] } },
+    { name: "DesignStatus", value: { kind: "enumerated", enumerationName: "DesignStatusOptions",
+      allowedValues: [{ kind: "label", value: "Proposed" }, { kind: "label", value: "Approved" }],
+      values: [{ kind: "label", value: "Approved" }],
+    } },
+  ],
+}), ...createElementQuantityEntities({
+  baseId: 69, name: "BaseQuantities", targetIds: [24], setGlobalId: guid(72), relationGlobalId: guid(73),
+  quantities: [
+    { name: "Length", kind: "length", value: 8 },
+    { name: "Area", kind: "area", value: 48 },
+    { name: "Volume", kind: "volume", value: 12 },
+  ],
+}));
 const validation = validateStepEntityValues(model, entities);
 if (validation.issues.length || validation.uncheckedAttributes.length) throw new Error("Invalid property values fixture");
 const content = writeStepFile(model, entities, { fileName: "property-values-building.ifc", timestamp: "2026-12-11T00:00:00" });

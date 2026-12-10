@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 목록·열거형 속성 Writer: 기존 Pset 생성기에 동일 타입 값 목록과 허용 값·선택 값을 가진 열거형 명세를 추가했다. 보조 `IfcPropertyEnumeration`을 포함해 연속 ID를 만들고 잘못된 선택·혼합 타입·중복 허용 값을 거부한다. `property-values-building.ifc`를 Writer로 재생성해 Reader 왕복 8개 항목·IFC4 값 검사 오류 0개를 확인하고 `docs/images/property-values-writer-tester.jpg`를 저장했다. npm test 92/92 및 테스터 타입 검사·빌드 통과.
+
 - P1-06 목록·열거형 속성 Reader: `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 typed value 목록, 단위·열거 참조를 읽고 허용 목록을 검사한다. 잘못된 항목은 진단하며 다른 속성은 유지한다. 73 DATA 레코드·8 메시·96 삼각형 건물 fixture의 바닥 `FireCompartments=A, B`와 `DesignStatus=Approved`를 테스터에서 확인해 `docs/images/property-values-building-tester.jpg`를 저장했다. IFC4 값 검사 오류 0개, npm test 91/91 및 테스터 타입 검사·빌드 통과.
 
 - P3-01 2D 매핑 행렬: `IfcAxis2Placement2D`와 `IfcCartesianTransformationOperator2D`/`2DnonUniform`의 대상×원점 역행렬을 구현했다. XY 평면의 이동·회전·비균일 배율, 보조 축 추론과 차원·직교 조건을 시험했다. Z 값은 유지한다. `npm test` 90/90 통과. 2D 곡선 렌더링은 별도 범위다.

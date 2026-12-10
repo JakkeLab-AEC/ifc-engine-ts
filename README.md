@@ -102,7 +102,7 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductProperties(entities, productId)`는 제품에 직접 연결된 Pset/Qto의 단일 속성값과 길이·면적·체적 수량을 읽고 미지원 항목을 진단한다. 숫자는 IFC에 저장된 단위 그대로 반환한다. `npm run demo:properties`는 바닥에 Pset·Qto 2개와 항목 6개를 붙인 건물을 만든다. 테스터의 **속성 샘플**에서 `#24` 제품을 선택하면 [Pset 화면](docs/images/property-set-building-tester.jpg)과 [Qto 화면](docs/images/quantity-set-building-tester.jpg)을 볼 수 있다.
 
-같은 Reader는 `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 같은 타입 값 목록을 순서대로 읽는다. 열거 참조가 있으면 선택 값의 허용 목록 포함 여부를 검사한다. `npm run demo:property-values`와 테스터의 **목록·열거 속성** 샘플에서 [실제 속성 화면](docs/images/property-values-building-tester.jpg)을 확인할 수 있다.
+같은 Reader는 `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 같은 타입 값 목록을 순서대로 읽는다. 열거 참조가 있으면 선택 값의 허용 목록 포함 여부를 검사한다. `createPropertySetEntities`도 목록·열거형 속성 Entity를 연속 ID로 작성한다. `npm run demo:property-values`와 테스터의 **목록·열거 속성** 샘플에서 [Writer→Reader 왕복 화면](docs/images/property-values-writer-tester.jpg)을 확인할 수 있다.
 
 타입 객체의 `HasPropertySets`도 `IfcRelDefinesByType` 관계로 따라간다. 각 세트에 `source`와 `typeObjectId`를 표시하며 직접 값과 타입 값을 별도로 보존한다. `npm run demo:typed-properties`는 `FireRating=120min` 타입 Pset을 가진 건물을 만들고, 테스터의 **타입속성 샘플**에서 [실제 화면](docs/images/typed-property-building-tester.jpg)을 확인할 수 있다.
 

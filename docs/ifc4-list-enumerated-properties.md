@@ -4,4 +4,4 @@
 
 값 목록은 하나 이상의 동일한 IFC typed value만 허용한다. 열거형 참조가 있으면 선택 값이 해당 `IfcPropertyEnumeration.EnumerationValues`에 들어 있는지 검사한다. 잘못된 항목은 `issues`에 남기고 같은 Pset의 유효한 항목은 유지한다. 단위 변환과 IFC WHERE 규칙 전체 실행은 이 Reader의 범위 밖이다.
 
-`npm run demo:property-values`는 기존 건물 바닥 Pset에 `FireCompartments = [A, B]`, `DesignStatus = [Approved]`를 추가한다. 73개 DATA 레코드, Pset/Qto 2개, 항목 8개이며 STEP 왕복·값 검사 오류 0개다. [테스터 실제 화면](images/property-values-building-tester.jpg)에서 두 값과 `enum #72` 참조를 확인했다.
+`npm run demo:property-values`는 기존 건물 바닥 Pset에 `FireCompartments = [A, B]`, `DesignStatus = [Approved]`를 추가한다. 73개 DATA 레코드, Pset/Qto 2개, 항목 8개이며 STEP 왕복·값 검사 오류 0개다. [Reader 도입 당시 화면](images/property-values-building-tester.jpg)에서 두 값을 확인했다. 현재 fixture는 Writer API로 재생성하며 [새 화면](images/property-values-writer-tester.jpg)의 열거 참조는 `enum #66`이다.
