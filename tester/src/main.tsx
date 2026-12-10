@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "feet-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -192,6 +192,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("building-properties.ifc")} disabled={busy}>속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("feet-building.ifc")} disabled={busy}>피트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           </div>
@@ -228,7 +229,7 @@ function App() {
           )}
           <div className="scene-bottom">
             <span>IFC Z-UP · 회전: 드래그 · 확대: 휠</span>
-            <span>{preview?.coordinates === "world-metres" ? "배치·SI 길이 단위 적용" : "배치·단위 변환 미적용"}</span>
+            <span>{preview?.coordinates === "world-metres" ? "배치·프로젝트 길이 단위 적용" : "배치·단위 변환 미적용"}</span>
           </div>
         </section>
 
@@ -253,7 +254,7 @@ function App() {
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 파일은 기본 STEP 속성 값도 부분 검사합니다. WHERE·UNIQUE 규칙과 IFC 관계 적합성은 검사하지 않습니다. 지원되는 IFC4 형상의 배치·SI 길이 단위를 미리보기에 적용합니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 파일은 기본 STEP 속성 값도 부분 검사합니다. WHERE·UNIQUE 규칙과 IFC 관계 적합성은 검사하지 않습니다. 지원되는 IFC4 형상의 배치·프로젝트 길이 단위를 미리보기에 적용합니다.</p>
               {preview?.valueValidation && <p>IFC4 값 검사: 속성 {preview.valueValidation.checkedAttributes.toLocaleString()}개 확인, 오류 {preview.valueValidation.issues.length}개, 미검사 {preview.valueValidation.uncheckedAttributes.length}개.</p>}
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}

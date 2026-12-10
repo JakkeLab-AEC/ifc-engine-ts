@@ -48,11 +48,11 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `@jakkelab-aec/ifc-geometry`의 `transformTessellation`은 열 우선 4×4 아핀 행렬과 단위 배율을 적용한다. 반사 변환이면 삼각형의 면 방향을 뒤집는다. `createTriangulatedRepresentation`은 점 목록, face set, shape representation, product definition shape Entity 4개를 연속 ID로 만든다. 입력 삼각형 인덱스는 IFC와 같은 1부터 시작한다. 건물 생성기와 glTF 변환기가 이 API를 사용한다.
 
-같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 미터와 MILLI/CENTI/DECI/KILO 접두사를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. 2D 배치와 변환 기반 단위는 아직 지원하지 않는다.
+같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 접두사와 `IfcConversionBasedUnit` 길이 단위를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. 2D 로컬 배치는 아직 지원하지 않는다. `npm run demo:feet`는 1피트=0.3048m 건물 fixture를 만들며 [테스터 화면](docs/images/feet-building-tester.jpg)에 적용 배율을 표시한다.
 
 `resolveIfcTessellatedProducts(entities)`는 상품의 `IfcTriangulatedFaceSet` 및 볼록·평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·원본 face set ID와 세계 미터 좌표를 반환한다. PnIndex 간접 인덱스와 지원되는 3D mapped representation도 처리한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다. 오목·구멍이 있는 polygonal face는 아직 생략한다.
 
-`createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·SI 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다.
+`createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·프로젝트 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다.
 
 `createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다.
 
@@ -66,7 +66,7 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `resolveIfcMappedItem(entities, itemId)`은 IFC4의 3D `IfcRepresentationMap`과 `IfcCartesianTransformationOperator3D` 또는 `3DnonUniform`으로 매핑 행렬을 만든다. Scene 해석기는 제품 배치, 매핑 대상, 매핑 원점의 역변환을 합성하고 중첩 매핑의 순환을 검사한다. 결과의 `itemId`는 제품에 연결된 매핑 인스턴스 ID이고 `sourceItemId`는 실제 형상 ID다. `npm run demo:mapped`는 원형 기둥을 매핑하여 이동한 건물 fixture를 생성한다. **맵핑 샘플**의 [실제 테스터 화면](docs/images/mapped-column-building-tester.jpg)은 9개 메시·220개 삼각형이다. 2D·비직교 매핑은 아직 지원하지 않는다.
 
-테스터는 IFC4 파일에서 제품에 연결된 삼각·다각형 메시, 직사각형·원형 압출과 지원되는 3D 매핑을 Scene 해석기로 읽어 배치·SI 길이 단위를 적용한 세계 미터 좌표로 표시한다. 모델의 배치·단위 해석을 지원하지 않거나 독립 face set만 있는 경우 원시 좌표 미리보기로 돌아가고 화면에 이유를 표시한다. 미리보기는 메시 40개, 점 100,000개, 삼각형 60,000개로 제한한다.
+테스터는 IFC4 파일에서 제품에 연결된 삼각·다각형 메시, 지원되는 프로파일 압출과 3D 매핑을 Scene 해석기로 읽어 배치·프로젝트 길이 단위를 적용한 세계 미터 좌표로 표시한다. 모델의 배치·단위 해석을 지원하지 않거나 독립 face set만 있는 경우 원시 좌표 미리보기로 돌아가고 화면에 이유를 표시한다. 미리보기는 메시 40개, 점 100,000개, 삼각형 60,000개로 제한한다.
 
 `validateStepEntityValues(model, entities)`는 컴파일된 IFC4 스키마의 속성 슬롯에 대해 기본 문자열·숫자·BOOLEAN/LOGICAL, ENUM, SELECT, Entity 참조와 중첩 집합의 크기·값 형식을 검사한다. 결과는 `issues`, `checkedAttributes`, `uncheckedAttributes`로 나뉜다. `scene:inspect` 출력에도 검사 결과를 포함하며 값 오류가 있으면 종료 코드 1을 반환한다. EXPRESS WHERE/UNIQUE 규칙과 수치 범위 제약은 아직 평가하지 않는다.
 

@@ -97,7 +97,7 @@ export function resolveIfcLocalPlacement(entities: readonly StepEntity[], placem
   return createIfcPlacementResolver(entities)(placementId);
 }
 
-/** Return metres per project length unit for supported IFC4 SI units. */
+/** Return metres per project length unit for IFC4 SI and conversion-based length units. */
 export function resolveIfcLengthUnitScale(entities: readonly StepEntity[]): number {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const projects = entities.filter((entity) => entity.type.toUpperCase() === "IFCPROJECT");
@@ -106,16 +106,53 @@ export function resolveIfcLengthUnitScale(entities: readonly StepEntity[]): numb
   const units = assignment.attributes.Units;
   if (units?.kind !== "aggregate") throw new Error("Expected IfcUnitAssignment.Units");
   const lengthUnits = units.values.map((item) => byId.get(reference(item, "Units item"))).filter((item) =>
-    item?.type.toUpperCase() === "IFCSIUNIT" && item.attributes.UnitType?.kind === "enum" &&
+    item?.attributes.UnitType?.kind === "enum" &&
     item.attributes.UnitType.value.toUpperCase() === "LENGTHUNIT");
-  if (lengthUnits.length !== 1) throw new Error("Expected one SI length unit");
-  const unit = lengthUnits[0]!;
-  const name = unit.attributes.Name;
-  if (name?.kind !== "enum" || name.value.toUpperCase() !== "METRE") throw new Error("Unsupported SI length unit");
-  const prefix = unit.attributes.Prefix;
-  if (!prefix || prefix.kind === "null") return 1;
-  if (prefix.kind !== "enum") throw new Error("Unsupported SI prefix");
-  const scale = { MILLI: 1e-3, CENTI: 1e-2, DECI: 1e-1, KILO: 1e3 }[prefix.value.toUpperCase() as "MILLI" | "CENTI" | "DECI" | "KILO"];
-  if (!scale) throw new Error("Unsupported SI prefix " + prefix.value);
-  return scale;
+  if (lengthUnits.length !== 1) throw new Error("Expected one length unit");
+  const visiting = new Set<number>();
+  function scaleOf(unit: StepEntity): number {
+    if (visiting.has(unit.id)) throw new Error(`Cyclic IFC length unit at #${unit.id}`);
+    visiting.add(unit.id);
+    try {
+      if (unit.attributes.UnitType?.kind !== "enum" || unit.attributes.UnitType.value.toUpperCase() !== "LENGTHUNIT") {
+        throw new Error(`Expected length unit at #${unit.id}`);
+      }
+      const type = unit.type.toUpperCase();
+      if (type === "IFCSIUNIT") {
+        const name = unit.attributes.Name;
+        if (name?.kind !== "enum" || name.value.toUpperCase() !== "METRE") throw new Error("Unsupported SI length unit");
+        const prefix = unit.attributes.Prefix;
+        if (!prefix || prefix.kind === "null") return 1;
+        if (prefix.kind !== "enum") throw new Error("Unsupported SI prefix");
+        const scales: Record<string, number> = { EXA: 1e18, PETA: 1e15, TERA: 1e12, GIGA: 1e9,
+          MEGA: 1e6, KILO: 1e3, HECTO: 1e2, DECA: 1e1, DECI: 1e-1, CENTI: 1e-2,
+          MILLI: 1e-3, MICRO: 1e-6, NANO: 1e-9, PICO: 1e-12, FEMTO: 1e-15, ATTO: 1e-18 };
+        const scale = scales[prefix.value.toUpperCase()];
+        if (!scale) throw new Error("Unsupported SI prefix " + prefix.value);
+        return scale;
+      }
+      if (type === "IFCCONVERSIONBASEDUNIT" || type === "IFCCONVERSIONBASEDUNITWITHOFFSET") {
+        const offset = unit.attributes.ConversionOffset;
+        if (offset && offset.kind !== "null" &&
+          ((offset.kind !== "real" && offset.kind !== "integer") || offset.value !== 0)) {
+          throw new Error("Unsupported length unit conversion offset");
+        }
+        const factorId = reference(unit.attributes.ConversionFactor, "ConversionFactor");
+        const factor = lookup(byId, factorId, "IfcMeasureWithUnit");
+        const value = factor.attributes.ValueComponent;
+        if (value?.kind !== "typed" || !["IFCLENGTHMEASURE", "IFCPOSITIVELENGTHMEASURE"].includes(value.type.toUpperCase()) ||
+          (value.value.kind !== "real" && value.value.kind !== "integer") || !Number.isFinite(value.value.value) ||
+          value.value.value <= 0) throw new Error(`Invalid length conversion factor #${factorId}`);
+        const target = byId.get(reference(factor.attributes.UnitComponent, "UnitComponent"));
+        if (!target) throw new Error(`Missing length conversion target #${factorId}`);
+        const converted = value.value.value * scaleOf(target);
+        if (!Number.isFinite(converted) || converted <= 0) throw new Error("Invalid length conversion scale");
+        return converted;
+      }
+      throw new Error(`Unsupported length unit ${unit.type}`);
+    } finally {
+      visiting.delete(unit.id);
+    }
+  }
+  return scaleOf(lengthUnits[0]!);
 }

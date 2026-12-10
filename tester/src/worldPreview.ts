@@ -1,5 +1,5 @@
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
-import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
+import { resolveIfcLengthUnitScale, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
@@ -14,6 +14,7 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
   const entities = readStepFile(source, model).entities;
   const validation = validateStepEntityValues(model, entities);
   const report = resolveIfcProductMeshesReport(entities);
+  const lengthUnitScale = resolveIfcLengthUnitScale(entities);
   const products = report.meshes;
   const result: PreviewResult = {
     meshes: [], triangleCount: 0, skippedCount: report.issues.length, notes: [], coordinates: "world-metres",
@@ -51,7 +52,7 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
     result.notes.push(`#${issue.productId}${issue.itemId ? ` / #${issue.itemId}` : ""}: ${issue.message}`);
   }
   if (report.issues.length > 5) result.notes.push(`${report.issues.length - 5} more product issues omitted.`);
-  result.notes.push("Product placement and IFC SI length units were applied; coordinates are world metres.");
+  result.notes.push(`Product placement and project length units were applied (${lengthUnitScale} m/unit); coordinates are world metres.`);
   if (!result.meshes.length) result.notes.push("No supported product-linked geometry found.");
   return result;
 }

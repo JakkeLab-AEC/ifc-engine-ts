@@ -4,7 +4,9 @@ import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { resolveIfcLengthUnitScale, resolveIfcLocalPlacement, transformTessellation } from "@jakkelab-aec/ifc-geometry";
+import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
+import { resolveIfcLengthUnitScale, resolveIfcLocalPlacement, resolveIfcProductMeshes,
+  transformTessellation } from "@jakkelab-aec/ifc-geometry";
 
 const ref = (id) => ({ kind: "reference", id });
 const number = (value) => ({ kind: "real", value });
@@ -41,4 +43,29 @@ test("IFC SI length unit resolves from Reader entities", async () => {
     ...item, attributes: { ...item.attributes, Prefix: { kind: "enum", value: "MILLI" } },
   } : item);
   assert.equal(resolveIfcLengthUnitScale(millimetres), 0.001);
+});
+
+test("conversion-based foot unit scales product geometry to metres", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/feet-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 63);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "feet-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.equal(resolveIfcLengthUnitScale(entities), 0.3048);
+  const floor = resolveIfcProductMeshes(entities)[0];
+  assert.deepEqual(floor.points[0], [0, 0, -0.0762]);
+  assert.deepEqual(floor.points[1], [2.4384, 0, -0.0762]);
+  const cyclic = entities.map((item) => item.id === 62 ? {
+    ...item, attributes: { ...item.attributes, UnitComponent: ref(63) },
+  } : item);
+  assert.throws(() => resolveIfcLengthUnitScale(cyclic), /Cyclic IFC length unit/);
+  const invalid = entities.map((item) => item.id === 62 ? {
+    ...item, attributes: { ...item.attributes, ValueComponent: {
+      kind: "typed", type: "IfcLengthMeasure", value: number(0),
+    } },
+  } : item);
+  assert.throws(() => resolveIfcLengthUnitScale(invalid), /Invalid length conversion factor/);
 });
