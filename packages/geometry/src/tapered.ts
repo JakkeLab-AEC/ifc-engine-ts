@@ -2,7 +2,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import type { TriangleMesh } from "./index.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
 
-/** Tessellate aligned tapered profiles whose start and end contours share vertex order. */
+/** Tessellate tapered profiles whose start and end contours share vertex order. */
 export function createIfcTaperedProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
@@ -19,11 +19,6 @@ export function createIfcTaperedProfileExtrusion(entities: readonly StepEntity[]
         "IFCTRAPEZIUMPROFILEDEF", "IFCROUNDEDRECTANGLEPROFILEDEF"].includes(profileType)) {
     throw new Error("Unsupported tapered extrusion profile");
   }
-  const positionId = (profile: StepEntity): number | null => {
-    const value = profile.attributes.Position;
-    return value?.kind === "reference" ? value.id : null;
-  };
-  if (positionId(start) !== positionId(end)) throw new Error("Unsupported tapered profile position change");
   const withProfile = (profileId: number) => entities.map((entity) => entity.id === itemId ? {
     ...entity, type: "IfcExtrudedAreaSolid", attributes: { ...item.attributes,
       SweptArea: { kind: "reference" as const, id: profileId } },
@@ -51,6 +46,14 @@ export function createIfcTaperedRectangleExtrusion(entities: readonly StepEntity
     if (value?.kind !== "reference" || byId.get(value.id)?.type.toUpperCase() !== "IFCRECTANGLEPROFILEDEF") {
       throw new Error("Unsupported tapered extrusion profile");
     }
+  }
+  const startRef = item.attributes.SweptArea;
+  const endRef = item.attributes.EndSweptArea;
+  const startPosition = startRef?.kind === "reference" ? byId.get(startRef.id)?.attributes.Position : undefined;
+  const endPosition = endRef?.kind === "reference" ? byId.get(endRef.id)?.attributes.Position : undefined;
+  const positionId = (value: typeof startPosition) => value?.kind === "reference" ? value.id : null;
+  if (positionId(startPosition) !== positionId(endPosition)) {
+    throw new Error("Unsupported tapered profile position change");
   }
   return createIfcTaperedProfileExtrusion(entities, itemId);
 }

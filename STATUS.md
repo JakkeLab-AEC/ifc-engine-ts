@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 이동된 테이퍼 끝 단면: 일반 `createIfcTaperedProfileExtrusion`은 서로 다른 2D 프로파일 배치를 허용한다. 끝 원형 단면을 평면에서 이동한 경사 원뿔대를 생성해 상단 좌표와 닫힌 모서리를 검증했다. 기존 직사각형 전용 API는 종전의 단면 배치 제약을 유지한다. npm test 157/157.
+
 - P1-05 사다리꼴·둥근 사각형 테이퍼 압출: 기존 단면 윤곽 생성기를 재사용해 `IfcTrapeziumProfileDef`와 `IfcRoundedRectangleProfileDef`의 위·아래 단면을 연결한다. 각각 닫힌 메시와 해석 체적 대비 1% 이내를 확인했다. npm test 156/156.
 
 - P1-05 원형·타원형 테이퍼 압출: 같은 종류와 배치 축을 가진 두 `IfcCircleProfileDef` 또는 `IfcEllipseProfileDef`를 닫힌 메시로 연결한다. 분석 체적 대비 1% 이내, 모든 모서리의 두 면 공유를 확인했다. 원형 테이퍼 기둥을 추가한 82 DATA 레코드 건물을 테스터에서 10 메시·232 삼각형·구조 오류 0건으로 표시하고 [실제 화면](docs/images/round-tapered-column-building.jpg)을 저장했다. npm test 155/155, 테스터 타입 검사·빌드 통과.

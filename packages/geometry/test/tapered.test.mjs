@@ -78,6 +78,30 @@ test("circular and elliptical tapered extrusions form closed frusta", () => {
   }
 });
 
+test("general tapered extrusion places a translated end profile", () => {
+  const profiles = [
+    { id: 1, type: "IfcCircleProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, Radius: real(1),
+    } },
+    { id: 2, type: "IfcCircleProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, Radius: real(0.5), Position: ref(6),
+    } },
+  ];
+  const point = { id: 5, type: "IfcCartesianPoint", attributes: {
+    Coordinates: { kind: "aggregate", values: [real(0.75), real(-0.25)] },
+  } };
+  const placement = { id: 6, type: "IfcAxis2Placement2D", attributes: { Location: ref(5) } };
+  const mesh = createIfcTaperedProfileExtrusion([...profiles, ...entities.slice(2), point, placement], 4);
+  assert.deepEqual(mesh.points[0], [1, 0, 0]);
+  assert.deepEqual(mesh.points[32], [1.25, -0.25, 3]);
+  const edges = new Map();
+  for (const [a, b, c] of mesh.triangles) for (const [x, y] of [[a, b], [b, c], [c, a]]) {
+    const key = [x, y].sort((left, right) => left - right).join("-");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  assert.ok([...edges.values()].every((count) => count === 2));
+});
+
 test("trapezium and rounded rectangle tapered extrusions remain closed", () => {
   for (const [type, dimensions, expectedVolume] of [
     ["IfcTrapeziumProfileDef", [
