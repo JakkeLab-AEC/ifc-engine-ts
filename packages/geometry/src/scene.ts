@@ -3,7 +3,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
-import { createIfcTaperedRectangleExtrusion } from "./tapered.js";
+import { createIfcTaperedProfileExtrusion } from "./tapered.js";
 import { createIfcSweptDiskSolid } from "./swept-disk.js";
 import { createIfcProfileRevolution } from "./revolved.js";
 import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcFacetedBrepWithVoids,
@@ -263,7 +263,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     if (itemType === "IFCEXTRUDEDAREASOLID") {
       raw = createIfcProfileExtrusion(entities, item.id);
     } else if (itemType === "IFCEXTRUDEDAREASOLIDTAPERED") {
-      raw = createIfcTaperedRectangleExtrusion(entities, item.id);
+      raw = createIfcTaperedProfileExtrusion(entities, item.id);
     } else if (itemType === "IFCREVOLVEDAREASOLID") {
       raw = createIfcProfileRevolution(entities, item.id);
     } else if (itemType === "IFCSWEPTDISKSOLID") {

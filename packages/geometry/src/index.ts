@@ -3,7 +3,7 @@ import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 export { resolveIfcLocalPlacement, resolveIfcAxis2Placement2D, resolveIfcAxis2Placement3D,
   resolveIfcLengthUnitScale } from "./placement.js";
 export { createIfcRectangleExtrusion, createIfcProfileExtrusion } from "./extrusion.js";
-export { createIfcTaperedRectangleExtrusion } from "./tapered.js";
+export { createIfcTaperedProfileExtrusion, createIfcTaperedRectangleExtrusion } from "./tapered.js";
 export { createIfcProfileRevolution, createIfcRectangleRevolution } from "./revolved.js";
 export { createIfcSweptDiskSolid } from "./swept-disk.js";
 export { createWallWithRectangularOpening, type WallOpeningBounds } from "./wall-opening.js";
