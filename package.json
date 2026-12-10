@@ -50,6 +50,7 @@
     "demo:csg-pyramid": "npm run build && node scripts/write-csg-pyramid-demo-ifc.mjs",
     "demo:properties": "npm run build && node scripts/write-properties-building-demo-ifc.mjs",
     "demo:property-values": "npm run build && node scripts/write-property-values-demo-ifc.mjs",
+    "demo:reference-property": "npm run build && node scripts/write-reference-property-demo-ifc.mjs fixtures/reference-property-building.ifc",
     "demo:bounded-property": "npm run build && node scripts/write-bounded-property-demo-ifc.mjs",
     "demo:table-property": "npm run build && node scripts/write-table-property-demo-ifc.mjs",
     "demo:quantity-mix": "npm run build && node scripts/write-quantity-mix-demo-ifc.mjs",

@@ -124,6 +124,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductDocuments`는 제품과 타입 객체의 `IfcRelAssociatesDocument`를 읽어 식별자·이름·개정·위치를 반환한다. [문서 관계 구현 기록](docs/ifc4-documents.md)과 [테스터 화면](docs/images/document-building-tester.jpg)을 참조할 수 있다.
 
+`IfcPropertyReferenceValue`는 Pset에서 재료·분류·문서 등 IFC 객체를 가리키는 속성으로 읽는다. [참조 속성 구현 기록](docs/ifc4-reference-properties.md)과 [테스터 화면](docs/images/reference-property-building-tester.jpg)을 참조할 수 있다.
+
 같은 Reader는 `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 같은 타입 값 목록을 순서대로 읽는다. 열거 참조가 있으면 선택 값의 허용 목록 포함 여부를 검사한다. `createPropertySetEntities`도 목록·열거형 속성 Entity를 연속 ID로 작성한다. `npm run demo:property-values`와 테스터의 **목록·열거 속성** 샘플에서 [Writer→Reader 왕복 화면](docs/images/property-values-writer-tester.jpg)을 확인할 수 있다.
 
 타입 객체의 `HasPropertySets`도 `IfcRelDefinesByType` 관계로 따라간다. 각 세트에 `source`와 `typeObjectId`를 표시하며 직접 값과 타입 값을 별도로 보존한다. `npm run demo:typed-properties`는 `FireRating=120min` 타입 Pset을 가진 건물을 만들고, 테스터의 **타입속성 샘플**에서 [실제 화면](docs/images/typed-property-building-tester.jpg)을 확인할 수 있다.

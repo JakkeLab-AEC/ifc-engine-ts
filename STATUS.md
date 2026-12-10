@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 참조 속성 Reader: `IfcPropertyReferenceValue`가 가리키는 IFC Entity의 ID·타입·이름과 `UsageName`을 Pset 및 테스터·JSON에 표시한다. 77 DATA 레코드 건물의 재료·분류·문서 참조 3개, 8 메시·96 삼각형, IFC4 값 오류 0개를 확인했다. `docs/images/reference-property-building-tester.jpg` 저장, Reader/Writer 왕복, npm test 106/106 통과.
+
 - P1-05 다각형 면 구멍: `IfcIndexedPolygonalFaceWithVoids`의 내부 루프를 평면 삼각화한다. 61 DATA 레코드 건물 지붕의 4m² 개구부, 지붕 8 삼각형·전체 8 메시/92 삼각형을 테스터에서 확인해 `docs/images/roof-hole-building-tester.jpg`로 저장했다. IFC4 값 오류 0개, Reader/Writer 왕복, npm test 105/105 통과.
 
 - P1-05 꺾인 배관: `IfcSweptDiskSolid`의 3D polyline을 공유 링으로 이어 중공 경로를 근사 표시한다. 90도 굴곡을 가진 76 DATA 레코드 건물의 배관 384 삼각형·전체 9 메시/480 삼각형을 테스터에서 확인해 `docs/images/bent-pipe-building-tester.jpg`로 저장했다. IFC4 값 오류 0개, Reader/Writer 왕복, 모서리 공유 검사, npm test 103/103 통과.

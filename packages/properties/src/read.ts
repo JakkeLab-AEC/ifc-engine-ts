@@ -9,6 +9,7 @@ export interface IfcPropertyEntry {
   value: string | number | boolean | null | readonly (string | number | boolean)[];
   unitId?: number;
   enumerationId?: number;
+  reference?: { id: number; entityType: string; usageName?: string };
   bounds?: { lower?: string | number | boolean; upper?: string | number | boolean };
   table?: { definingType: string; definedType: string;
     rows: readonly (readonly [string | number | boolean, string | number | boolean])[];
@@ -90,6 +91,19 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
           if (!parsed) { result.issues.push(`Unsupported nominal value at #${id}`); continue; }
           const unit = entry.attributes.Unit;
           set.entries.push({ id, name, ...parsed, ...(unit?.kind === "reference" ? { unitId: unit.id } : {}) });
+        } else if (propertyType === "IFCPROPERTYREFERENCEVALUE") {
+          const value = entry.attributes.PropertyReference;
+          const usage = text(entry.attributes.UsageName);
+          if (!value || value.kind === "null") {
+            set.entries.push({ id, name, type: entry.type, value: null });
+            continue;
+          }
+          const target = value.kind === "reference" ? byId.get(value.id) : undefined;
+          if (!target) { result.issues.push(`Invalid PropertyReference at #${id}`); continue; }
+          const label = text(target.attributes.Name) ?? text(target.attributes.Identification) ?? `#${target.id}`;
+          set.entries.push({ id, name, type: entry.type, value: label,
+            reference: { id: target.id, entityType: target.type,
+              ...(usage !== null ? { usageName: usage } : {}) } });
         } else if (propertyType === "IFCPROPERTYBOUNDEDVALUE") {
           const lower = nominal(entry.attributes.LowerBoundValue);
           const upper = nominal(entry.attributes.UpperBoundValue);

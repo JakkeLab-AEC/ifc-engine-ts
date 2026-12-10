@@ -35,6 +35,32 @@ test("document links retain reference metadata and type assignment", async () =>
   assert.match(partial.issues[0], /Unsupported document link/);
 });
 
+test("reference properties retain material, classification and document targets", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/reference-property-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 77);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "reference-property-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductProperties(entities, 24);
+  assert.deepEqual(result.issues, []);
+  const referenced = result.sets[0].entries.filter((entry) => entry.reference);
+  assert.deepEqual(referenced.map(({ name, value, reference }) =>
+    [name, value, reference.id, reference.entityType]), [
+    ["SpecificationMaterial", "Concrete C30", 71, "IfcMaterial"],
+    ["ClassificationLink", "Structural slab", 73, "IfcClassificationReference"],
+    ["InspectionDocument", "Inspection sheet", 74, "IfcDocumentReference"],
+  ]);
+  assert.equal(referenced[0].reference.usageName, "primary");
+  const invalid = entities.map((entity) => entity.id === 76 ? { ...entity,
+    attributes: { ...entity.attributes, PropertyReference: { kind: "reference", id: 999 } } } : entity);
+  const partial = readIfcProductProperties(invalid, 24);
+  assert.equal(partial.sets[0].entries.filter((entry) => entry.reference).length, 2);
+  assert.match(partial.issues[0], /Invalid PropertyReference/);
+});
+
 test("classification references retain hierarchy and direct or type assignment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
