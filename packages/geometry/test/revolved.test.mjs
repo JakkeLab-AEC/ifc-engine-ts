@@ -153,10 +153,10 @@ test("indexed polycurve point list supports revolved and extruded closed profile
   assert.ok(signedVolume(torus) > 0);
   const segmented = entities.map((entity) => entity.id === 79 ? { ...entity, attributes: { ...entity.attributes,
     Segments: { kind: "aggregate", values: [{ kind: "typed", type: "IfcArcIndex", value: {
-      kind: "aggregate", values: [1, 2, 3].map((value) => ({ kind: "integer", value })),
+      kind: "aggregate", values: [1, 2, 99].map((value) => ({ kind: "integer", value })),
     } }] },
   } } : entity);
-  assert.match(resolveIfcProductMeshesReport(segmented).issues[0].message, /Only IfcLineIndex/);
+  assert.match(resolveIfcProductMeshesReport(segmented).issues[0].message, /out of range/);
 
   const polygon = await readFile(new URL("../../../fixtures/polygon-column-building.ifc", import.meta.url), "utf8");
   const extrusion = readStepFile(polygon, model).entities.map((entity) => entity.id === 78 ? {
@@ -195,4 +195,29 @@ test("consecutive IfcLineIndex segments close a revolved concave profile", async
     ] },
   } } : entity);
   assert.match(resolveIfcProductMeshesReport(broken).issues[0].message, /must be consecutive/);
+});
+
+test("IfcArcIndex samples a three-point circular arc into a closed revolved profile", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/arc-revolved-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "arc-revolved-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const ring = resolveIfcProductMeshes(entities).find((mesh) => mesh.productId === 70);
+  assert.equal(ring?.points.length, 448);
+  assert.equal(ring?.triangles.length, 896);
+  assert.ok(signedVolume(ring) > 0);
+  const quarter = entities.map((entity) => entity.id === 67 ? { ...entity,
+    attributes: { ...entity.attributes, Angle: { kind: "real", value: Math.PI / 2 } } } : entity);
+  const quarterMesh = createIfcProfileRevolution(quarter, 67);
+  assert.equal(quarterMesh.triangles.length, 248);
+  assert.ok(signedVolume(quarterMesh) > 0);
+  const collinear = entities.map((entity) => entity.id === 80 ? { ...entity, attributes: {
+    ...entity.attributes, CoordList: { kind: "aggregate", values: entity.attributes.CoordList.values.map((value, index) =>
+      index === 3 ? { kind: "aggregate", values: [1.2, 0.1].map((value) => ({ kind: "real", value })) } : value),
+    },
+  } } : entity);
+  assert.match(resolveIfcProductMeshesReport(collinear).issues[0].message, /Degenerate IfcArcIndex/);
 });
