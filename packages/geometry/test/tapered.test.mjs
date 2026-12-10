@@ -78,6 +78,38 @@ test("circular and elliptical tapered extrusions form closed frusta", () => {
   }
 });
 
+test("trapezium and rounded rectangle tapered extrusions remain closed", () => {
+  for (const [type, dimensions, expectedVolume] of [
+    ["IfcTrapeziumProfileDef", [
+      { BottomXDim: real(2), TopXDim: real(1), YDim: real(2), TopXOffset: real(0.2) },
+      { BottomXDim: real(1), TopXDim: real(0.5), YDim: real(1), TopXOffset: real(0.1) },
+    ], 5.25],
+    ["IfcRoundedRectangleProfileDef", [
+      { XDim: real(2), YDim: real(2), RoundingRadius: real(0.2) },
+      { XDim: real(1), YDim: real(1), RoundingRadius: real(0.1) },
+    ], (4 - (4 - Math.PI) * 0.2 ** 2) * 1.75],
+  ]) {
+    const profiles = [1, 2].map((id, index) => ({ id, type, attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, ...dimensions[index],
+    } }));
+    const mesh = createIfcTaperedProfileExtrusion([...profiles, ...entities.slice(2)], 4);
+    assert.equal(mesh.points.length * 2 - 4, mesh.triangles.length);
+    const edges = new Map();
+    let volume = 0;
+    for (const [a, b, c] of mesh.triangles) {
+      const p = mesh.points[a - 1], q = mesh.points[b - 1], r = mesh.points[c - 1];
+      volume += (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+        p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+      for (const [x, y] of [[a, b], [b, c], [c, a]]) {
+        const key = [x, y].sort((left, right) => left - right).join("-");
+        edges.set(key, (edges.get(key) ?? 0) + 1);
+      }
+    }
+    assert.ok([...edges.values()].every((count) => count === 2));
+    assert.ok(Math.abs(Math.abs(volume) - expectedVolume) / expectedVolume < 0.01);
+  }
+});
+
 test("tapered column building resolves alongside the other building products", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

@@ -2,7 +2,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import type { TriangleMesh } from "./index.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
 
-/** Tessellate aligned rectangular, circular, or elliptical tapered profiles. */
+/** Tessellate aligned tapered profiles whose start and end contours share vertex order. */
 export function createIfcTaperedProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
@@ -15,7 +15,8 @@ export function createIfcTaperedProfileExtrusion(entities: readonly StepEntity[]
   const end = endRef?.kind === "reference" ? byId.get(endRef.id) : undefined;
   const profileType = start?.type.toUpperCase();
   if (!start || !end || !profileType || profileType !== end.type.toUpperCase() ||
-      !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF"].includes(profileType)) {
+      !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
+        "IFCTRAPEZIUMPROFILEDEF", "IFCROUNDEDRECTANGLEPROFILEDEF"].includes(profileType)) {
     throw new Error("Unsupported tapered extrusion profile");
   }
   const positionId = (profile: StepEntity): number | null => {

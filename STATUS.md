@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 사다리꼴·둥근 사각형 테이퍼 압출: 기존 단면 윤곽 생성기를 재사용해 `IfcTrapeziumProfileDef`와 `IfcRoundedRectangleProfileDef`의 위·아래 단면을 연결한다. 각각 닫힌 메시와 해석 체적 대비 1% 이내를 확인했다. npm test 156/156.
+
 - P1-05 원형·타원형 테이퍼 압출: 같은 종류와 배치 축을 가진 두 `IfcCircleProfileDef` 또는 `IfcEllipseProfileDef`를 닫힌 메시로 연결한다. 분석 체적 대비 1% 이내, 모든 모서리의 두 면 공유를 확인했다. 원형 테이퍼 기둥을 추가한 82 DATA 레코드 건물을 테스터에서 10 메시·232 삼각형·구조 오류 0건으로 표시하고 [실제 화면](docs/images/round-tapered-column-building.jpg)을 저장했다. npm test 155/155, 테스터 타입 검사·빌드 통과.
 
 - P1-05 직사각 테이퍼 압출: `IfcExtrudedAreaSolidTapered`의 축이 같은 두 `IfcRectangleProfileDef`를 닫힌 12개 삼각형으로 잇는다. 프러스텀 체적·공유 모서리와 미지원 단면 위치 진단을 검사했다. 73 DATA 레코드 건물을 테스터에서 9 메시·108 삼각형·진단 0건으로 표시하고 [실제 사진](docs/images/tapered-column-building.jpg)을 저장했다. npm test 153/153, 테스터 타입 검사·빌드 통과.
