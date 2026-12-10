@@ -10,6 +10,8 @@ export { createClassificationEntities } from "./classification-write.js";
 export type { ClassificationCodeSpec, ClassificationEntitiesOptions } from "./classification-write.js";
 export { readIfcProductDocuments } from "./documents.js";
 export type { IfcProductDocuments, IfcDocumentAssignment } from "./documents.js";
+export { createDocumentEntities } from "./document-write.js";
+export type { DocumentEntitiesOptions } from "./document-write.js";
 
 export type PropertyValue =
   | { kind: "label" | "text"; value: string }

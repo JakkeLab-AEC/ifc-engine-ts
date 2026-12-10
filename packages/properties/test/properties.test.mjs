@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -142,6 +142,31 @@ test("document links retain reference metadata and type assignment", async () =>
   const partial = readIfcProductDocuments(damaged, 24);
   assert.deepEqual(partial.assignments.map((item) => item.identification), ["QA-002"]);
   assert.match(partial.issues[0], /Unsupported document link/);
+});
+
+test("document builder writes information, reference and product relation", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/document-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 63);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "document-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(entities.slice(-3).map(({ id, type }) => [id, type]), [
+    [61, "IfcDocumentInformation"], [62, "IfcDocumentReference"], [63, "IfcRelAssociatesDocument"],
+  ]);
+  const result = readIfcProductDocuments(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments.map(({ identification, revision, status, location }) =>
+    [identification, revision, status, location]), [["SPEC-001", "B", "FINAL", "https://example.org/spec-001.pdf"]]);
+  const options = { baseId: 61, identification: "SPEC-001", name: "Slab specification",
+    targetIds: [24], relationGlobalId: guid(63) };
+  for (const [override, error] of [
+    [{ identification: " " }, /identification/],
+    [{ status: "UNKNOWN" }, /status/],
+    [{ targetIds: [24, 24] }, /nonempty and unique/],
+  ]) assert.throws(() => createDocumentEntities({ ...options, ...override }), error);
 });
 
 test("reference properties retain material, classification and document targets", async () => {

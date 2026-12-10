@@ -130,6 +130,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductDocuments`는 제품과 타입 객체의 `IfcRelAssociatesDocument`를 읽어 식별자·이름·개정·위치를 반환한다. [문서 관계 구현 기록](docs/ifc4-documents.md)과 [테스터 화면](docs/images/document-building-tester.jpg)을 참조할 수 있다.
 
+`createDocumentEntities`는 문서 정보·참조·제품 또는 타입 할당 관계를 작성한다. `npm run demo:document-writer`와 테스터의 **문서 Writer** 샘플에서 [Writer 구현 기록](docs/ifc4-document-writer.md)을 재현할 수 있다.
+
 `IfcPropertyReferenceValue`는 Pset에서 재료·분류·문서 등 IFC 객체를 가리키는 속성으로 읽는다. [참조 속성 구현 기록](docs/ifc4-reference-properties.md)과 [테스터 화면](docs/images/reference-property-building-tester.jpg)을 참조할 수 있다.
 
 `createPropertySetEntities`는 `{ kind: "reference", targetId, usageName? }` 명세로 같은 속성을 작성한다. `npm run demo:reference-property-writer`는 건물 바닥의 재료·분류·문서 참조를 생성한다. [Writer 구현 기록](docs/ifc4-reference-properties-writer.md)과 [테스터 화면](docs/images/reference-property-writer-building-tester.jpg)을 참조할 수 있다.
