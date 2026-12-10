@@ -40,3 +40,27 @@ test("invalid relationship building keeps geometry data while reporting three se
     "MULTIPLE_CONTAINMENT", "MULTIPLE_TYPE", "AGGREGATE_CYCLE",
   ]);
 });
+
+test("an opening voids one element and a filling element fills one opening", () => {
+  const entities = [
+    { id: 1, type: "IfcRelVoidsElement", attributes: { RelatingBuildingElement: ref(10), RelatedOpeningElement: ref(20) } },
+    { id: 2, type: "IfcRelVoidsElement", attributes: { RelatingBuildingElement: ref(11), RelatedOpeningElement: ref(20) } },
+    { id: 3, type: "IfcRelFillsElement", attributes: { RelatingOpeningElement: ref(20), RelatedBuildingElement: ref(30) } },
+    { id: 4, type: "IfcRelFillsElement", attributes: { RelatingOpeningElement: ref(21), RelatedBuildingElement: ref(30) } },
+    { id: 5, type: "IfcRelFillsElement", attributes: { RelatingOpeningElement: ref(20), RelatedBuildingElement: ref(31) } },
+  ];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["MULTIPLE_VOIDING", 2], ["MULTIPLE_FILLING", 4],
+  ]);
+});
+
+test("opening relationship fixture preserves the building and reports both duplicate inverse links", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/invalid-opening-relations-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 95);
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["MULTIPLE_VOIDING", 93], ["MULTIPLE_FILLING", 95],
+  ]);
+});

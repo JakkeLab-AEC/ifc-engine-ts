@@ -100,6 +100,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `validateIfcRelationships(entities)`는 공간 분해의 순환·중복 부모, 공간 포함·타입 할당 중복을 검사한다. 테스터 진단 탭과 JSON 보고서에 포함되며 [의도적으로 잘못된 건물 샘플과 실제 화면](docs/ifc4-relationship-validation.md)으로 확인할 수 있다.
 
+개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
+
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.
 
 테스터도 IFC4 파일에서 같은 부분 값 검사를 실행해 확인한 속성·오류·미검사 개수를 보여준다. 진단 탭과 JSON 보고서에는 Entity ID와 속성 경로가 포함된다. [잘못된 프로파일 값을 넣은 IFC의 실제 진단 화면](docs/images/value-diagnostic-tester.jpg)에서는 정상 건물 8개 메시가 유지되고 값 오류와 형상 오류가 각각 1개 표시된다.

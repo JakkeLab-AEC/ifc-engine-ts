@@ -3,7 +3,8 @@ import type { StepEntity } from "./index.js";
 
 export interface RelationshipIssue {
   entityId: number;
-  code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE";
+  code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
+    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING";
   message: string;
 }
 
@@ -21,6 +22,8 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
   const parents = new Map<number, { parent: number; relation: number }>();
   const containers = new Map<number, { container: number; relation: number }>();
   const types = new Map<number, { type: number; relation: number }>();
+  const voidedBy = new Map<number, { element: number; relation: number }>();
+  const fills = new Map<number, { opening: number; relation: number }>();
 
   for (const entity of entities) {
     const name = entity.type.toUpperCase();
@@ -58,6 +61,24 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
             message: `#${child} is already typed by #${earlier.type} in relation #${earlier.relation}` });
         } else types.set(child, { type, relation: entity.id });
       }
+    } else if (name === "IFCRELVOIDSELEMENT") {
+      const element = reference(entity.attributes.RelatingBuildingElement);
+      const opening = reference(entity.attributes.RelatedOpeningElement);
+      if (element === undefined || opening === undefined) continue;
+      const earlier = voidedBy.get(opening);
+      if (earlier) {
+        issues.push({ entityId: entity.id, code: "MULTIPLE_VOIDING",
+          message: `#${opening} already voids #${earlier.element} in relation #${earlier.relation}` });
+      } else voidedBy.set(opening, { element, relation: entity.id });
+    } else if (name === "IFCRELFILLSELEMENT") {
+      const opening = reference(entity.attributes.RelatingOpeningElement);
+      const element = reference(entity.attributes.RelatedBuildingElement);
+      if (opening === undefined || element === undefined) continue;
+      const earlier = fills.get(element);
+      if (earlier) {
+        issues.push({ entityId: entity.id, code: "MULTIPLE_FILLING",
+          message: `#${element} already fills #${earlier.opening} in relation #${earlier.relation}` });
+      } else fills.set(element, { opening, relation: entity.id });
     }
   }
 
