@@ -3,6 +3,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
+import { createIfcSweptDiskSolid } from "./swept-disk.js";
 import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcFacetedBrepWithVoids,
   createIfcShellBasedSurfaceModel } from "./brep.js";
 import { createIfcBlock, createIfcRectangularPyramid, createIfcRightCircularCone,
@@ -237,7 +238,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       "IFCFACETEDBREPWITHVOIDS",
       "IFCFACEBASEDSURFACEMODEL", "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK",
       "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE", "IFCRECTANGULARPYRAMID",
-      "IFCBOUNDINGBOX"].includes(itemType)) {
+      "IFCBOUNDINGBOX", "IFCSWEPTDISKSOLID"].includes(itemType)) {
       if (tolerant && body) result.issues.push({ productId: product.id, itemId: displayItemId,
         code: "UNSUPPORTED_ITEM", message: `Unsupported ${item.type} body item` });
       return;
@@ -246,6 +247,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     const polygonFaceIndices: number[] = [];
     if (itemType === "IFCEXTRUDEDAREASOLID") {
       raw = createIfcProfileExtrusion(entities, item.id);
+    } else if (itemType === "IFCSWEPTDISKSOLID") {
+      raw = createIfcSweptDiskSolid(entities, item.id);
     } else if (itemType === "IFCFACETEDBREP") {
       raw = createIfcFacetedBrep(entities, item.id);
     } else if (itemType === "IFCFACETEDBREPWITHVOIDS") {
@@ -286,7 +289,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",
         "IFCFACETEDBREPWITHVOIDS", "IFCBLOCK",
         "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE",
-        "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX"].includes(itemType) ? true :
+        "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX", "IFCSWEPTDISKSOLID"].includes(itemType) ? true :
         closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null,
       ...(appearance ?? {}), ...(indexed ? { faceColors: indexed.colors } : {}),
       ...(indexed?.opacity !== undefined ? { opacity: indexed.opacity } : {}) });
@@ -360,7 +363,7 @@ export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): 
     .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP", "IFCFACETEDBREPWITHVOIDS",
       "IFCFACEBASEDSURFACEMODEL",
       "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK", "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE",
-      "IFCSPHERE", "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX"]
+      "IFCSPHERE", "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX", "IFCSWEPTDISKSOLID"]
       .includes(item.itemType.toUpperCase()))
     .map(({ itemId: _itemId, itemType: _itemType, sourceItemId, ...item }) =>
       ({ ...item, faceSetId: sourceItemId }));

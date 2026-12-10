@@ -12,8 +12,8 @@
 | IFC4 STEP 단순 Entity Writer | 초기 구현: HEADER·DATA, 속성 슬롯 순서, 필수 속성·ID·참조 및 직접 Entity 참조의 상속 타입 검사, 미지원 단순 Entity의 불투명 레코드 재출력. 프로젝트·단위·공간 구조·삼각 메시 부재 합성 예제 생성. 그 밖의 속성 타입·IFC 관계 검증 미구현 |
 | IFC4 STEP 단순 Entity Reader | 초기 구현: 구조·스키마 식별자·슬롯 수 검사, 알려진 값 디코딩, 모르는 레코드의 내부 주석 포함 원문 구간 보존. 원본 파일 전체 바이트는 보존하지 않음 |
 | IFC4 완전한 프로젝트 Writer/Reader | 미구현 |
-| IFC4 형상/속성/수량 | 미구현 |
+| IFC4 형상/속성/수량 | 제품에 연결된 일부 메시·솔리드·프로필 압출·직선 SweptDiskSolid, Pset/Qto/재료 Reader 및 일부 Writer 지원. 개별 범위는 README와 구현 기록 참조 |
 | IFC4.3 / IFC2x3 | 미구현 |
-| Three.js 개발용 미리보기 | IfcTriangulatedFaceSet 원시 좌표만 지원, 배치·단위 미적용 |
+| Three.js 개발용 미리보기 | 지원 형상에 제품 배치·프로젝트 길이 단위 적용. 독립 face set은 원시 좌표 대체 표시. 40 메시·10만 점·6만 삼각형 제한 |
 
 이 표의 AST 분석은 파일 읽기·쓰기 호환성을 의미하지 않는다. 공식 스키마 테스트는 선언 수와 대표 선언을 확인한다. FUNCTION/RULE 본문은 아직 분석하지 않는다.

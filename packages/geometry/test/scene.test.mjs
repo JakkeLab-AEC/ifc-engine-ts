@@ -5,7 +5,53 @@ import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { createIfcRectangleExtrusion, resolveIfcMappedItem, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
-  resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
+  resolveIfcTessellatedProducts, createIfcSweptDiskSolid } from "@jakkelab-aec/ifc-geometry";
+
+test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/swept-disk-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 75);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "swept-disk-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  const pipe = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(pipe?.itemType, "IfcSweptDiskSolid");
+  assert.equal(pipe?.closed, true);
+  assert.equal(pipe?.triangles.length, 256);
+  assert.deepEqual(pipe?.points[0], [4.2, -1, 0]);
+  const edges = new Map();
+  for (const triangle of pipe.triangles) for (let i = 0; i < 3; i++) {
+    const a = triangle[i], b = triangle[(i + 1) % 3];
+    const key = [Math.min(a, b), Math.max(a, b)].join("-");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  assert.equal([...edges.values()].every((count) => count === 2), true);
+  const volume = pipe.triangles.reduce((sum, [a, b, c]) => {
+    const p = pipe.points[a - 1], q = pipe.points[b - 1], r = pipe.points[c - 1];
+    return sum + (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+  }, 0);
+  assert.ok(Math.abs(volume - 3 * 32 * Math.sin(2 * Math.PI / 32) * (0.2 ** 2 - 0.12 ** 2) / 2) < 1e-9);
+  const invalid = entities.map((entity) => entity.id === 69 ? { ...entity,
+    attributes: { ...entity.attributes, InnerRadius: real(0.3) } } : entity);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /InnerRadius/);
+  const extended = entities.map((entity) => entity.id === 75 ? { ...entity,
+    attributes: { Points: aggregate([ref(73), ref(74), ref(73)]) } } : entity);
+  assert.throws(() => createIfcSweptDiskSolid(extended, 69), /two-point/);
+  const solid = entities.map((entity) => entity.id === 69 ? { ...entity,
+    attributes: { ...entity.attributes, InnerRadius: { kind: "null" } } } : entity.id === 74 ? { ...entity,
+    attributes: { Coordinates: aggregate([real(7), real(-1), real(4)]) } } : entity);
+  const solidMesh = createIfcSweptDiskSolid(solid, 69);
+  assert.equal(solidMesh.triangles.length, 124);
+  assert.ok(solidMesh.points.every((point) => point.every(Number.isFinite)));
+  const badParam = entities.map((entity) => entity.id === 69 ? { ...entity,
+    attributes: { ...entity.attributes, StartParam: real(0) } } : entity);
+  assert.throws(() => createIfcSweptDiskSolid(badParam, 69), /StartParam/);
+});
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 
 const ref = (id) => ({ kind: "reference", id });
