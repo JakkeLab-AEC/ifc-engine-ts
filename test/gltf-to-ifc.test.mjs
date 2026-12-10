@@ -11,7 +11,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { extractGltfMeshes, loadGltfInput, parseGlb, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
+import { extractGltfMeshes, isClosedGltfMesh, loadGltfInput, parseGlb, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
 
 const positions = Buffer.alloc(36);
 [[0, 0, 0], [1000, 0, 0], [0, 1000, 0]].flat().forEach((value, i) => positions.writeFloatLE(value, i * 4));
@@ -75,6 +75,39 @@ test("glTF hierarchy and millimetres become IFC metre tessellation", async () =>
   assert.deepEqual(inspected.issues, []);
   assert.equal(inspected.records.filter((record) => record.type === "IFCTRIANGULATEDFACESET").length, 1);
   assert.match(result.content, /RW object/);
+});
+
+test("closed glTF tetrahedron sets IFC Closed while an open triangle does not", async () => {
+  const vertices = Buffer.alloc(48);
+  [[0, 0, 0], [1000, 0, 0], [0, 1000, 0], [0, 0, 1000]].flat()
+    .forEach((value, index) => vertices.writeFloatLE(value, index * 4));
+  const faces = Buffer.alloc(24);
+  [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]].flat()
+    .forEach((value, index) => faces.writeUInt16LE(value, index * 2));
+  const bytes = Buffer.concat([vertices, faces]);
+  const tetra = structuredClone(fixture);
+  tetra.buffers[0] = { byteLength: bytes.length,
+    uri: `data:application/octet-stream;base64,${bytes.toString("base64")}` };
+  tetra.bufferViews = [{ buffer: 0, byteOffset: 0, byteLength: 48 },
+    { buffer: 0, byteOffset: 48, byteLength: 24 }];
+  tetra.accessors[0].count = 4;
+  tetra.accessors[1].count = 12;
+  const schema = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const closed = extractGltfMeshes(tetra, { scale: 0.001 })[0];
+  assert.equal(isClosedGltfMesh(closed), true);
+  const written = readStepFile(writeGltfIfc(tetra, model, { scale: 0.001 }).content, model).entities;
+  assert.deepEqual(written.find((item) => item.type === "IfcTriangulatedFaceSet").attributes.Closed,
+    { kind: "enum", value: "T" });
+  const open = readStepFile(writeGltfIfc(fixture, model, { scale: 0.001 }).content, model).entities;
+  assert.deepEqual(open.find((item) => item.type === "IfcTriangulatedFaceSet").attributes.Closed,
+    { kind: "enum", value: "F" });
+  assert.equal(isClosedGltfMesh({ ...closed, triangles: closed.triangles.slice(1) }), false);
+  assert.equal(isClosedGltfMesh({ ...closed, points: [...closed.points, [...closed.points[0]]],
+    triangles: [[5, ...closed.triangles[0].slice(1)], ...closed.triangles.slice(1)] }), true);
+  assert.equal(isClosedGltfMesh({ ...closed,
+    triangles: [[closed.triangles[0][0], closed.triangles[0][2], closed.triangles[0][1]],
+      ...closed.triangles.slice(1)] }), false);
 });
 
 test("glTF transfer rejects unresolved buffers and out-of-range indices", () => {

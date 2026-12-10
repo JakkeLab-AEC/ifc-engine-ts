@@ -266,6 +266,43 @@ export function extractGltfMeshes(document, { scale = 1, binChunk, externalBuffe
   return meshes;
 }
 
+/** Set IFC Closed only when the geometric edge graph bounds a nonzero volume. */
+export function isClosedGltfMesh(mesh) {
+  if (!mesh.triangles.length) return false;
+  const vertexIds = new Map();
+  const welded = mesh.points.map((point) => {
+    const key = JSON.stringify(point);
+    if (!vertexIds.has(key)) vertexIds.set(key, vertexIds.size + 1);
+    return vertexIds.get(key);
+  });
+  const edges = new Map();
+  const origin = mesh.points[0];
+  let volume6 = 0;
+  for (const triangle of mesh.triangles) {
+    const [a, b, c] = triangle.map((index) => welded[index - 1]);
+    if (new Set([a, b, c]).size !== 3) return false;
+    for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+      const key = `${Math.min(from, to)}:${Math.max(from, to)}`;
+      const edge = edges.get(key) ?? { count: 0, orientation: 0 };
+      edge.count++;
+      edge.orientation += from < to ? 1 : -1;
+      edges.set(key, edge);
+    }
+    const [p, q, r] = triangle.map((index) => mesh.points[index - 1].map((value, axis) => value - origin[axis]));
+    volume6 += p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0]);
+  }
+  if ([...edges.values()].some((edge) => edge.count !== 2 || edge.orientation !== 0)) return false;
+  const minimum = [...mesh.points[0]], maximum = [...mesh.points[0]];
+  for (const point of mesh.points) for (let axis = 0; axis < 3; axis++) {
+    minimum[axis] = Math.min(minimum[axis], point[axis]);
+    maximum[axis] = Math.max(maximum[axis], point[axis]);
+  }
+  const extent = maximum.map((value, axis) => value - minimum[axis]);
+  const diagonal = Math.hypot(...extent);
+  return Math.abs(volume6) > 1e-12 * diagonal ** 3;
+}
+
 export function writeGltfIfc(document, model, options = {}) {
   const meshes = extractGltfMeshes(document, options);
   const entities = [
@@ -289,7 +326,8 @@ export function writeGltfIfc(document, model, options = {}) {
   const products = [];
   for (const [index, mesh] of meshes.entries()) {
     const base = 17 + index * 5;
-    entities.push(...createTriangulatedRepresentation(mesh, { baseId: base, contextId: 3, closed: false }));
+    entities.push(...createTriangulatedRepresentation(mesh, { baseId: base, contextId: 3,
+      closed: isClosedGltfMesh(mesh) }));
     entities.push(rootEntity(base + 4, "IfcBuildingElementProxy", { Name: str(mesh.name), ObjectPlacement: ref(16), Representation: ref(base + 3), PredefinedType: en("NOTDEFINED") }));
     products.push(base + 4);
   }
