@@ -16,6 +16,8 @@ packages/step-reader는 구조 검사 결과의 위치별 값을 생성 스키�
 
 초기 Writer 대상은 IFC4 ADD2 TC1이다. 결정적 예제 스크립트가 프로젝트·SI 단위·대지·건물·층·부재 포함 관계와 IfcTriangulatedFaceSet 형상을 작성한다. 이는 STEP 구조와 Reader/Writer 왕복을 검증하는 합성 fixture다. Pset/Qto, 속성 타입·관계 제약 검사, IFC4.3, 고급 BRep/CSG와 독립 Viewer는 후속 범위다.
 
-packages/geometry는 Three.js 없이 좌표·삼각 인덱스·아핀 행렬을 검증하고 세계 좌표로 변환한다. 반사 행렬에서는 winding을 뒤집고 IFC4 삼각 메시 표현을 구성한다. 예제 Writer와 glTF CLI가 이 공통 함수를 사용한다. 아직 일반 IFC ObjectPlacement를 읽어 해석하거나 형상 표면의 닫힘 여부를 계산하지 않는다.
+packages/geometry는 Three.js 없이 좌표·삼각 인덱스·아핀 행렬을 검증하고 세계 좌표로 변환한다. 반사 행렬에서는 winding을 뒤집고 IFC4 삼각 메시 표현을 구성한다. 예제 Writer와 glTF CLI가 이 공통 함수를 사용한다. 형상 표면의 닫힘 여부는 아직 계산하지 않는다.
+
+초기 Reader 연계로 3D `IfcLocalPlacement`와 `IfcAxis2Placement3D`의 부모 변환을 합성하고 `IfcProject`의 SI 길이 단위를 미터 배율로 읽는다. 이 함수는 아직 테스터의 원시 삼각 미리보기 경로에 연결하지 않았다. 2D 배치, 변환 기반 단위, mapped representation은 후속 구현이 필요하다.
 
 packages/properties는 IFC4의 단일 속성값과 기본 길이·면적·체적 수량을 만들고 대상 IfcObjectDefinition에 관계를 연결한다. 측정값은 호출자가 프로젝트 단위에 맞춰 전달하며, 복잡한 속성·다른 물량 종류·공식 WHERE 규칙 평가는 아직 다루지 않는다.

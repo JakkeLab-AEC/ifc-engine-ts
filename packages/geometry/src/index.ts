@@ -1,5 +1,6 @@
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
+export { resolveIfcLocalPlacement, resolveIfcLengthUnitScale } from "./placement.js";
 
 export type Point3 = readonly [number, number, number];
 export type Triangle = readonly [number, number, number];

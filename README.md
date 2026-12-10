@@ -48,6 +48,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `@jakkelab-aec/ifc-geometry`의 `transformTessellation`은 열 우선 4×4 아핀 행렬과 단위 배율을 적용한다. 반사 변환이면 삼각형의 면 방향을 뒤집는다. `createTriangulatedRepresentation`은 점 목록, face set, shape representation, product definition shape Entity 4개를 연속 ID로 만든다. 입력 삼각형 인덱스는 IFC와 같은 1부터 시작한다. 건물 생성기와 glTF 변환기가 이 API를 사용한다.
 
+같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 미터와 MILLI/CENTI/DECI/KILO 접두사를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. 2D 배치, 변환 기반 단위, IfcMappedItem은 아직 지원하지 않는다.
+
 `@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 `IfcPropertySingleValue`, `IfcPropertySet`, `IfcRelDefinesByProperties`를 만들며 Label/Text/Boolean/Integer/Real/Length/Area/Volume 값을 타입 지정 STEP 값으로 기록한다. `createElementQuantityEntities`는 길이·면적·체적 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 지원 수량은 세 종류이며 다른 Quantity Entity와 복잡한 속성은 후속 범위다.
 
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.
