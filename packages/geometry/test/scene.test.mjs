@@ -282,6 +282,46 @@ test("CSG cone fixture has a closed base and one apex", async () => {
   assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /Invalid IfcRightCircularCone BottomRadius/);
 });
 
+test("CSG sphere fixture has outward triangles and shared poles", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/csg-sphere-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 75);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "csg-sphere-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 1056);
+  const sphere = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(sphere?.itemId, 69);
+  assert.equal(sphere?.sourceItemId, 73);
+  assert.equal(sphere?.itemType, "IfcSphere");
+  assert.equal(sphere?.closed, true);
+  assert.equal(sphere?.points.length, 482);
+  assert.equal(sphere?.triangles.length, 960);
+  const center = [4, -1.2, 1.2];
+  assert.deepEqual(sphere?.points[0], [4, -1.2, 2.1]);
+  assert.ok(Math.abs(sphere.points.at(-1)[2] - 0.3) < 1e-12);
+  for (const point of sphere.points) {
+    assert.ok(Math.abs(Math.hypot(...point.map((value, axis) => value - center[axis])) - 0.9) < 1e-12);
+  }
+  for (const [a, b, c] of sphere.triangles) {
+    const p = sphere.points[a - 1], q = sphere.points[b - 1], r = sphere.points[c - 1];
+    const u = q.map((value, axis) => value - p[axis]);
+    const v = r.map((value, axis) => value - p[axis]);
+    const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0]];
+    assert.ok(normal.reduce((sum, value, axis) => sum + value * (p[axis] - center[axis]), 0) > 0);
+  }
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const invalid = entities.map((item) => item.id === 73 ? {
+    ...item, attributes: { ...item.attributes, Radius: real(0) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /Invalid IfcSphere Radius/);
+});
+
 test("ellipse profile extrusion uses both radii and the profile placement", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

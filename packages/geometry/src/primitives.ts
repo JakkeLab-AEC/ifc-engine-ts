@@ -82,3 +82,44 @@ export function createIfcRightCircularCone(entities: readonly StepEntity[], item
     matrix: resolveIfcAxis2Placement3D(entities, position.id),
   });
 }
+
+/** IFC4 sphere centred at the primitive placement origin. */
+export function createIfcSphere(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const sphere = entities.find((item) => item.id === itemId);
+  if (sphere?.type.toUpperCase() !== "IFCSPHERE") throw new Error(`Expected IfcSphere #${itemId}`);
+  const radius = length(sphere.attributes.Radius, "Radius", "IfcSphere");
+  const longitude = 32, latitude = 16;
+  const points: Point3[] = [[0, 0, radius]];
+  for (let ring = 1; ring < latitude; ring++) {
+    const polar = ring * Math.PI / latitude;
+    for (let segment = 0; segment < longitude; segment++) {
+      const angle = segment * 2 * Math.PI / longitude;
+      points.push([radius * Math.sin(polar) * Math.cos(angle),
+        radius * Math.sin(polar) * Math.sin(angle), radius * Math.cos(polar)]);
+    }
+  }
+  points.push([0, 0, -radius]);
+  const south = points.length;
+  const triangles: Triangle[] = [];
+  for (let segment = 0; segment < longitude; segment++) {
+    const next = (segment + 1) % longitude;
+    triangles.push([1, 2 + segment, 2 + next]);
+  }
+  for (let ring = 0; ring < latitude - 2; ring++) {
+    const upper = 2 + ring * longitude, lower = upper + longitude;
+    for (let segment = 0; segment < longitude; segment++) {
+      const next = (segment + 1) % longitude;
+      triangles.push([upper + segment, lower + segment, upper + next],
+        [upper + next, lower + segment, lower + next]);
+    }
+  }
+  const last = south - longitude;
+  for (let segment = 0; segment < longitude; segment++) {
+    triangles.push([last + segment, south, last + (segment + 1) % longitude]);
+  }
+  const position = sphere.attributes.Position;
+  if (position?.kind !== "reference") throw new Error("Expected IfcSphere Position reference");
+  return transformTessellation({ points, triangles }, {
+    matrix: resolveIfcAxis2Placement3D(entities, position.id),
+  });
+}
