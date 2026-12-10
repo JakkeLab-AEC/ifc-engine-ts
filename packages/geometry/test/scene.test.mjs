@@ -470,6 +470,38 @@ test("trapezium column fixture places the top edge by its signed offset", async 
   } : item)), /Invalid trapezium TopXOffset/);
 });
 
+test("faceted BRep roof resolves a closed six-face shell", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/faceted-brep-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 87);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "faceted-brep-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 96);
+  const roof = meshes.find((mesh) => mesh.sourceItemId === 56);
+  assert.equal(roof?.itemType, "IfcFacetedBrep");
+  assert.equal(roof?.closed, true);
+  assert.equal(roof?.points.length, 8);
+  assert.equal(roof?.triangles.length, 12);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const open = entities.map((item) => item.id === 87 ? {
+    ...item, attributes: { ...item.attributes, CfsFaces: aggregate([ref(81), ref(82), ref(83), ref(84), ref(85)]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(open).issues[0].message, /Open or inconsistently oriented BRep shell/);
+  const reversed = entities.map((item) => item.id === 75 ? {
+    ...item, attributes: { ...item.attributes, Orientation: { kind: "enum", value: "F" } },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(reversed).issues[0].message, /Open or inconsistently oriented BRep shell/);
+  const nonPlanar = entities.map((item) => item.id === 61 ? {
+    ...item, attributes: { ...item.attributes, Coordinates: aggregate([real(-0.2), real(-0.2), real(3.1)]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(nonPlanar).issues[0].message, /Non-planar BRep face/);
+});
+
 test("styled items supply IFC surface colours without changing geometry", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

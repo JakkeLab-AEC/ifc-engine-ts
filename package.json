@@ -30,6 +30,7 @@
     "demo:l-column": "npm run build && node scripts/write-l-column-demo-ifc.mjs",
     "demo:u-column": "npm run build && node scripts/write-u-column-demo-ifc.mjs",
     "demo:trapezium": "npm run build && node scripts/write-trapezium-column-demo-ifc.mjs",
+    "demo:brep": "npm run build && node scripts/write-faceted-brep-demo-ifc.mjs",
     "demo:properties": "npm run build && node scripts/write-properties-building-demo-ifc.mjs",
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",

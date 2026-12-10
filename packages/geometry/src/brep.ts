@@ -1,0 +1,91 @@
+import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
+import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
+import type { Point3, Triangle, TriangleMesh } from "./index.js";
+import { triangulateSimplePolygon, type Point2 } from "./polygon.js";
+
+function ref(byId: Map<number, StepEntity>, value: StepValue | undefined, type: string): StepEntity {
+  const entity = value?.kind === "reference" ? byId.get(value.id) : undefined;
+  if (entity?.type.toUpperCase() !== type.toUpperCase()) throw new Error(`Expected ${type} reference`);
+  return entity;
+}
+
+function list(value: StepValue | undefined, label: string): StepValue[] {
+  if (value?.kind !== "aggregate" || !value.values.length) throw new Error(`Invalid ${label}`);
+  return value.values;
+}
+
+function point(value: StepValue | undefined): Point3 {
+  if (value?.kind !== "aggregate" || value.values.length !== 3 || value.values.some((item) =>
+    (item.kind !== "real" && item.kind !== "integer") || !Number.isFinite(item.value))) {
+    throw new Error("Invalid BRep point");
+  }
+  return value.values.map((item) => (item as { value: number }).value) as [number, number, number];
+}
+
+/** Triangulate a closed IFC4 faceted BRep with one planar outer polyloop per face. */
+export function createIfcFacetedBrep(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const brep = byId.get(itemId);
+  if (brep?.type.toUpperCase() !== "IFCFACETEDBREP") throw new Error(`Expected IfcFacetedBrep #${itemId}`);
+  const shell = ref(byId, brep.attributes.Outer, "IfcClosedShell");
+  const points: Point3[] = [];
+  const indexByPointId = new Map<number, number>();
+  const triangles: Triangle[] = [];
+  const edgeBalances = new Map<string, { count: number; balance: number }>();
+  for (const faceValue of list(shell.attributes.CfsFaces, "CfsFaces")) {
+    const face = ref(byId, faceValue, "IfcFace");
+    const bounds = list(face.attributes.Bounds, `Face #${face.id} Bounds`);
+    if (bounds.length !== 1) throw new Error(`Unsupported BRep face #${face.id} with inner bounds`);
+    const outer = ref(byId, bounds[0], "IfcFaceOuterBound");
+    const orientation = outer.attributes.Orientation;
+    if (orientation?.kind !== "enum" || !["T", "F"].includes(orientation.value.toUpperCase())) {
+      throw new Error(`Invalid BRep face #${face.id} orientation`);
+    }
+    const loop = ref(byId, outer.attributes.Bound, "IfcPolyLoop");
+    const polygon = list(loop.attributes.Polygon, `PolyLoop #${loop.id}`)
+      .map((value) => ref(byId, value, "IfcCartesianPoint"));
+    if (polygon.length < 3 || polygon.length > 512 || new Set(polygon.map((entry) => entry.id)).size !== polygon.length) {
+      throw new Error(`Invalid BRep face #${face.id} polygon`);
+    }
+    if (orientation.value.toUpperCase() === "F") polygon.reverse();
+    const positions = polygon.map((entry) => point(entry.attributes.Coordinates));
+    const normal = [0, 0, 0];
+    for (let index = 0; index < positions.length; index++) {
+      const a = positions[index], b = positions[(index + 1) % positions.length];
+      normal[0] += (a[1] - b[1]) * (a[2] + b[2]);
+      normal[1] += (a[2] - b[2]) * (a[0] + b[0]);
+      normal[2] += (a[0] - b[0]) * (a[1] + b[1]);
+      const first = polygon[index].id, second = polygon[(index + 1) % polygon.length].id;
+      const key = `${Math.min(first, second)}:${Math.max(first, second)}`;
+      const edge = edgeBalances.get(key) ?? { count: 0, balance: 0 };
+      edge.count++;
+      edge.balance += first < second ? 1 : -1;
+      edgeBalances.set(key, edge);
+    }
+    const length = Math.hypot(...normal);
+    if (length < 1e-12) throw new Error(`Degenerate BRep face #${face.id}`);
+    const span = Math.max(1, ...[0, 1, 2].map((axis) =>
+      Math.max(...positions.map((p) => p[axis])) - Math.min(...positions.map((p) => p[axis]))));
+    for (const position of positions) {
+      const distance = normal.reduce((sum, part, axis) =>
+        sum + part * (position[axis] - positions[0][axis]), 0);
+      if (Math.abs(distance) > 1e-9 * length * span) throw new Error(`Non-planar BRep face #${face.id}`);
+    }
+    const axis = normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs)));
+    const projected: Point2[] = positions.map((p) => axis === 0 ? [p[1], p[2]] :
+      axis === 1 ? [p[2], p[0]] : [p[0], p[1]]);
+    const localTriangles = triangulateSimplePolygon(projected);
+    const indices = polygon.map((entry, index) => {
+      const existing = indexByPointId.get(entry.id);
+      if (existing) return existing;
+      points.push(positions[index]);
+      indexByPointId.set(entry.id, points.length);
+      return points.length;
+    });
+    for (const triangle of localTriangles) triangles.push(triangle.map((index) => indices[index]) as [number, number, number]);
+  }
+  if ([...edgeBalances.values()].some((edge) => edge.count !== 2 || edge.balance !== 0)) {
+    throw new Error(`Open or inconsistently oriented BRep shell #${shell.id}`);
+  }
+  return { points, triangles };
+}
