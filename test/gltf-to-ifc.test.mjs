@@ -4,6 +4,8 @@ import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
+import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
+import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { extractGltfMeshes, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
 
 const positions = Buffer.alloc(36);
@@ -41,4 +43,32 @@ test("glTF transfer rejects unresolved buffers and out-of-range indices", () => 
   const broken = structuredClone(fixture);
   broken.accessors[1].count = 4;
   assert.throws(() => extractGltfMeshes(broken), /bufferView/);
+});
+
+test("glTF base color and blend alpha become IFC surface style", async () => {
+  const styled = structuredClone(fixture);
+  styled.meshes[0].primitives[0].material = 0;
+  styled.materials = [{ alphaMode: "BLEND", pbrMetallicRoughness: { baseColorFactor: [0.5, 0.25, 0, 0.4] } }];
+  const source = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(source));
+  const { content } = writeGltfIfc(styled, model, { scale: 0.001 });
+  const entities = readStepFile(content, model).entities;
+  assert.equal(entities.filter((item) => item.type === "IfcStyledItem").length, 1);
+  const report = resolveIfcProductMeshesReport(entities);
+  assert.deepEqual(report.issues, []);
+  assert.equal(report.meshes.length, 1);
+  assert.equal(report.meshes[0].opacity, 0.4);
+  const color = report.meshes[0].color;
+  assert.ok(color && Math.abs(color[0] - 0.7353569830524495) < 1e-6);
+  assert.ok(Math.abs(color[1] - 0.5370987304831942) < 1e-6);
+  assert.equal(color[2], 0);
+});
+
+test("glTF transfer rejects unsupported color inputs instead of silently discarding them", () => {
+  const invalid = structuredClone(fixture);
+  invalid.meshes[0].primitives[0].material = 0;
+  invalid.materials = [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }];
+  assert.throws(() => extractGltfMeshes(invalid), /textures are unsupported/);
+  invalid.materials = [{ pbrMetallicRoughness: { baseColorFactor: [1, 2, 1, 1] } }];
+  assert.throws(() => extractGltfMeshes(invalid), /Invalid glTF baseColorFactor/);
 });

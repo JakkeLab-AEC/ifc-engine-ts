@@ -176,7 +176,7 @@ RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로
 npm run convert:gltf -- path/to/export.gltf generated/rw-object.ifc
 ~~~
 
-현재 변환기는 glTF 2.0의 내장 base64 버퍼, 삼각형 primitive, POSITION, 정수 index와 노드 변환만 처리한다. 부재의 RWDesigner 고유 의미 정보, 재질, 스키닝, 애니메이션, 외부 버퍼는 옮기지 않는다. 메시 이름을 `IfcBuildingElementProxy` 이름으로 저장한다. 기본 변환 결과는 형상 왕복 테스트용이며 IFC 의미 모델의 적합성 보증은 아니다.
+현재 변환기는 glTF 2.0의 내장 base64 버퍼, 삼각형 primitive, POSITION, 정수 index, 노드 변환 및 재료의 단색 `baseColorFactor`를 처리한다. 선형 RGB를 IFC 표시 색상으로 변환하고 `BLEND` alpha를 투명도로 기록한다. 텍스처·정점 색상·금속성·거칠기, 부재의 RWDesigner 고유 의미 정보, 스키닝, 애니메이션, 외부 버퍼는 옮기지 않는다. 메시 이름을 `IfcBuildingElementProxy` 이름으로 저장한다. [빨간 보강빔의 실제 테스터 화면](docs/images/gltf-material-beams.jpg). 기본 변환 결과는 형상 왕복 테스트용이며 IFC 의미 모델의 적합성 보증은 아니다.
 
 @jakkelab-aec/ifc-step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 원문 구간으로 남긴다. Writer의 네 번째 인수 `{ opaqueRecords: result.unknownRecords }`로 내부 주석까지 재출력할 수 있다. HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아니다. Reader와 Writer 모두 속성 타입·관계·제약을 검증하지 않는다.
 

@@ -68,6 +68,23 @@ function readAccessor(document, buffers, index, kind) {
 }
 
 const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const linearToSrgb = (value) => value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055;
+function primitiveAppearance(document, primitive) {
+  if (primitive.attributes?.COLOR_0 !== undefined) throw new Error("glTF vertex colors are unsupported");
+  if (primitive.material === undefined) return {};
+  const material = requireIndex(document.materials, primitive.material, "material");
+  const pbr = material.pbrMetallicRoughness ?? {};
+  if (pbr.baseColorTexture) throw new Error("glTF base color textures are unsupported");
+  const factor = pbr.baseColorFactor ?? [1, 1, 1, 1];
+  if (!Array.isArray(factor) || factor.length !== 4 ||
+      factor.some((value) => !Number.isFinite(value) || value < 0 || value > 1)) {
+    throw new Error("Invalid glTF baseColorFactor");
+  }
+  const alphaMode = material.alphaMode ?? "OPAQUE";
+  if (!["OPAQUE", "BLEND"].includes(alphaMode)) throw new Error(`Unsupported glTF alphaMode ${alphaMode}`);
+  return { color: factor.slice(0, 3).map(linearToSrgb),
+    ...(alphaMode === "BLEND" && factor[3] < 1 ? { opacity: factor[3] } : {}) };
+}
 function multiply(a, b) {
   const out = Array(16).fill(0);
   for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++)
@@ -114,11 +131,12 @@ export function extractGltfMeshes(document, { scale = 1 } = {}) {
           readAccessor(document, buffers, primitive.indices, "INDEX");
         if (indices.length % 3 !== 0 || indices.some((i) => i >= positions.length / 3))
           throw new Error("Invalid triangle indices");
+        const appearance = primitiveAppearance(document, primitive);
         const geometry = transformTessellation({
           points: Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3)),
           triangles: Array.from({ length: indices.length / 3 }, (_, i) => indices.slice(i * 3, i * 3 + 3).map((v) => v + 1)),
         }, { matrix: world, unitScale: scale });
-        meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`, ...geometry });
+        meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`, ...geometry, ...appearance });
       }
     }
     for (const child of node.children ?? []) walk(child, world);
@@ -158,6 +176,19 @@ export function writeGltfIfc(document, model, options = {}) {
     products.push(base + 4);
   }
   entities.push(rootEntity(17 + meshes.length * 5, "IfcRelContainedInSpatialStructure", { RelatedElements: list(products.map(ref)), RelatingStructure: ref(12) }));
+  let styleId = 18 + meshes.length * 5;
+  for (const [index, mesh] of meshes.entries()) {
+    if (!mesh.color) continue;
+    const name = `${mesh.name} base color`;
+    entities.push(entity(styleId, "IfcColourRgb", { Name: str(name), Red: real(mesh.color[0]),
+      Green: real(mesh.color[1]), Blue: real(mesh.color[2]) }));
+    entities.push(entity(styleId + 1, "IfcSurfaceStyleShading", { SurfaceColour: ref(styleId),
+      ...(mesh.opacity !== undefined ? { Transparency: real(1 - mesh.opacity) } : {}) }));
+    entities.push(entity(styleId + 2, "IfcSurfaceStyle", { Name: str(name), Side: en("BOTH"),
+      Styles: list([ref(styleId + 1)]) }));
+    entities.push(entity(styleId + 3, "IfcStyledItem", { Item: ref(18 + index * 5), Styles: list([ref(styleId + 2)]) }));
+    styleId += 4;
+  }
   const header = { fileName: options.fileName ?? "gltf-transfer.ifc", timestamp: options.timestamp ?? "2026-12-11T00:00:00", descriptions: ["Static glTF triangle mesh transfer"] };
   const content = writeStepFile(model, entities, header);
   const inspection = inspectIfc(content);
