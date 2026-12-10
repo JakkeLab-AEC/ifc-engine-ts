@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { triangulateSimplePolygon } from "../dist/polygon.js";
+import { triangulatePolygonWithHoles, triangulateSimplePolygon } from "../dist/polygon.js";
+
+test("polygon holes retain outer winding and reject overlap", () => {
+  const outer = [[0, 0], [8, 0], [8, 6], [0, 6]];
+  const hole = [[3, 2], [5, 2], [5, 4], [3, 4]];
+  const vertices = [...outer, ...hole];
+  const triangles = triangulatePolygonWithHoles(outer, [hole]);
+  assert.equal(triangles.length, 8);
+  assert.ok(triangles.every((triangle) => triangleArea(vertices, triangle) > 0));
+  assert.equal(triangles.reduce((area, triangle) => area + triangleArea(vertices, triangle), 0), 44);
+  const second = [[0.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5]];
+  const twoHoles = triangulatePolygonWithHoles(outer, [hole, second]);
+  const all = [...vertices, ...second];
+  assert.equal(twoHoles.length, 14);
+  assert.equal(twoHoles.reduce((area, triangle) => area + triangleArea(all, triangle), 0), 43);
+  assert.throws(() => triangulatePolygonWithHoles(outer, [[[7, 2], [9, 2], [9, 4], [7, 4]]]), /inside outline/);
+  assert.throws(() => triangulatePolygonWithHoles(outer, [hole, [[4, 2.5], [6, 2.5], [6, 4.5], [4, 4.5]]]), /overlap/);
+});
 
 function triangleArea(points, [a, b, c]) {
   const first = points[a], second = points[b], third = points[c];

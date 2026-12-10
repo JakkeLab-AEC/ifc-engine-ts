@@ -27,6 +27,7 @@
     "demo:ellipse": "npm run build && node scripts/write-ellipse-column-demo-ifc.mjs",
     "demo:concave": "npm run build && node scripts/write-concave-column-demo-ifc.mjs",
     "demo:concave-face": "npm run build && node scripts/write-concave-face-demo-ifc.mjs",
+    "demo:roof-hole": "npm run build && node scripts/write-roof-hole-demo-ifc.mjs fixtures/roof-hole-building.ifc",
     "demo:i-column": "npm run build && node scripts/write-i-column-demo-ifc.mjs",
     "demo:t-column": "npm run build && node scripts/write-t-column-demo-ifc.mjs",
     "demo:l-column": "npm run build && node scripts/write-l-column-demo-ifc.mjs",

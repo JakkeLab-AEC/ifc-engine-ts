@@ -9,7 +9,7 @@ import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcFacetedB
 import { createIfcBlock, createIfcRectangularPyramid, createIfcRightCircularCone,
   createIfcRightCircularCylinder, createIfcSphere, createIfcBoundingBox } from "./primitives.js";
 import { multiplyIfcMatrices, resolveIfcMappedItem } from "./mapping.js";
-import { triangulateSimplePolygon, type Point2 } from "./polygon.js";
+import { triangulatePolygonWithHoles, triangulateSimplePolygon, type Point2 } from "./polygon.js";
 
 export interface TessellatedProduct {
   productId: number;
@@ -99,16 +99,25 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
   const mapped = pnIndex && pnIndex.kind !== "null" ? integers(pnIndex, "PnIndex") : null;
   const result: Triangle[] = [];
   for (const [faceIndex, face] of references(byId, value, "Faces").entries()) {
-    if (face.type.toUpperCase() !== "IFCINDEXEDPOLYGONALFACE") {
+    const withVoids = face.type.toUpperCase() === "IFCINDEXEDPOLYGONALFACEWITHVOIDS";
+    if (!withVoids && face.type.toUpperCase() !== "IFCINDEXEDPOLYGONALFACE") {
       throw new Error(`Unsupported polygonal face #${face.id}`);
     }
     const row = integers(face.attributes.CoordIndex, `Face #${face.id} CoordIndex`);
-    const indices = row.map((index) => mapped ? mapped[index - 1] : index);
-    if (indices.length < 3 || indices.length > 512 || indices.some((index) => !index || index > coordinates.length) ||
+    const holeValue = face.attributes.InnerCoordIndices;
+    if (withVoids && (holeValue?.kind !== "aggregate" || !holeValue.values.length)) {
+      throw new Error(`Invalid polygonal face #${face.id} holes`);
+    }
+    const loops = [row, ...(withVoids ? (holeValue as { values: StepValue[] }).values.map((value) =>
+      integers(value, `Face #${face.id} InnerCoordIndices`)) : [])]
+      .map((loop) => loop.map((index) => mapped ? mapped[index - 1] : index));
+    const indices = loops.flat();
+    if (loops.some((loop) => loop.length < 3 || loop.length > 512 || new Set(loop).size !== loop.length) ||
+      indices.length > 2048 || indices.some((index) => !index || index > coordinates.length) ||
       new Set(indices).size !== indices.length) {
       throw new Error(`Invalid polygonal face #${face.id} index`);
     }
-    const vertices = indices.map((index) => coordinates[index - 1]);
+    const vertices = loops[0].map((index) => coordinates[index - 1]);
     const normal = [0, 0, 0];
     for (let index = 0; index < vertices.length; index++) {
       const a = vertices[index];
@@ -121,15 +130,19 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
     if (size < 1e-12) throw new Error(`Degenerate polygonal face #${face.id}`);
     const bounds = [0, 1, 2].map((axis) => vertices.map((point) => point[axis]));
     const scale = Math.max(1, ...bounds.map((values) => Math.max(...values) - Math.min(...values)));
-    for (const point of vertices) {
+    for (const point of indices.map((index) => coordinates[index - 1])) {
       const plane = normal[0] * (point[0] - vertices[0][0]) +
         normal[1] * (point[1] - vertices[0][1]) + normal[2] * (point[2] - vertices[0][2]);
       if (Math.abs(plane) > 1e-9 * size * scale) throw new Error(`Non-planar polygonal face #${face.id}`);
     }
     const axis = normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs)));
-    const projected: Point2[] = vertices.map((point) => axis === 0 ? [point[1], point[2]] :
-      axis === 1 ? [point[2], point[0]] : [point[0], point[1]]);
-    for (const triangle of triangulateSimplePolygon(projected)) {
+    const projected = loops.map((loop): Point2[] => loop.map((index) => {
+      const point = coordinates[index - 1];
+      return axis === 0 ? [point[1], point[2]] : axis === 1 ? [point[2], point[0]] : [point[0], point[1]];
+    }));
+    const faceTriangles = withVoids ? triangulatePolygonWithHoles(projected[0], projected.slice(1)) :
+      triangulateSimplePolygon(projected[0]);
+    for (const triangle of faceTriangles) {
       result.push(triangle.map((index) => indices[index]) as [number, number, number]);
       faceIndices?.push(faceIndex);
     }

@@ -1,3 +1,5 @@
+import earcut, { deviation } from "earcut";
+
 export type Point2 = readonly [number, number];
 
 function cross(a: Point2, b: Point2, c: Point2): number {
@@ -74,5 +76,65 @@ export function triangulateSimplePolygon(points: readonly Point2[]): Array<reado
     remaining.splice(ear, 1);
   }
   triangles.push(remaining as [number, number, number]);
+  return triangles;
+}
+
+function inside(point: Point2, loop: readonly Point2[]): boolean {
+  let result = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const a = loop[j], b = loop[i];
+    if (Math.abs(cross(a, b, point)) < 1e-10 &&
+      point[0] >= Math.min(a[0], b[0]) - 1e-10 && point[0] <= Math.max(a[0], b[0]) + 1e-10 &&
+      point[1] >= Math.min(a[1], b[1]) - 1e-10 && point[1] <= Math.max(a[1], b[1]) + 1e-10) return false;
+    if ((a[1] > point[1]) !== (b[1] > point[1]) &&
+      point[0] < a[0] + (point[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) result = !result;
+  }
+  return result;
+}
+
+function intersect(a: readonly Point2[], b: readonly Point2[]): boolean {
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) {
+    const p = a[i], q = a[(i + 1) % a.length], r = b[j], s = b[(j + 1) % b.length];
+    if (cross(p, q, r) * cross(p, q, s) <= 0 && cross(r, s, p) * cross(r, s, q) <= 0 &&
+      Math.max(Math.min(p[0], q[0]), Math.min(r[0], s[0])) <= Math.min(Math.max(p[0], q[0]), Math.max(r[0], s[0])) &&
+      Math.max(Math.min(p[1], q[1]), Math.min(r[1], s[1])) <= Math.min(Math.max(p[1], q[1]), Math.max(r[1], s[1]))) return true;
+  }
+  return false;
+}
+
+/** Triangulate a planar outline with disjoint inner loops, preserving outer winding and flattened vertex IDs. */
+export function triangulatePolygonWithHoles(outline: readonly Point2[], holes: readonly (readonly Point2[])[]):
+  Array<readonly [number, number, number]> {
+  if (!holes.length || holes.reduce((n, loop) => n + loop.length, outline.length) > 2048) {
+    throw new Error("Invalid polygon holes");
+  }
+  for (const loop of [outline, ...holes]) triangulateSimplePolygon(loop);
+  for (const hole of holes) {
+    if (hole.some((point) => !inside(point, outline)) || intersect(outline, hole)) {
+      throw new Error("Polygon hole must lie inside outline");
+    }
+  }
+  for (let i = 0; i < holes.length; i++) for (let j = i + 1; j < holes.length; j++) {
+    if (intersect(holes[i], holes[j]) || inside(holes[i][0], holes[j]) || inside(holes[j][0], holes[i])) {
+      throw new Error("Polygon holes must not overlap");
+    }
+  }
+  const loops = [outline, ...holes];
+  const vertices = loops.flat();
+  const offsets = holes.map((_, i) => loops.slice(0, i + 1).reduce((sum, loop) => sum + loop.length, 0));
+  const flat = vertices.flatMap(([x, y]) => [x, y]);
+  const raw = earcut(flat, offsets, 2);
+  if (!raw.length || deviation(flat, offsets, 2, raw) > 1e-8) throw new Error("Cannot triangulate polygon holes");
+  const winding = Math.sign(outline.reduce((sum, point, i) => {
+    const next = outline[(i + 1) % outline.length];
+    return sum + point[0] * next[1] - next[0] * point[1];
+  }, 0));
+  const triangles: Array<readonly [number, number, number]> = [];
+  for (let i = 0; i < raw.length; i += 3) {
+    const [a, b, c] = raw.slice(i, i + 3);
+    if (Math.abs(cross(vertices[a], vertices[b], vertices[c])) < 1e-12) continue;
+    triangles.push(winding * cross(vertices[a], vertices[b], vertices[c]) > 0 ? [a, b, c] : [a, c, b]);
+  }
+  if (!triangles.length) throw new Error("Degenerate polygon holes");
   return triangles;
 }

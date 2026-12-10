@@ -50,13 +50,15 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 2D·3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 접두사와 `IfcConversionBasedUnit` 길이 단위를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. `npm run demo:feet`는 1피트=0.3048m 건물 fixture를 만들며 [테스터 화면](docs/images/feet-building-tester.jpg)에 적용 배율을 표시한다.
 
-`resolveIfcTessellatedProducts(entities)`는 제품의 `IfcTriangulatedFaceSet` 및 평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·원본 face set ID와 세계 미터 좌표를 반환한다. 볼록·오목 외곽선을 처리하며 PnIndex 간접 인덱스와 지원되는 3D mapped representation도 적용한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다. 한 면에 내부 구멍이 있는 polygonal face는 아직 진단한다.
+`resolveIfcTessellatedProducts(entities)`는 제품의 `IfcTriangulatedFaceSet` 및 평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·원본 face set ID와 세계 미터 좌표를 반환한다. 볼록·오목 외곽선과 다각형 면의 내부 구멍을 처리하며 PnIndex 간접 인덱스와 지원되는 3D mapped representation도 적용한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다.
 
 `createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·프로젝트 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다.
 
 `createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다.
 
-`IfcPolygonalFaceSet`의 평면 `IfcIndexedPolygonalFace`는 볼록·오목 외곽선을 모두 삼각화한다. `npm run demo:concave-face`는 오목한 지붕 면이 보이는 건물 fixture를 만들며 테스터의 **오목 면 샘플**에서 8개 메시·87개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/concave-face-building-tester.jpg)을 저장했다. 비평면·자기교차 면과 구멍 면은 진단한다.
+`IfcPolygonalFaceSet`의 평면 `IfcIndexedPolygonalFace`는 볼록·오목 외곽선을 모두 삼각화한다. `npm run demo:concave-face`는 오목한 지붕 면이 보이는 건물 fixture를 만들며 테스터의 **오목 면 샘플**에서 8개 메시·87개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/concave-face-building-tester.jpg)을 저장했다. 비평면·자기교차 면은 진단한다.
+
+`IfcIndexedPolygonalFaceWithVoids`의 내부 구멍은 바깥 면을 채우지 않고 삼각화한다. [지붕 구멍 구현 기록](docs/ifc4-polygon-face-voids.md)과 [건물 테스터 화면](docs/images/roof-hole-building-tester.jpg)에 재현 방법이 있다.
 
 `IfcFaceBasedSurfaceModel`의 열린 `IfcOpenShell` 또는 닫힌 `IfcClosedShell`에 담긴 평면 면을 삼각화한다. `npm run demo:face-surface`는 지붕을 두께 없는 단일 면으로 만든 IFC4 예제를 생성한다. 테스터의 **열린 면 샘플**에서 8개 메시·86개 삼각형을 확인할 수 있으며 [실제 테스터 화면](docs/images/face-surface-building-tester.jpg)을 저장했다. 한 면의 내부 구멍과 곡면은 진단한다.
 
