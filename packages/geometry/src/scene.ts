@@ -4,7 +4,8 @@ import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
 import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcShellBasedSurfaceModel } from "./brep.js";
-import { createIfcBlock, createIfcRightCircularCone, createIfcRightCircularCylinder, createIfcSphere } from "./primitives.js";
+import { createIfcBlock, createIfcRectangularPyramid, createIfcRightCircularCone,
+  createIfcRightCircularCylinder, createIfcSphere } from "./primitives.js";
 import { multiplyIfcMatrices, resolveIfcMappedItem } from "./mapping.js";
 import { triangulateSimplePolygon, type Point2 } from "./polygon.js";
 
@@ -201,7 +202,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     }
     if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",
       "IFCFACEBASEDSURFACEMODEL", "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK",
-      "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE"].includes(itemType)) {
+      "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE", "IFCRECTANGULARPYRAMID"].includes(itemType)) {
       if (tolerant && body) result.issues.push({ productId: product.id, itemId: displayItemId,
         code: "UNSUPPORTED_ITEM", message: `Unsupported ${item.type} body item` });
       return;
@@ -223,6 +224,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       raw = createIfcRightCircularCone(entities, item.id);
     } else if (itemType === "IFCSPHERE") {
       raw = createIfcSphere(entities, item.id);
+    } else if (itemType === "IFCRECTANGULARPYRAMID") {
+      raw = createIfcRectangularPyramid(entities, item.id);
     } else {
       const coordinateList = referenced(byId, item.attributes.Coordinates, "Coordinates");
       if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");
@@ -238,7 +241,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     result.meshes.push({ productId: product.id, productType: product.type,
       name: name?.kind === "string" ? name.value : null, itemId: displayItemId, itemType: item.type,
       sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP", "IFCBLOCK",
-        "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE"].includes(itemType) ? true :
+        "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE",
+        "IFCRECTANGULARPYRAMID"].includes(itemType) ? true :
         closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null,
       ...(appearance ?? {}) });
   }
@@ -290,7 +294,7 @@ export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): 
   return resolveIfcProductMeshes(entities)
     .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP", "IFCFACEBASEDSURFACEMODEL",
       "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK", "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE",
-      "IFCSPHERE"]
+      "IFCSPHERE", "IFCRECTANGULARPYRAMID"]
       .includes(item.itemType.toUpperCase()))
     .map(({ itemId: _itemId, itemType: _itemType, sourceItemId, ...item }) =>
       ({ ...item, faceSetId: sourceItemId }));

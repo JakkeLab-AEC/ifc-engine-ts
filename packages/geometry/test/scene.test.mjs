@@ -201,6 +201,35 @@ test("IfcCsgSolid block fixture uses primitive corner and product placement", as
   assert.equal(resolveIfcProductMeshes(direct).find((mesh) => mesh.productId === 24)?.sourceItemId, 21);
 });
 
+test("CSG rectangular pyramid fixture makes a pitched roof", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/csg-pyramid-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 63);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "csg-pyramid-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 90);
+  const roof = meshes.find((mesh) => mesh.productId === 59);
+  assert.equal(roof?.itemId, 56);
+  assert.equal(roof?.sourceItemId, 63);
+  assert.equal(roof?.itemType, "IfcRectangularPyramid");
+  assert.equal(roof?.closed, true);
+  assert.equal(roof?.points.length, 5);
+  assert.equal(roof?.triangles.length, 6);
+  assert.ok(Math.abs(roof.points[0][0] + 0.2) < 1e-12);
+  assert.ok(Math.abs(roof.points[0][1] + 0.2) < 1e-12);
+  assert.deepEqual(roof?.points[4], [4, 3, 4.7]);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const invalid = entities.map((item) => item.id === 63 ? {
+    ...item, attributes: { ...item.attributes, Height: real(0) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /Invalid IfcRectangularPyramid Height/);
+});
+
 test("circle profile extrusion creates a closed column mesh", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

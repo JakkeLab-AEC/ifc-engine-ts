@@ -123,3 +123,23 @@ export function createIfcSphere(entities: readonly StepEntity[], itemId: number)
     matrix: resolveIfcAxis2Placement3D(entities, position.id),
   });
 }
+
+/** IFC4 rectangular pyramid with its base centred at the primitive origin. */
+export function createIfcRectangularPyramid(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const pyramid = entities.find((item) => item.id === itemId);
+  if (pyramid?.type.toUpperCase() !== "IFCRECTANGULARPYRAMID") {
+    throw new Error(`Expected IfcRectangularPyramid #${itemId}`);
+  }
+  const x = length(pyramid.attributes.XLength, "XLength", "IfcRectangularPyramid");
+  const y = length(pyramid.attributes.YLength, "YLength", "IfcRectangularPyramid");
+  const height = length(pyramid.attributes.Height, "Height", "IfcRectangularPyramid");
+  const points: Point3[] = [[-x / 2, -y / 2, 0], [x / 2, -y / 2, 0],
+    [x / 2, y / 2, 0], [-x / 2, y / 2, 0], [0, 0, height]];
+  const triangles: Triangle[] = [[1, 3, 2], [1, 4, 3],
+    [1, 2, 5], [2, 3, 5], [3, 4, 5], [4, 1, 5]];
+  const position = pyramid.attributes.Position;
+  if (position?.kind !== "reference") throw new Error("Expected IfcRectangularPyramid Position reference");
+  return transformTessellation({ points, triangles }, {
+    matrix: resolveIfcAxis2Placement3D(entities, position.id),
+  });
+}
