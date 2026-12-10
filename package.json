@@ -44,6 +44,7 @@
     "demo:process-assignment": "npm run build && node scripts/write-process-assignment-demo-ifc.mjs fixtures/process-assignment-building.ifc",
     "demo:process-sequence": "npm run build && node scripts/write-process-sequence-demo-ifc.mjs fixtures/process-sequence-building.ifc",
     "demo:resource-assignment": "npm run build && node scripts/write-resource-assignment-demo-ifc.mjs fixtures/resource-assignment-building.ifc",
+    "demo:task-schedule": "npm run build && node scripts/write-task-schedule-demo-ifc.mjs fixtures/task-schedule-building.ifc",
     "demo:hollow-column": "npm run build && node scripts/write-hollow-column-demo-ifc.mjs",
     "demo:mapped": "npm run build && node scripts/write-mapped-column-demo-ifc.mjs",
     "demo:polygon": "npm run build && node scripts/write-polygon-column-demo-ifc.mjs",

@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 작업 일정: `readIfcTaskSchedules`가 `IfcTaskTime`의 계획·실제 날짜, 기간, 완료 비율을 읽는다. 109 DATA 레코드 fixture에서 작업 `#103`의 계획 시작 2026-12-14 09:00, 종료 2026-12-16 09:00, 기간 `P2D`를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/task-schedule-building.jpg). npm test 192/192, 테스터 타입 검사·빌드 통과.
+
 - P1-07 작업 자원 할당: `readIfcResourceAssignments`가 `IfcRelAssignsToResource`의 자원·작업 연결을 읽는다. 자기 참조 진단을 추가했다. 108 DATA 레코드 fixture에서 설치 작업 `#103`과 인력 자원 `#107` 링크를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/resource-assignment-building.jpg). npm test 190/190, 테스터 타입 검사·빌드 통과.
 
 - P1-07 공정 선후행: `readIfcProcessSequences`가 작업 간 `IfcRelSequence`의 선행·후행·종류·지연 시간 참조를 읽는다. 순환을 닫는 관계를 진단한다. 106 DATA 레코드 fixture에서 설치 `#103` → 검사 `#105`의 `FINISH_START` 링크를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/process-sequence-building.jpg). npm test 187/187, 테스터 타입 검사·빌드 통과.

@@ -15,6 +15,17 @@ export interface IfcProcessSequence {
   timeLagId?: number;
 }
 
+export interface IfcTaskSchedule {
+  taskId: number;
+  timeId: number;
+  scheduleStart?: string;
+  scheduleFinish?: string;
+  scheduleDuration?: string;
+  actualStart?: string;
+  actualFinish?: string;
+  completion?: number;
+}
+
 /** Read tasks and other IFC processes assigned to model objects. */
 export function readIfcProcessAssignments(entities: readonly StepEntity[]): IfcProcessAssignment[] {
   const result: IfcProcessAssignment[] = [];
@@ -46,6 +57,31 @@ export function readIfcProcessSequences(entities: readonly StepEntity[]): IfcPro
       ...(type?.kind === "enum" ? { sequenceType: type.value === "USERDEFINED" && userType?.kind === "string"
         ? userType.value : type.value } : {}),
       ...(lag?.kind === "reference" ? { timeLagId: lag.id } : {}) });
+  }
+  return result;
+}
+
+/** Read date and duration fields from the task's referenced IfcTaskTime. */
+export function readIfcTaskSchedules(entities: readonly StepEntity[]): IfcTaskSchedule[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const result: IfcTaskSchedule[] = [];
+  for (const entity of entities) {
+    if (entity.type.toUpperCase() !== "IFCTASK") continue;
+    const time = entity.attributes.TaskTime;
+    if (time?.kind !== "reference") continue;
+    const schedule = byId.get(time.id);
+    if (!schedule || (schedule.type.toUpperCase() !== "IFCTASKTIME" &&
+      schedule.type.toUpperCase() !== "IFCTASKTIMERECURRING")) continue;
+    const dates = ["ScheduleStart", "ScheduleFinish", "ScheduleDuration", "ActualStart", "ActualFinish"] as const;
+    const details: Record<string, string> = {};
+    for (const name of dates) {
+      const value = schedule.attributes[name];
+      if (value?.kind === "string") details[name[0].toLowerCase() + name.slice(1)] = value.value;
+    }
+    const completion = schedule.attributes.Completion;
+    result.push({ taskId: entity.id, timeId: time.id, ...details,
+      ...(completion?.kind === "real" || completion?.kind === "integer"
+        ? { completion: completion.value } : {}) });
   }
   return result;
 }
