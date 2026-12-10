@@ -106,3 +106,35 @@ test("elliptical profile revolution preserves both semi-axes and reports invalid
     attributes: { ...entity.attributes, SemiAxis2: { kind: "real", value: 0 } } } : entity);
   assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /radii must be positive/);
 });
+
+test("concave closed polyline profile revolves with a triangulated partial cap", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/arbitrary-revolved-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 79);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "arbitrary-revolved-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const ring = resolveIfcProductMeshes(entities).find((mesh) => mesh.productId === 70);
+  assert.equal(ring?.points.length, 192);
+  assert.equal(ring?.triangles.length, 384);
+  assert.ok(signedVolume(ring) > 0);
+  const quarter = entities.map((entity) => entity.id === 67 ? { ...entity,
+    attributes: { ...entity.attributes, Angle: { kind: "real", value: Math.PI / 2 } } } : entity);
+  const quarterMesh = createIfcProfileRevolution(quarter, 67);
+  assert.equal(quarterMesh.points.length, 54);
+  assert.equal(quarterMesh.triangles.length, 104);
+  assert.ok(signedVolume(quarterMesh) > 0);
+  const edges = new Map();
+  for (const triangle of quarterMesh.triangles) for (let i = 0; i < 3; i++) {
+    const a = triangle[i], b = triangle[(i + 1) % 3];
+    const key = [Math.min(a, b), Math.max(a, b)].join("-");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  assert.equal([...edges.values()].every((count) => count === 2), true);
+  const unclosed = entities.map((entity) => entity.id === 79 ? { ...entity, attributes: {
+    Points: { kind: "aggregate", values: entity.attributes.Points.values.slice(0, -1) },
+  } } : entity);
+  assert.match(resolveIfcProductMeshesReport(unclosed).issues[0].message, /must be closed/);
+});

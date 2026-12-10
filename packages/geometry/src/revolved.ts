@@ -2,6 +2,7 @@ import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle, type TriangleMesh } from "./index.js";
 import { resolveIfcAxis2Placement2D, resolveIfcAxis2Placement3D } from "./placement.js";
+import { triangulateSimplePolygon } from "./polygon.js";
 
 function referenced(byId: Map<number, StepEntity>, value: StepValue | undefined, type: string): StepEntity {
   const item = value?.kind === "reference" ? byId.get(value.id) : undefined;
@@ -21,14 +22,15 @@ function pair(value: StepValue | undefined, size: number, label: string): number
   return value.values.map((entry) => number(entry, label));
 }
 
-/** Tessellate rectangular, circular or elliptical AREA profiles around an in-plane axis. */
+/** Tessellate supported closed AREA profiles around an in-plane axis. */
 export function createIfcProfileRevolution(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCREVOLVEDAREASOLID") throw new Error(`Expected IfcRevolvedAreaSolid #${itemId}`);
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
-  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF"].includes(profileType!)) {
+  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
+    "IFCARBITRARYCLOSEDPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported revolution profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -53,6 +55,22 @@ export function createIfcProfileRevolution(entities: readonly StepEntity[], item
     if (width <= 0 || height <= 0) throw new Error("Rectangle dimensions must be positive");
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
+  })() : profileType === "IFCARBITRARYCLOSEDPROFILEDEF" ? (() => {
+    const curve = referenced(byId, profile.attributes.OuterCurve, "IfcPolyline");
+    const values = curve.attributes.Points;
+    if (values?.kind !== "aggregate" || values.values.length < 4) throw new Error("Closed polyline needs at least three vertices");
+    const vertices = values.values.map((value) => pair(referenced(byId, value, "IfcCartesianPoint")
+      .attributes.Coordinates, 2, "revolution polyline point") as [number, number]);
+    const first = vertices[0], last = vertices.at(-1)!;
+    if (Math.hypot(first[0] - last[0], first[1] - last[1]) > 1e-9) throw new Error("Revolution polyline must be closed");
+    vertices.pop();
+    const area2 = vertices.reduce((sum, [x, y], index) => {
+      const next = vertices[(index + 1) % vertices.length];
+      return sum + x * next[1] - next[0] * y;
+    }, 0);
+    if (area2 < 0) vertices.reverse();
+    triangulateSimplePolygon(vertices);
+    return vertices;
   })() : (() => {
     const radiusX = profileType === "IFCCIRCLEPROFILEDEF" ? number(profile.attributes.Radius, "circle Radius") :
       number(profile.attributes.SemiAxis1, "ellipse SemiAxis1");
@@ -102,10 +120,10 @@ export function createIfcProfileRevolution(entities: readonly StepEntity[], item
   }
   if (!full) {
     const end = segmentCount * count;
-    for (let index = 1; index < count - 1; index++) {
-      triangles.push(positiveSide ? [1, index + 2, index + 1] : [1, index + 1, index + 2],
-        positiveSide ? [end + 1, end + index + 1, end + index + 2] :
-          [end + 1, end + index + 2, end + index + 1]);
+    for (const [a, b, c] of triangulateSimplePolygon(outline.map(([x, y]) => [x, y]))) {
+      triangles.push(positiveSide ? [a + 1, c + 1, b + 1] : [a + 1, b + 1, c + 1],
+        positiveSide ? [end + a + 1, end + b + 1, end + c + 1] :
+          [end + a + 1, end + c + 1, end + b + 1]);
     }
   }
   const mesh: TriangleMesh = { points, triangles };
