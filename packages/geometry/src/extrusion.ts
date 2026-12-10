@@ -50,7 +50,7 @@ function closedPolyline(byId: Map<number, StepEntity>, curve: StepValue | undefi
   return vertices as Array<[number, number]>;
 }
 
-/** Tessellate IFC4 rectangle, ellipse, circle and simple polyline profile extrusions. */
+/** Tessellate supported IFC4 closed profile extrusions. */
 export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
@@ -58,7 +58,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
-    "IFCARBITRARYCLOSEDPROFILEDEF"].includes(profileType!)) {
+    "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -78,6 +78,22 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
       const angle = index * 2 * Math.PI / 32;
       return [radiusX * Math.cos(angle), radiusY * Math.sin(angle)];
     });
+  })() : profileType === "IFCISHAPEPROFILEDEF" ? (() => {
+    const width = positive(profile.attributes.OverallWidth, "I-shape OverallWidth");
+    const height = positive(profile.attributes.OverallDepth, "I-shape OverallDepth");
+    const web = positive(profile.attributes.WebThickness, "I-shape WebThickness");
+    const flange = positive(profile.attributes.FlangeThickness, "I-shape FlangeThickness");
+    if (web >= width || 2 * flange >= height) throw new Error("Invalid I-shape thickness");
+    for (const label of ["FilletRadius", "FlangeEdgeRadius", "FlangeSlope"] as const) {
+      const value = profile.attributes[label];
+      if (value && value.kind !== "null") {
+        if ((value.kind !== "real" && value.kind !== "integer") || !Number.isFinite(value.value) ||
+          Math.abs(value.value) > 1e-12) throw new Error(`Unsupported I-shape ${label}`);
+      }
+    }
+    const x = width / 2, a = web / 2, y = height / 2, b = y - flange;
+    return [[-x, -y], [x, -y], [x, -b], [a, -b], [a, b], [x, b],
+      [x, y], [-x, y], [-x, b], [-a, b], [-a, -b], [-x, -b]];
   })() : closedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
@@ -107,7 +123,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     [x + displacement[0], y + displacement[1], z + displacement[2]] as Point3)];
   const count = corners.length;
   const triangles: Array<readonly [number, number, number]> = [];
-  const caps = profileType === "IFCARBITRARYCLOSEDPROFILEDEF" ?
+  const caps = profileType === "IFCARBITRARYCLOSEDPROFILEDEF" || profileType === "IFCISHAPEPROFILEDEF" ?
     triangulateSimplePolygon(outline) : Array.from({ length: count - 2 }, (_, index) =>
       [0, index + 1, index + 2] as const);
   for (const [a, b, c] of caps) {
