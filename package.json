@@ -27,6 +27,7 @@
     "demo:segmented-revolved": "npm run build && node scripts/write-segmented-revolved-demo-ifc.mjs fixtures/segmented-revolved-building.ifc",
     "demo:arc-revolved": "npm run build && node scripts/write-arc-revolved-demo-ifc.mjs fixtures/arc-revolved-building.ifc",
     "demo:semantic-building": "npm run build && node scripts/write-semantic-building-demo-ifc.mjs fixtures/semantic-building.ifc",
+    "demo:opening-building": "npm run build && node scripts/write-opening-building-demo-ifc.mjs fixtures/opening-building.ifc",
     "demo:invalid-opening-relations": "npm run build && node scripts/write-invalid-opening-relations-demo-ifc.mjs fixtures/invalid-opening-relations-building.ifc",
     "demo:column": "npm run build && node scripts/write-column-demo-ifc.mjs",
     "demo:hollow-column": "npm run build && node scripts/write-hollow-column-demo-ifc.mjs",

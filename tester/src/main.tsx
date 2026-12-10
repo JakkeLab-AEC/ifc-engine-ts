@@ -192,6 +192,7 @@ function App() {
           <div className="sample-actions" aria-label="IFC 샘플 목록">
           <button type="button" className="button secondary" onClick={() => void openSample("small-building.ifc")} disabled={busy}>건물 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("semantic-building.ifc")} disabled={busy}>벽·슬래브·문 건물</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("opening-building.ifc")} disabled={busy}>문 개구부 관계 건물</button>
           <button type="button" className="button secondary" onClick={() => void openSample("box-building.ifc")} disabled={busy}>Box 대체 형상</button>
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("revolved-ring-building.ifc")} disabled={busy}>회전체 샘플</button>

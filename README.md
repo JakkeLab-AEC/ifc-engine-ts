@@ -251,6 +251,8 @@ npm run build:tester
 
 `npm run demo:semantic-building`은 작은 건물의 바닥·지붕·벽·문을 `IfcSlab`·`IfcWall`·`IfcDoor`로 쓴다. 테스터에서 9 메시·108 삼각형, 진단 0건과 지붕·문 색상을 확인했다. [재현 방법과 실제 화면](docs/ifc4-semantic-building.md)을 저장했다.
 
+`npm run demo:opening-building`은 앞벽 조립 요소에 `IfcOpeningElement`를 절삭 관계로, `IfcDoor`를 채움 관계로 연결한다. 79 레코드 건물은 9 메시·108 삼각형으로 표시되며 [관계 레코드와 실제 화면](docs/ifc4-opening-building.md)에 기록했다.
+
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 
 같은 표면 스타일의 `Transparency`를 Three.js 불투명도로 변환한다. `npm run demo:transparent`는 지붕 투명도 0.45를 가진 건물을 만들며 [테스터 화면](docs/images/transparent-building-tester.jpg)에서 내부가 지붕을 통해 보인다.

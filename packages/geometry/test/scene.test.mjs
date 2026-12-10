@@ -28,6 +28,27 @@ test("semantic small building writes slabs, walls and a colored door with spatia
   assert.deepEqual(meshes.find((mesh) => mesh.productId === 73)?.color, [0.9, 0.64, 0.15]);
 });
 
+test("front wall assembly voids an entrance opening filled by the door", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/opening-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 79);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.deepEqual(validateIfcRelationships(entities), []);
+  assert.equal(writeStepFile(model, entities, { fileName: "opening-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const relation = (id) => entities.find((entity) => entity.id === id).attributes;
+  assert.deepEqual(relation(76).RelatedObjects.values.map((value) => value.id), [44, 49, 54]);
+  assert.equal(relation(78).RelatingBuildingElement.id, 75);
+  assert.equal(relation(78).RelatedOpeningElement.id, 77);
+  assert.equal(relation(79).RelatedBuildingElement.id, 73);
+  assert.deepEqual(relation(60).RelatedElements.values.map((value) => value.id).slice(-2), [73, 75]);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 108);
+});
+
 test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
@@ -98,7 +119,7 @@ test("bent IfcSweptDiskSolid joins 3D polyline rings into one hollow shell", asy
     attributes: { Coordinates: aggregate([real(4), real(-1), real(3)]) } } : entity);
   assert.match(resolveIfcProductMeshesReport(duplicate).issues[0].message, /Degenerate swept disk/);
 });
-import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
+import { validateIfcRelationships, validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 
 const ref = (id) => ({ kind: "reference", id });
 const real = (value) => ({ kind: "real", value });
