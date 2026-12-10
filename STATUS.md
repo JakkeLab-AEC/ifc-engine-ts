@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 중첩 속성 Reader: `IfcComplexProperty`의 하위 속성을 재귀적으로 읽고 `children`·`UsageName`을 보존한다. 순환 참조는 진단하고 나머지 속성은 유지한다. 67 DATA 레코드 건물에서 2단계 `Specification → Identity → Manufacturer/Model`과 `DesignLoad`를 테스터에 표시했다. 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 2장 저장, npm test 108/108 통과.
+
 - P1-06 참조 속성 Writer: `createPropertySetEntities`에 참조 대상 Entity ID와 선택적 `UsageName`을 받는 명세를 추가했다. 69 DATA 레코드 건물에서 재료·분류·문서 참조 3개를 작성해 Reader와 왕복했고, 테스터에서 8 메시·96 삼각형·IFC4 값 오류 0개를 확인했다. `docs/images/reference-property-writer-building-tester.jpg` 저장, npm test 107/107 통과.
 
 - P1-06 참조 속성 Reader: `IfcPropertyReferenceValue`가 가리키는 IFC Entity의 ID·타입·이름과 `UsageName`을 Pset 및 테스터·JSON에 표시한다. 77 DATA 레코드 건물의 재료·분류·문서 참조 3개, 8 메시·96 삼각형, IFC4 값 오류 0개를 확인했다. `docs/images/reference-property-building-tester.jpg` 저장, Reader/Writer 왕복, npm test 106/106 통과.

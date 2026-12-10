@@ -10,6 +10,9 @@ export interface IfcPropertyEntry {
   unitId?: number;
   enumerationId?: number;
   reference?: { id: number; entityType: string; usageName?: string };
+  /** Nested IfcComplexProperty members, retaining their IFC hierarchy. */
+  children?: IfcPropertyEntry[];
+  usageName?: string;
   bounds?: { lower?: string | number | boolean; upper?: string | number | boolean };
   table?: { definingType: string; definedType: string;
     rows: readonly (readonly [string | number | boolean, string | number | boolean])[];
@@ -69,6 +72,7 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
   if (!Number.isSafeInteger(productId) || productId < 1) throw new Error("Invalid IFC product id");
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const result: IfcProductProperties = { productId, sets: [], issues: [] };
+  const activeComplex = new Set<number>();
   function appendDefinition(definition: StepEntity | undefined, source: "direct" | "type", sourceId: number,
     typeObjectId?: number): void {
     if (!definition) { result.issues.push(`Source #${sourceId} has no property definition`); return; }
@@ -86,7 +90,19 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
       const name = text(entry.attributes.Name) ?? `#${entry.id}`;
       if (kind === "property-set") {
         const propertyType = entry.type.toUpperCase();
-        if (propertyType === "IFCPROPERTYSINGLEVALUE") {
+        if (propertyType === "IFCCOMPLEXPROPERTY") {
+          if (activeComplex.has(id)) { result.issues.push(`Cyclic complex property #${id}`); continue; }
+          activeComplex.add(id);
+          const nested: StepEntity = { id, type: "IfcPropertySet", attributes: {
+            Name: entry.attributes.Name, HasProperties: entry.attributes.HasProperties,
+          } };
+          const before = result.sets.length;
+          appendDefinition(nested, source, sourceId, typeObjectId);
+          const members = result.sets.length > before ? result.sets.pop()!.entries : [];
+          activeComplex.delete(id);
+          set.entries.push({ id, name, type: entry.type, value: null, children: members,
+            ...(text(entry.attributes.UsageName) !== null ? { usageName: text(entry.attributes.UsageName)! } : {}) });
+        } else if (propertyType === "IFCPROPERTYSINGLEVALUE") {
           const parsed = nominal(entry.attributes.NominalValue);
           if (!parsed) { result.issues.push(`Unsupported nominal value at #${id}`); continue; }
           const unit = entry.attributes.Unit;

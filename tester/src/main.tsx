@@ -4,7 +4,7 @@ import type { IfcInspection, StepRecord } from "@jakkelab-aec/ifc-step-inspect/s
 import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
-import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -13,6 +13,10 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KiB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
+}
+
+function flattenPropertyEntries(entries: readonly IfcPropertyEntry[], depth = 0): { entry: IfcPropertyEntry; depth: number }[] {
+  return entries.flatMap((entry) => [{ entry, depth }, ...flattenPropertyEntries(entry.children ?? [], depth + 1)]);
 }
 
 function App() {
@@ -79,7 +83,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc" | "bounded-property-building.ifc" | "table-property-building.ifc" | "void-profile-building.ifc" | "material-list-building.ifc" | "indexed-colour-building.ifc" | "polygon-colour-building.ifc" | "swept-disk-building.ifc" | "classification-building.ifc" | "document-building.ifc" | "bent-pipe-building.ifc" | "roof-hole-building.ifc" | "reference-property-building.ifc" | "reference-property-writer-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc" | "bounded-property-building.ifc" | "table-property-building.ifc" | "void-profile-building.ifc" | "material-list-building.ifc" | "indexed-colour-building.ifc" | "polygon-colour-building.ifc" | "swept-disk-building.ifc" | "classification-building.ifc" | "document-building.ifc" | "bent-pipe-building.ifc" | "roof-hole-building.ifc" | "reference-property-building.ifc" | "reference-property-writer-building.ifc" | "complex-property-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -217,6 +221,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("property-values-building.ifc")} disabled={busy}>목록·열거 속성</button>
           <button type="button" className="button secondary" onClick={() => void openSample("reference-property-building.ifc")} disabled={busy}>참조 속성</button>
           <button type="button" className="button secondary" onClick={() => void openSample("reference-property-writer-building.ifc")} disabled={busy}>참조 속성 Writer</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("complex-property-building.ifc")} disabled={busy}>중첩 속성</button>
           <button type="button" className="button secondary" onClick={() => void openSample("quantity-mix-building.ifc")} disabled={busy}>개수·중량·시간 Qto</button>
           <button type="button" className="button secondary" onClick={() => void openSample("bounded-property-building.ifc")} disabled={busy}>범위 속성</button>
           <button type="button" className="button secondary" onClick={() => void openSample("table-property-building.ifc")} disabled={busy}>표 속성</button>
@@ -419,11 +424,11 @@ function RecordDetail({ record, onSelect, properties, materials, classifications
       {properties && <div className="property-groups">
         {properties.sets.map((set) => <section className="property-set" key={set.id}>
           <h4>{set.name} <span>#{set.id} · {set.kind === "property-set" ? "PSET" : "QTO"}{set.source === "type" ? ` · type #${set.typeObjectId}` : " · direct"}</span></h4>
-          {set.entries.map((entry) => <div className="property-entry" key={entry.id}>
+          {flattenPropertyEntries(set.entries).map(({ entry, depth }) => <div className="property-entry" key={entry.id} style={depth ? { paddingLeft: 10 + depth * 16 } : undefined}>
             <span>{entry.name}<small>{entry.table
               ? `${entry.table.definingType} → ${entry.table.definedType}${entry.table.curveInterpolation ? ` · ${entry.table.curveInterpolation}` : ""}`
-              : `${entry.type}${entry.unitId ? ` · unit #${entry.unitId}` : ""}${entry.enumerationId ? ` · enum #${entry.enumerationId}` : ""}${entry.reference ? ` · ${entry.reference.entityType} #${entry.reference.id}${entry.reference.usageName ? ` · ${entry.reference.usageName}` : ""}` : ""}`}</small></span>
-            <strong>{entry.table ? entry.table.rows.map(([from, to]) => `${from} → ${to}`).join(", ") : entry.bounds
+              : `${entry.type}${entry.usageName ? ` · ${entry.usageName}` : ""}${entry.unitId ? ` · unit #${entry.unitId}` : ""}${entry.enumerationId ? ` · enum #${entry.enumerationId}` : ""}${entry.reference ? ` · ${entry.reference.entityType} #${entry.reference.id}${entry.reference.usageName ? ` · ${entry.reference.usageName}` : ""}` : ""}`}</small></span>
+            <strong>{entry.children ? `${entry.children.length} members` : entry.table ? entry.table.rows.map(([from, to]) => `${from} → ${to}`).join(", ") : entry.bounds
               ? `${entry.bounds.lower ?? "−∞"}–${entry.bounds.upper ?? "+∞"}${entry.value !== null ? ` · set ${entry.value}` : ""}`
               : entry.value === null ? "$" : Array.isArray(entry.value) ? entry.value.join(", ") : String(entry.value)}</strong>
           </div>)}
