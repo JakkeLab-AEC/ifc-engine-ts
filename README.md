@@ -245,6 +245,8 @@ npm run build:tester
 
 `IfcCartesianPointList2D`를 참조하는 `IfcIndexedPolyCurve`의 닫힌 직선 점열도 압출과 회전체 단면으로 읽는다. `npm run demo:indexed-revolved`의 80 레코드 건물은 9 메시·480 삼각형이며 [테스터 화면과 지원 범위](docs/ifc4-indexed-polycurve-profile.md)를 저장했다.
 
+명시적인 `IfcLineIndex` 여러 구간도 연속성과 폐합을 검사해 단면을 만든다. `npm run demo:segmented-revolved`의 건물은 9 메시·480 삼각형이며 [테스터 사진과 진단 범위](docs/ifc4-line-index-profile.md)를 저장했다.
+
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 
 같은 표면 스타일의 `Transparency`를 Three.js 불투명도로 변환한다. `npm run demo:transparent`는 지붕 투명도 0.45를 가진 건물을 만들며 [테스터 화면](docs/images/transparent-building-tester.jpg)에서 내부가 지붕을 통해 보인다.

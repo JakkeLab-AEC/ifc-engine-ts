@@ -29,16 +29,40 @@ export function closedProfileCurve(byId: Map<number, StepEntity>, curve: StepVal
     });
   } else if (kind === "IFCINDEXEDPOLYCURVE") {
     const segments = entity.attributes.Segments;
-    if (segments && segments.kind !== "null") throw new Error("Indexed profile curve segments are not supported");
     const list = entity.attributes.Points?.kind === "reference" ? byId.get(entity.attributes.Points.id) : undefined;
     if (list?.type.toUpperCase() !== "IFCCARTESIANPOINTLIST2D") {
       throw new Error("Indexed profile curve requires IfcCartesianPointList2D");
     }
     const values = list.attributes.CoordList;
-    if (values?.kind !== "aggregate" || values.values.length < 4) {
+    if (values?.kind !== "aggregate" || values.values.length < 3) {
       throw new Error("Closed indexed profile requires at least three vertices");
     }
-    vertices = values.values.map(point);
+    const coordinates = values.values.map(point);
+    if (!segments || segments.kind === "null") vertices = coordinates;
+    else {
+      if (segments.kind !== "aggregate" || !segments.values.length) {
+        throw new Error("Invalid indexed profile segments");
+      }
+      const indices: number[] = [];
+      for (const segment of segments.values) {
+        if (segment.kind !== "typed" || segment.type.toUpperCase() !== "IFCLINEINDEX" ||
+          segment.value.kind !== "aggregate" || segment.value.values.length < 2) {
+          throw new Error("Only IfcLineIndex profile segments are supported");
+        }
+        const line = segment.value.values.map((entry) => {
+          if (entry.kind !== "integer" || !Number.isSafeInteger(entry.value) ||
+            entry.value < 1 || entry.value > coordinates.length) {
+            throw new Error("Indexed profile point index is out of range");
+          }
+          return entry.value;
+        });
+        if (indices.length && indices.at(-1) !== line[0]) {
+          throw new Error("Indexed profile segments must be consecutive");
+        }
+        indices.push(...(indices.length ? line.slice(1) : line));
+      }
+      vertices = indices.map((index) => coordinates[index - 1]);
+    }
   } else throw new Error("Unsupported profile curve");
 
   const first = vertices[0], last = vertices.at(-1)!;
