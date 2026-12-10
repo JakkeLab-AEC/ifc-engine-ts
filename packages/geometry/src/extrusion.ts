@@ -57,7 +57,8 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   if (item?.type.toUpperCase() !== "IFCEXTRUDEDAREASOLID") throw new Error(`Expected IfcExtrudedAreaSolid #${itemId}`);
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
-  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
+  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCRECTANGLEHOLLOWPROFILEDEF",
+    "IFCCIRCLEPROFILEDEF", "IFCCIRCLEHOLLOWPROFILEDEF", "IFCELLIPSEPROFILEDEF",
     "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
     "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCZSHAPEPROFILEDEF", "IFCCSHAPEPROFILEDEF",
     "IFCTRAPEZIUMPROFILEDEF"].includes(profileType!)) {
@@ -66,7 +67,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
     throw new Error("Extrusion requires AREA profile");
   }
-  const outline: Array<readonly [number, number]> = profileType === "IFCRECTANGLEPROFILEDEF" ? (() => {
+  const outline: Array<readonly [number, number]> = ["IFCRECTANGLEPROFILEDEF", "IFCRECTANGLEHOLLOWPROFILEDEF"].includes(profileType!) ? (() => {
     const width = positive(profile.attributes.XDim, "rectangle XDim");
     const height = positive(profile.attributes.YDim, "rectangle YDim");
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
@@ -82,10 +83,10 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const left = -bottom / 2 + value.value;
     return [[-bottom / 2, -height / 2], [bottom / 2, -height / 2],
       [left + top, height / 2], [left, height / 2]];
-  })() : profileType === "IFCCIRCLEPROFILEDEF" || profileType === "IFCELLIPSEPROFILEDEF" ? (() => {
-    const radiusX = profileType === "IFCCIRCLEPROFILEDEF" ? positive(profile.attributes.Radius, "circle Radius") :
+  })() : ["IFCCIRCLEPROFILEDEF", "IFCCIRCLEHOLLOWPROFILEDEF", "IFCELLIPSEPROFILEDEF"].includes(profileType!) ? (() => {
+    const radiusX = profileType !== "IFCELLIPSEPROFILEDEF" ? positive(profile.attributes.Radius, "circle Radius") :
       positive(profile.attributes.SemiAxis1, "ellipse SemiAxis1");
-    const radiusY = profileType === "IFCCIRCLEPROFILEDEF" ? radiusX :
+    const radiusY = profileType !== "IFCELLIPSEPROFILEDEF" ? radiusX :
       positive(profile.attributes.SemiAxis2, "ellipse SemiAxis2");
     return Array.from({ length: 32 }, (_, index) => {
       const angle = index * 2 * Math.PI / 32;
@@ -208,6 +209,53 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
       if (magnitude < 1e-12) throw new Error("Invalid profile direction");
       xAxis = axis.map((component) => component / magnitude);
     }
+  }
+  const hollow = profileType === "IFCCIRCLEHOLLOWPROFILEDEF" || profileType === "IFCRECTANGLEHOLLOWPROFILEDEF";
+  if (hollow) {
+    const wall = positive(profile.attributes.WallThickness, "hollow WallThickness");
+    if (profileType === "IFCRECTANGLEHOLLOWPROFILEDEF") {
+      for (const label of ["InnerFilletRadius", "OuterFilletRadius"] as const) {
+        const value = profile.attributes[label];
+        if (value && value.kind !== "null" &&
+          ((value.kind !== "real" && value.kind !== "integer") || !Number.isFinite(value.value) ||
+            Math.abs(value.value) > 1e-12)) throw new Error(`Unsupported hollow rectangle ${label}`);
+      }
+    }
+    const inner: Array<readonly [number, number]> = profileType === "IFCCIRCLEHOLLOWPROFILEDEF" ? (() => {
+      const radius = positive(profile.attributes.Radius, "circle Radius");
+      if (wall >= radius) throw new Error("Invalid hollow circle WallThickness");
+      return outline.map(([x, y]) => [x * (radius - wall) / radius, y * (radius - wall) / radius]);
+    })() : (() => {
+      const width = positive(profile.attributes.XDim, "rectangle XDim");
+      const height = positive(profile.attributes.YDim, "rectangle YDim");
+      if (2 * wall >= width || 2 * wall >= height) throw new Error("Invalid hollow rectangle WallThickness");
+      return [[-width / 2 + wall, -height / 2 + wall], [width / 2 - wall, -height / 2 + wall],
+        [width / 2 - wall, height / 2 - wall], [-width / 2 + wall, height / 2 - wall]];
+    })();
+    const place = ([x, y]: readonly [number, number]): Point3 =>
+      [origin[0] + xAxis[0] * x - xAxis[1] * y, origin[1] + xAxis[1] * x + xAxis[0] * y, 0];
+    const outerBottom = outline.map(place);
+    const innerBottom = inner.map(place);
+    const shift = ([x, y, z]: Point3): Point3 =>
+      [x + displacement[0], y + displacement[1], z + displacement[2]];
+    const count = outline.length;
+    const points: Point3[] = [...outerBottom, ...innerBottom,
+      ...outerBottom.map(shift), ...innerBottom.map(shift)];
+    const triangles: Array<readonly [number, number, number]> = [];
+    for (let index = 0; index < count; index++) {
+      const a = index + 1, b = (index + 1) % count + 1;
+      const ia = a + count, ib = b + count;
+      const ta = a + 2 * count, tb = b + 2 * count;
+      const tia = a + 3 * count, tib = b + 3 * count;
+      triangles.push([a, ib, b], [a, ia, ib], [ta, tb, tib], [ta, tib, tia],
+        [a, b, tb], [a, tb, ta], [ia, tib, ib], [ia, tia, tib]);
+    }
+    const mesh: TriangleMesh = { points, triangles: direction[2] > 0 ? triangles :
+      triangles.map(([a, b, c]) => [a, c, b]) };
+    const position = item.attributes.Position;
+    if (!position || position.kind === "null") return mesh;
+    if (position.kind !== "reference") throw new Error("Invalid extrusion Position");
+    return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id) });
   }
   const corners: Point3[] = outline.map(([x, y]) =>
     [origin[0] + xAxis[0] * x - xAxis[1] * y, origin[1] + xAxis[1] * x + xAxis[0] * y, 0]);

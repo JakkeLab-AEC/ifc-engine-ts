@@ -976,3 +976,39 @@ test("Box representation fills missing Body without duplicating detailed geometr
   assert.deepEqual(report.issues.map((issue) => [issue.productId, issue.itemId, issue.code]),
     [[59, 62, "INVALID_ITEM"]]);
 });
+
+test("circular and rectangular hollow profiles retain open cores and closed outward shells", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/hollow-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "hollow-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 10);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 384);
+  const tube = meshes.find((mesh) => mesh.productId === 72);
+  const rectangular = meshes.find((mesh) => mesh.productId === 80);
+  assert.equal(tube?.triangles.length, 256);
+  assert.equal(rectangular?.triangles.length, 32);
+  assert.equal(tube?.closed, true);
+  assert.equal(rectangular?.closed, true);
+  const signedVolume = (mesh) => mesh.triangles.reduce((sum, [a, b, c]) => {
+    const p = mesh.points[a - 1], q = mesh.points[b - 1], r = mesh.points[c - 1];
+    return sum + (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) +
+      p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+  }, 0);
+  const tubeArea = 16 * Math.sin(2 * Math.PI / 32) * (0.2 ** 2 - 0.16 ** 2);
+  assert.ok(Math.abs(signedVolume(tube) - tubeArea * 4) < 1e-9);
+  assert.ok(Math.abs(signedVolume(rectangular) - 0.32) < 1e-9);
+  const badWall = entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, WallThickness: real(0.2) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(badWall), /Invalid hollow circle WallThickness/);
+  const rounded = entities.map((item) => item.id === 73 ? {
+    ...item, attributes: { ...item.attributes, OuterFilletRadius: real(0.02) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(rounded), /Unsupported hollow rectangle OuterFilletRadius/);
+});

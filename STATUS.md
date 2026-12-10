@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 원형·직사각형 중공 단면: `IfcCircleHollowProfileDef`와 모서리 반경 0의 `IfcRectangleHollowProfileDef`를 내부·외부 벽과 고리형 캡으로 압출한다. 닫힌 메시의 체적과 면 방향, 부적합 두께와 미지원 라운딩을 검증했다. 79 DATA 레코드·10 메시·384 삼각형 fixture를 테스터에서 확대해 양쪽 내부 구멍과 검사 오류 0개를 확인했다. `docs/images/hollow-column-building-tester.jpg` 저장, npm test 88/88 및 테스터 타입 검사·빌드 통과.
+
 - P1-05 IFC4 `Box` 표현 대체 표시: `IfcBoundingBox`의 양의 치수·3D Corner를 삼각화하고 제품 배치·길이 단위를 적용한다. `Body`가 있는 제품에서는 Box를 중복 표시하지 않는다. 66 DATA 레코드·8 메시·96 삼각형 fixture를 테스터에서 열어 구조·값 검사 오류 0개를 확인하고 `docs/images/box-building-tester.jpg`를 저장했다. npm test 87/87, 테스터 타입 검사·빌드 통과.
 
 - F 드라이브의 독립 저장소에 npm workspace, TypeScript strict, lockfile, CI를 구성했다.
