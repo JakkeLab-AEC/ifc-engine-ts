@@ -8,6 +8,8 @@ export { createMaterialEntities } from "./material-write.js";
 export type { MaterialEntitiesOptions } from "./material-write.js";
 export { createMaterialLayerSetEntities } from "./material-layer-write.js";
 export type { MaterialLayerSpec, MaterialLayerSetOptions } from "./material-layer-write.js";
+export { createMaterialListEntities } from "./material-list-write.js";
+export type { MaterialListOptions } from "./material-list-write.js";
 export { readIfcProductClassifications } from "./classifications.js";
 export type { IfcProductClassifications, IfcClassificationAssignment } from "./classifications.js";
 export { createClassificationEntities } from "./classification-write.js";

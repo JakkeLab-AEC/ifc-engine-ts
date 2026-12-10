@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 재료 목록 Writer: `createMaterialListEntities`로 순서 있는 재료·`IfcMaterialList`·할당 관계를 연속 ID로 작성한다. 기존 64 DATA 레코드 건물 fixture를 Writer로 재생성해 원래 SHA-256을 유지했고 콘크리트·강재 순서를 Reader와 왕복했다. 테스터 8 메시·96 삼각형, IFC4 값 오류 0개, 새 사진, npm test 116/116 통과.
+
 - P1-06 다층 벽 재료 Writer: `createMaterialLayerSetEntities`가 재료·층·`IfcMaterialLayerSet`·Usage·할당 관계를 연속 ID로 작성한다. 벽돌 0.12와 단열재 0.08의 순서·두께를 Reader와 왕복했다. 67 DATA 레코드 건물의 뒤쪽 벽 `#29`를 테스터에서 선택해 8 메시·96 삼각형, IFC4 값 오류 0개, 실제 사진, npm test 115/115를 확인했다.
 
 - P1-06 단일 재료 Writer: `createMaterialEntities`가 `IfcMaterial`과 제품·타입 `IfcRelAssociatesMaterial`을 연속 ID로 작성한다. 이름·분류·설명과 대상·GlobalId를 검사한다. 62 DATA 레코드 건물의 `Concrete C30`을 Reader와 왕복하고 테스터에서 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 114/114를 확인했다.

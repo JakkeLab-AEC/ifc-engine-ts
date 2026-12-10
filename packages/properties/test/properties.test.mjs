@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -603,6 +603,20 @@ test("material list assignment retains each named material", async () => {
   const partial = readIfcProductMaterials(damaged, 24);
   assert.deepEqual(partial.assignments[0].parts.map((part) => part.name), ["Concrete"]);
   assert.match(partial.issues[0], /Invalid list material #62/);
+});
+
+test("material list builder preserves material order and rejects duplicates", () => {
+  const options = { baseId: 61, materialNames: ["Concrete", "Steel"], targetIds: [24], relationGlobalId: guid(64) };
+  const entities = createMaterialListEntities(options);
+  assert.deepEqual(entities.map(({ id, type }) => [id, type]), [
+    [61, "IfcMaterial"], [62, "IfcMaterial"], [63, "IfcMaterialList"], [64, "IfcRelAssociatesMaterial"],
+  ]);
+  assert.deepEqual(entities[2].attributes.Materials.values.map(({ id }) => id), [61, 62]);
+  for (const [override, error] of [
+    [{ materialNames: [] }, /material list count/],
+    [{ materialNames: ["Concrete", "Concrete"] }, /Duplicate material name/],
+    [{ targetIds: [24, 24] }, /nonempty and unique/],
+  ]) assert.throws(() => createMaterialListEntities({ ...options, ...override }), error);
 });
 
 test("material profile set usage resolves a named section and material", async () => {
