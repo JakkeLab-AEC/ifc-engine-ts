@@ -101,6 +101,15 @@ test("process assignment rejects a process assigning itself", () => {
   ]);
 });
 
+test("resource assignment rejects a resource assigning itself", () => {
+  const entities = [{ id: 1, type: "IfcRelAssignsToResource", attributes: {
+    RelatingResource: ref(2), RelatedObjects: list(2, 3),
+  } }];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["RESOURCE_SELF_REFERENCE", 1],
+  ]);
+});
+
 test("process sequence reports a direct and transitive cycle", () => {
   const sequence = (id, from, to) => ({ id, type: "IfcRelSequence", attributes: {
     RelatingProcess: ref(from), RelatedProcess: ref(to),

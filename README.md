@@ -120,6 +120,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProcessSequences(entities)`는 `IfcRelSequence`의 선행·후행 작업, 순서 종류와 선택적 지연 시간을 읽는다. `npm run demo:process-sequence`는 기둥 설치 `#103` 뒤에 검사 `#105`가 시작되는 `FINISH_START` 관계를 가진 106레코드 건물을 생성한다. 테스터의 **공정 선후행**에서 양쪽 작업을 이동할 수 있다. [실제 선후행 화면](docs/images/process-sequence-building.jpg). 자기 연결과 순환 경로는 관계 진단에 표시한다.
 
+`readIfcResourceAssignments(entities)`는 `IfcRelAssignsToResource`의 자원과 할당 작업·객체를 읽는다. `npm run demo:resource-assignment`는 인력 자원 `IfcLaborResource #107`을 기둥 설치 작업 `#103`에 연결한 108레코드 건물을 생성한다. 테스터의 **작업 자원 할당**에서 작업과 자원을 탐색할 수 있다. [실제 자원 화면](docs/images/resource-assignment-building.jpg). 자원의 자기 참조는 관계 진단에 표시한다.
+
 `readIfcElementConnections(entities)`는 `IfcRelConnectsElements`와 경로·실현 부재 하위 관계에서 연결된 두 부재를 읽는다. `npm run demo:element-connection`은 뒷벽과 지붕을 연결한 건물을 만든다. 테스터의 **부재 연결 건물**에서 벽과 지붕을 양방향으로 이동할 수 있다. [실제 부재 연결 화면](docs/images/element-connection-building.jpg). 자기 연결도 관계 진단에 표시한다.
 
 `IfcRelConnectsWithRealizingElements`의 `RealizingElements` 목록과 연결 종류 문자열도 이 API가 반환한다. 테스터는 실현 부재를 별도 링크로 보여 준다.

@@ -5,7 +5,7 @@ import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
-import type { IfcControlAssignment, IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcPortConnection, IfcProcessAssignment, IfcProcessSequence, IfcProductAssignment, IfcSpatialConnection, IfcStructuralActivityConnection, IfcStructuralConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
+import type { IfcControlAssignment, IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcPortConnection, IfcProcessAssignment, IfcProcessSequence, IfcProductAssignment, IfcResourceAssignment, IfcSpatialConnection, IfcStructuralActivityConnection, IfcStructuralConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -179,6 +179,8 @@ function App() {
   const selectedSequences = selectedProductId ? preview?.processSequences?.filter((sequence) =>
     sequence.predecessorId === selectedProductId || sequence.successorId === selectedProductId ||
     sequence.timeLagId === selectedProductId) : undefined;
+  const selectedResources = selectedProductId ? preview?.resourceAssignments?.filter((assignment) =>
+    assignment.resourceId === selectedProductId || assignment.relatedObjectIds.includes(selectedProductId)) : undefined;
   const selectedConnections = selectedProductId ? preview?.elementConnections?.filter((connection) =>
     connection.relatingElementId === selectedProductId || connection.relatedElementId === selectedProductId ||
     connection.realizingElementIds?.includes(selectedProductId)) : undefined;
@@ -264,6 +266,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("control-assignment-building.ifc")} disabled={busy}>비용 제어 할당</button>
           <button type="button" className="button secondary" onClick={() => void openSample("process-assignment-building.ifc")} disabled={busy}>공정 작업 할당</button>
           <button type="button" className="button secondary" onClick={() => void openSample("process-sequence-building.ifc")} disabled={busy}>공정 선후행</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("resource-assignment-building.ifc")} disabled={busy}>작업 자원 할당</button>
           <button type="button" className="button secondary" onClick={() => void openSample("hollow-column-building.ifc")} disabled={busy}>중공 기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cylinder-building.ifc")} disabled={busy}>CSG 원기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cone-building.ifc")} disabled={busy}>CSG 원뿔</button>
@@ -423,6 +426,7 @@ function App() {
                   openingConnections={selectedOpenings} spatialConnections={selectedSpatial} typeConnections={selectedTypes}
                   groupConnections={selectedGroups} productAssignments={selectedAssignments}
                   controlAssignments={selectedControls} processAssignments={selectedProcesses} processSequences={selectedSequences}
+                  resourceAssignments={selectedResources}
                   elementConnections={selectedConnections} portConnections={selectedPorts} structuralConnections={selectedStructural}
                   structuralActivities={selectedStructuralActivities}
                   focusId={selectedProductId ?? selected.id} />}
@@ -474,13 +478,14 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, productAssignments, controlAssignments, processAssignments, processSequences, elementConnections, portConnections, structuralConnections, structuralActivities, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
+function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, productAssignments, controlAssignments, processAssignments, processSequences, resourceAssignments, elementConnections, portConnections, structuralConnections, structuralActivities, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
   documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[];
   typeConnections?: IfcTypeConnection[]; groupConnections?: IfcGroupConnection[];
   productAssignments?: IfcProductAssignment[]; controlAssignments?: IfcControlAssignment[];
   processAssignments?: IfcProcessAssignment[];
   processSequences?: IfcProcessSequence[];
+  resourceAssignments?: IfcResourceAssignment[];
   elementConnections?: IfcElementConnection[];
   portConnections?: IfcPortConnection[]; structuralConnections?: IfcStructuralConnection[];
   structuralActivities?: IfcStructuralActivityConnection[]; focusId: number }) {
@@ -552,6 +557,15 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
           <div className="property-entry"><span>선행 작업</span><button onClick={() => onSelect(sequence.predecessorId)}>#{sequence.predecessorId}</button></div>
           <div className="property-entry"><span>후행 작업</span><button onClick={() => onSelect(sequence.successorId)}>#{sequence.successorId}</button></div>
           {sequence.timeLagId !== undefined && <div className="property-entry"><span>지연 시간</span><button onClick={() => onSelect(sequence.timeLagId!)}>#{sequence.timeLagId}</button></div>}
+        </section>)}
+      </div>}
+      {!!resourceAssignments?.length && <div className="property-groups">
+        {resourceAssignments.map((assignment) => <section className="property-set" key={assignment.relationId}>
+          <h4>작업 자원 할당 <span>relation #{assignment.relationId}</span></h4>
+          <div className="property-entry"><span>자원</span><button onClick={() => onSelect(assignment.resourceId)}>#{assignment.resourceId}</button></div>
+          {assignment.relatedObjectIds.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
+            <span>할당 작업·객체</span><button onClick={() => onSelect(id)}>#{id}</button>
+          </div>)}
         </section>)}
       </div>}
       {!!elementConnections?.length && <div className="property-groups">

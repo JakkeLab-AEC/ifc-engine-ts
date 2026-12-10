@@ -7,7 +7,7 @@ export interface RelationshipIssue {
     | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
     | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE" | "PORT_SELF_CONNECTION"
     | "MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT" | "CONTROL_SELF_REFERENCE"
-    | "PROCESS_SELF_REFERENCE" | "PROCESS_SEQUENCE_CYCLE";
+    | "PROCESS_SELF_REFERENCE" | "PROCESS_SEQUENCE_CYCLE" | "RESOURCE_SELF_REFERENCE";
   message: string;
 }
 
@@ -79,6 +79,12 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
       if (process !== undefined && references(entity.attributes.RelatedObjects).includes(process)) {
         issues.push({ entityId: entity.id, code: "PROCESS_SELF_REFERENCE",
           message: `Process #${process} assigns itself in relation #${entity.id}` });
+      }
+    } else if (name === "IFCRELASSIGNSTORESOURCE") {
+      const resource = reference(entity.attributes.RelatingResource);
+      if (resource !== undefined && references(entity.attributes.RelatedObjects).includes(resource)) {
+        issues.push({ entityId: entity.id, code: "RESOURCE_SELF_REFERENCE",
+          message: `Resource #${resource} assigns itself in relation #${entity.id}` });
       }
     } else if (name === "IFCRELSEQUENCE") {
       const predecessor = reference(entity.attributes.RelatingProcess);
