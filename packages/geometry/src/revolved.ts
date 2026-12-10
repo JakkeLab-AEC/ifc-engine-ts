@@ -21,14 +21,14 @@ function pair(value: StepValue | undefined, size: number, label: string): number
   return value.values.map((entry) => number(entry, label));
 }
 
-/** Tessellate rectangular or circular AREA profiles rotated around an in-plane IfcAxis1Placement. */
+/** Tessellate rectangular, circular or elliptical AREA profiles around an in-plane axis. */
 export function createIfcProfileRevolution(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCREVOLVEDAREASOLID") throw new Error(`Expected IfcRevolvedAreaSolid #${itemId}`);
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
-  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF"].includes(profileType!)) {
+  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported revolution profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -54,11 +54,14 @@ export function createIfcProfileRevolution(entities: readonly StepEntity[], item
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
   })() : (() => {
-    const radius = number(profile.attributes.Radius, "circle Radius");
-    if (radius <= 0) throw new Error("Circle radius must be positive");
+    const radiusX = profileType === "IFCCIRCLEPROFILEDEF" ? number(profile.attributes.Radius, "circle Radius") :
+      number(profile.attributes.SemiAxis1, "ellipse SemiAxis1");
+    const radiusY = profileType === "IFCCIRCLEPROFILEDEF" ? radiusX :
+      number(profile.attributes.SemiAxis2, "ellipse SemiAxis2");
+    if (radiusX <= 0 || radiusY <= 0) throw new Error("Profile radii must be positive");
     return Array.from({ length: 24 }, (_, index) => {
       const theta = 2 * Math.PI * index / 24;
-      return [radius * Math.cos(theta), radius * Math.sin(theta)] as const;
+      return [radiusX * Math.cos(theta), radiusY * Math.sin(theta)] as const;
     });
   })();
   const profilePosition = profile.attributes.Position;

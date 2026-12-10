@@ -84,3 +84,25 @@ test("circular profile revolution creates a closed torus and capped quarter toru
   assert.ok(signedVolume(quarterMesh) > 0);
   assert.throws(() => createIfcRectangleRevolution(entities, 67), /IfcRectangleProfileDef/);
 });
+
+test("elliptical profile revolution preserves both semi-axes and reports invalid geometry", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/elliptical-revolved-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "elliptical-revolved-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const torus = resolveIfcProductMeshes(entities).find((mesh) => mesh.productId === 70);
+  assert.equal(torus?.points.length, 768);
+  assert.equal(torus?.triangles.length, 1536);
+  assert.deepEqual(torus?.points[0], [5.4, 3, 4]);
+  assert.deepEqual(torus?.points[6], [5, 3.2, 4]);
+  assert.ok(signedVolume(torus) > 1.3);
+  const quarter = entities.map((entity) => entity.id === 67 ? { ...entity,
+    attributes: { ...entity.attributes, Angle: { kind: "real", value: Math.PI / 2 } } } : entity);
+  assert.equal(createIfcProfileRevolution(quarter, 67).triangles.length, 428);
+  const invalid = entities.map((entity) => entity.id === 63 ? { ...entity,
+    attributes: { ...entity.attributes, SemiAxis2: { kind: "real", value: 0 } } } : entity);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /radii must be positive/);
+});
