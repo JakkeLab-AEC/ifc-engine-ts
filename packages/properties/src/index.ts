@@ -15,6 +15,7 @@ export type PropertyValue =
   | { kind: "integer" | "real" | "length" | "area" | "volume"; value: number };
 
 export type PropertyDefinition = PropertyValue
+  | { kind: "reference"; targetId: number; usageName?: string }
   | { kind: "list"; values: readonly PropertyValue[]; unitId?: number }
   | { kind: "enumerated"; values: readonly PropertyValue[]; allowedValues: readonly PropertyValue[];
       enumerationName: string; unitId?: number }
@@ -109,7 +110,7 @@ function valueList(values: readonly PropertyValue[], label: string): StepValue {
   return list(values.map(nominalValue));
 }
 
-/** Create IFC4 single, list or enumerated properties, one Pset and its relation. */
+/** Create supported IFC4 properties, one Pset and its relation. */
 export function createPropertySetEntities(options: PropertySetOptions): StepEntity[] {
   const extra = options.properties.filter((spec) => spec.value.kind === "enumerated").length;
   checkOptions(options, options.properties.length + extra);
@@ -124,7 +125,15 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
     propertyIds.push(id);
     const attributes: Record<string, StepValue> = { Name: str(spec.name) };
     if (spec.description !== undefined) attributes.Description = str(spec.description);
-    if (spec.value.kind === "list") {
+    if (spec.value.kind === "reference") {
+      checkId(spec.value.targetId);
+      if (spec.value.usageName !== undefined) {
+        if (!spec.value.usageName.trim()) throw new Error("Invalid property reference usage name");
+        attributes.UsageName = str(spec.value.usageName);
+      }
+      attributes.PropertyReference = ref(spec.value.targetId);
+      entities.push({ id, type: "IfcPropertyReferenceValue", attributes });
+    } else if (spec.value.kind === "list") {
       attributes.ListValues = valueList(spec.value.values, "Property list");
       if (spec.value.unitId !== undefined) {
         checkId(spec.value.unitId);

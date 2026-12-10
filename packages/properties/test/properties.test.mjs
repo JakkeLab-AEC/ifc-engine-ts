@@ -61,6 +61,32 @@ test("reference properties retain material, classification and document targets"
   assert.match(partial.issues[0], /Invalid PropertyReference/);
 });
 
+test("property builder writes reference values for material, classification and document", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/reference-property-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 69);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "reference-property-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductProperties(entities, 24);
+  assert.deepEqual(result.sets[0].entries.map((entry) => entry.reference?.id), [61, 63, 64]);
+  assert.equal(result.sets[0].entries[0].reference.usageName, "primary");
+  const options = { baseId: 65, name: "Pset_ReferenceLinks", targetIds: [24],
+    setGlobalId: guid(68), relationGlobalId: guid(69), properties: [
+      { name: "Link", value: { kind: "reference", targetId: 61, usageName: "primary" } },
+    ] };
+  assert.deepEqual(createPropertySetEntities(options).map((item) => item.type),
+    ["IfcPropertyReferenceValue", "IfcPropertySet", "IfcRelDefinesByProperties"]);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [
+    { name: "Link", value: { kind: "reference", targetId: 0 } },
+  ] }), /Invalid IFC entity id/);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [
+    { name: "Link", value: { kind: "reference", targetId: 61, usageName: " " } },
+  ] }), /usage name/);
+});
+
 test("classification references retain hierarchy and direct or type assignment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
