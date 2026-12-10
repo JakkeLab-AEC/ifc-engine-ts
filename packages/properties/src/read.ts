@@ -9,6 +9,7 @@ export interface IfcPropertyEntry {
   value: string | number | boolean | null | readonly (string | number | boolean)[];
   unitId?: number;
   enumerationId?: number;
+  bounds?: { lower?: string | number | boolean; upper?: string | number | boolean };
 }
 
 export interface IfcPropertySet {
@@ -86,6 +87,20 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
           if (!parsed) { result.issues.push(`Unsupported nominal value at #${id}`); continue; }
           const unit = entry.attributes.Unit;
           set.entries.push({ id, name, ...parsed, ...(unit?.kind === "reference" ? { unitId: unit.id } : {}) });
+        } else if (propertyType === "IFCPROPERTYBOUNDEDVALUE") {
+          const lower = nominal(entry.attributes.LowerBoundValue);
+          const upper = nominal(entry.attributes.UpperBoundValue);
+          const point = nominal(entry.attributes.SetPointValue);
+          const present = [lower, upper, point].filter((item) => item && item.value !== null);
+          if ([lower, upper, point].includes(null) || !present.length ||
+            present.some((item) => item!.type.toUpperCase() !== present[0]!.type.toUpperCase())) {
+            result.issues.push(`Invalid bounded value at #${id}`); continue;
+          }
+          const unit = entry.attributes.Unit;
+          set.entries.push({ id, name, type: present[0]!.type, value: point?.value ?? null,
+            bounds: { ...(lower?.value !== null ? { lower: lower?.value as string | number | boolean } : {}),
+              ...(upper?.value !== null ? { upper: upper?.value as string | number | boolean } : {}) },
+            ...(unit?.kind === "reference" ? { unitId: unit.id } : {}) });
         } else if (propertyType === "IFCPROPERTYLISTVALUE" || propertyType === "IFCPROPERTYENUMERATEDVALUE") {
           const valueAttribute = propertyType === "IFCPROPERTYLISTVALUE" ? "ListValues" : "EnumerationValues";
           const values = entry.attributes[valueAttribute];

@@ -13,7 +13,8 @@ export type PropertyValue =
 export type PropertyDefinition = PropertyValue
   | { kind: "list"; values: readonly PropertyValue[]; unitId?: number }
   | { kind: "enumerated"; values: readonly PropertyValue[]; allowedValues: readonly PropertyValue[];
-      enumerationName: string; unitId?: number };
+      enumerationName: string; unitId?: number }
+  | { kind: "bounded"; lower?: PropertyValue; upper?: PropertyValue; setPoint?: PropertyValue; unitId?: number };
 
 export interface PropertySpec {
   name: string;
@@ -147,6 +148,25 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
         enumerationAttributes.Unit = ref(spec.value.unitId);
       }
       entities.push({ id: enumerationId, type: "IfcPropertyEnumeration", attributes: enumerationAttributes });
+    } else if (spec.value.kind === "bounded") {
+      const { lower, upper, setPoint, unitId } = spec.value;
+      const bounds = [lower, upper, setPoint].filter((value): value is PropertyValue => value !== undefined);
+      if (!bounds.length || bounds.some((value) => value.kind !== bounds[0].kind)) {
+        throw new Error("Bounded property needs one IFC value type");
+      }
+      if (typeof lower?.value === "number" && typeof upper?.value === "number" && lower.value > upper.value) {
+        throw new Error("Bounded property lower value exceeds upper value");
+      }
+      if (typeof setPoint?.value === "number" &&
+        ((typeof lower?.value === "number" && setPoint.value < lower.value) ||
+          (typeof upper?.value === "number" && setPoint.value > upper.value))) {
+        throw new Error("Bounded property set point is outside bounds");
+      }
+      if (lower !== undefined) attributes.LowerBoundValue = nominalValue(lower);
+      if (upper !== undefined) attributes.UpperBoundValue = nominalValue(upper);
+      if (setPoint !== undefined) attributes.SetPointValue = nominalValue(setPoint);
+      if (unitId !== undefined) { checkId(unitId); attributes.Unit = ref(unitId); }
+      entities.push({ id, type: "IfcPropertyBoundedValue", attributes });
     } else {
       attributes.NominalValue = nominalValue(spec.value);
       entities.push({ id, type: "IfcPropertySingleValue", attributes });

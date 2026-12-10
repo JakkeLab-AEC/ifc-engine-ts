@@ -102,6 +102,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductProperties(entities, productId)`는 직접·타입 상속 Pset/Qto의 지원 속성과 여섯 종류 수량을 읽고 미지원 항목을 진단한다. 숫자는 IFC에 저장된 단위 그대로 반환한다. `npm run demo:quantity-mix`는 바닥에 Pset·Qto 2개와 항목 9개를 붙인 건물을 만든다. 테스터의 **개수·중량·시간 Qto** 샘플에서 `#24`를 선택하면 [Qto 화면](docs/images/quantity-mix-building-tester.jpg)을 볼 수 있다. 자세한 값 매핑은 [수량 개발 기록](docs/ifc4-quantity-count-weight-time.md)에 있다.
 
+`IfcPropertyBoundedValue`도 작성·조회한다. `kind: "bounded"` 명세는 같은 타입의 상한·하한·선택적 기준값을 받으며 Reader 결과의 `bounds`와 `value`에 보존한다. [범위 속성 개발 기록](docs/ifc4-bounded-properties.md)과 [테스터 화면](docs/images/bounded-property-building-tester.jpg)에 재현 방법이 있다.
+
 같은 Reader는 `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 같은 타입 값 목록을 순서대로 읽는다. 열거 참조가 있으면 선택 값의 허용 목록 포함 여부를 검사한다. `createPropertySetEntities`도 목록·열거형 속성 Entity를 연속 ID로 작성한다. `npm run demo:property-values`와 테스터의 **목록·열거 속성** 샘플에서 [Writer→Reader 왕복 화면](docs/images/property-values-writer-tester.jpg)을 확인할 수 있다.
 
 타입 객체의 `HasPropertySets`도 `IfcRelDefinesByType` 관계로 따라간다. 각 세트에 `source`와 `typeObjectId`를 표시하며 직접 값과 타입 값을 별도로 보존한다. `npm run demo:typed-properties`는 `FireRating=120min` 타입 Pset을 가진 건물을 만들고, 테스터의 **타입속성 샘플**에서 [실제 화면](docs/images/typed-property-building-tester.jpg)을 확인할 수 있다.

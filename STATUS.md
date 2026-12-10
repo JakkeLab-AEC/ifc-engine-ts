@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 범위 속성: `IfcPropertyBoundedValue` Writer/Reader를 구현했다. 같은 IFC 값 타입과 숫자 경계·기준값 검사를 적용하고 저장 단위의 상한·하한·기준값을 테스터에 표시한다. `bounded-property-building.ifc`의 64 DATA 레코드·8 메시·96 삼각형, IFC4 값 오류 0개를 확인하고 `docs/images/bounded-property-building-tester.jpg`를 저장했다. npm test 94/94 및 테스터 타입 검사·빌드 통과.
+
 - P1-06 Qto 개수·중량·시간: `IfcQuantityCount`, `IfcQuantityWeight`, `IfcQuantityTime`의 Writer/Reader를 추가했다. Writer는 0 이상 유한한 수를 요구하고 Reader는 저장 단위를 유지한다. `quantity-mix-building.ifc`의 73 DATA 레코드와 바닥의 수량 6개를 왕복 확인했다. 테스터에서 8 메시·96 삼각형과 `PanelCount=4`, `Mass=1250`, `InstallTime=7.5`, IFC4 값 오류 0개를 확인해 `docs/images/quantity-mix-building-tester.jpg`를 저장했다. npm test 93/93 및 테스터 타입 검사·빌드 통과.
 
 - P1-06 목록·열거형 속성 Writer: 기존 Pset 생성기에 동일 타입 값 목록과 허용 값·선택 값을 가진 열거형 명세를 추가했다. 보조 `IfcPropertyEnumeration`을 포함해 연속 ID를 만들고 잘못된 선택·혼합 타입·중복 허용 값을 거부한다. `property-values-building.ifc`를 Writer로 재생성해 Reader 왕복 8개 항목·IFC4 값 검사 오류 0개를 확인하고 `docs/images/property-values-writer-tester.jpg`를 저장했다. npm test 92/92 및 테스터 타입 검사·빌드 통과.

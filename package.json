@@ -46,6 +46,7 @@
     "demo:csg-pyramid": "npm run build && node scripts/write-csg-pyramid-demo-ifc.mjs",
     "demo:properties": "npm run build && node scripts/write-properties-building-demo-ifc.mjs",
     "demo:property-values": "npm run build && node scripts/write-property-values-demo-ifc.mjs",
+    "demo:bounded-property": "npm run build && node scripts/write-bounded-property-demo-ifc.mjs",
     "demo:quantity-mix": "npm run build && node scripts/write-quantity-mix-demo-ifc.mjs",
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",

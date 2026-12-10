@@ -178,6 +178,33 @@ test("count, weight and time quantities round-trip in stored project units", asy
   }
 });
 
+test("bounded properties retain typed bounds and optional set point", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/bounded-property-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "bounded-property-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(readIfcProductProperties(entities, 24).sets[0].entries.map(({ name, type, value, bounds }) =>
+    [name, type, value, bounds]), [
+    ["OperatingTemperature", "IFCREAL", 22, { lower: 18, upper: 26 }],
+    ["AllowedDeflection", "IFCLENGTHMEASURE", null, { lower: 0, upper: 0.02 }],
+  ]);
+  const options = { baseId: 1, name: "Bounds", targetIds: [24], setGlobalId: guid(1), relationGlobalId: guid(2) };
+  for (const value of [
+    { kind: "bounded" },
+    { kind: "bounded", lower: { kind: "real", value: 3 }, upper: { kind: "integer", value: 5 } },
+  ]) assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Invalid", value }] }), /one IFC value type/);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Invalid", value: {
+    kind: "bounded", lower: { kind: "real", value: 5 }, upper: { kind: "real", value: 3 },
+  } }] }), /exceeds upper/);
+  assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Invalid", value: {
+    kind: "bounded", lower: { kind: "real", value: 1 }, upper: { kind: "real", value: 3 },
+    setPoint: { kind: "real", value: 4 },
+  } }] }), /outside bounds/);
+});
+
 test("type relationship contributes an inherited Pset beside direct Pset and Qto", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

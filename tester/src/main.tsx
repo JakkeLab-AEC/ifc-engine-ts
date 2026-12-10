@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc" | "bounded-property-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -210,6 +210,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("building-properties.ifc")} disabled={busy}>속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("property-values-building.ifc")} disabled={busy}>목록·열거 속성</button>
           <button type="button" className="button secondary" onClick={() => void openSample("quantity-mix-building.ifc")} disabled={busy}>개수·중량·시간 Qto</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("bounded-property-building.ifc")} disabled={busy}>범위 속성</button>
           <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-profile-building.ifc")} disabled={busy}>단면재료 샘플</button>
@@ -387,7 +388,9 @@ function RecordDetail({ record, onSelect, properties, materials }: { record: Ste
           <h4>{set.name} <span>#{set.id} · {set.kind === "property-set" ? "PSET" : "QTO"}{set.source === "type" ? ` · type #${set.typeObjectId}` : " · direct"}</span></h4>
           {set.entries.map((entry) => <div className="property-entry" key={entry.id}>
             <span>{entry.name}<small>{entry.type}{entry.unitId ? ` · unit #${entry.unitId}` : ""}{entry.enumerationId ? ` · enum #${entry.enumerationId}` : ""}</small></span>
-            <strong>{entry.value === null ? "$" : Array.isArray(entry.value) ? entry.value.join(", ") : String(entry.value)}</strong>
+            <strong>{entry.bounds
+              ? `${entry.bounds.lower ?? "−∞"}–${entry.bounds.upper ?? "+∞"}${entry.value !== null ? ` · set ${entry.value}` : ""}`
+              : entry.value === null ? "$" : Array.isArray(entry.value) ? entry.value.join(", ") : String(entry.value)}</strong>
           </div>)}
         </section>)}
         {properties.issues.map((issue, index) => <p className="property-issue" key={index}>{issue}</p>)}
