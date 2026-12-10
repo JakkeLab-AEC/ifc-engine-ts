@@ -246,6 +246,19 @@ export function extractGltfMeshes(document, { scale = 1, upAxis = "Z", binChunk,
         const positionIndex = primitive.attributes?.POSITION;
         if (positionIndex === undefined) throw new Error("Triangle primitive has no POSITION");
         const positions = readAccessor(document, buffers, positionIndex, "POSITION");
+        const targets = primitive.targets ?? [];
+        const weights = node.weights ?? mesh.weights ?? Array(targets.length).fill(0);
+        if (!Array.isArray(weights) || weights.length !== targets.length ||
+            weights.some((weight) => !Number.isFinite(weight))) {
+          throw new Error("Invalid glTF morph weights");
+        }
+        for (const [targetIndex, target] of targets.entries()) {
+          if (target.POSITION === undefined) continue;
+          const delta = readAccessor(document, buffers, target.POSITION, "POSITION");
+          if (delta.length !== positions.length) throw new Error("Morph POSITION count mismatch");
+          if (weights[targetIndex] === 0) continue;
+          for (let value = 0; value < positions.length; value++) positions[value] += weights[targetIndex] * delta[value];
+        }
         const indices = primitive.indices === undefined ? Array.from({ length: positions.length / 3 }, (_, i) => i) :
           readAccessor(document, buffers, primitive.indices, "INDEX");
         if (indices.some((i) => i >= positions.length / 3))

@@ -110,6 +110,32 @@ test("glTF CLI accepts Y-up input with metre units", async () => {
   }
 });
 
+test("static glTF morph POSITION uses mesh weights and node overrides", async () => {
+  const delta = Buffer.alloc(36);
+  delta.writeFloatLE(1000, 8);
+  const bytes = Buffer.concat([data, Buffer.alloc(2), delta]);
+  const morphed = structuredClone(fixture);
+  morphed.buffers[0] = { byteLength: bytes.length,
+    uri: `data:application/octet-stream;base64,${bytes.toString("base64")}` };
+  morphed.bufferViews.push({ buffer: 0, byteOffset: 44, byteLength: 36 });
+  morphed.accessors.push({ bufferView: 2, componentType: 5126, count: 3, type: "VEC3" });
+  morphed.meshes[0].weights = [0.5];
+  morphed.meshes[0].primitives[0].targets = [{ POSITION: 2 }];
+  assert.deepEqual(extractGltfMeshes(morphed, { scale: 0.001 })[0].points[0], [1, 2, 0.5]);
+  morphed.nodes[1].weights = [1];
+  assert.deepEqual(extractGltfMeshes(morphed, { scale: 0.001 })[0].points[0], [1, 2, 1]);
+  const schema = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const result = writeGltfIfc(morphed, model, { scale: 0.001 });
+  assert.deepEqual(resolveIfcProductMeshesReport(readStepFile(result.content, model).entities).meshes[0].points[0],
+    [1, 2, 1]);
+  morphed.nodes[1].weights = [1, 2];
+  assert.throws(() => extractGltfMeshes(morphed), /Invalid glTF morph weights/);
+  morphed.nodes[1].weights = [1];
+  morphed.accessors[2].count = 2;
+  assert.throws(() => extractGltfMeshes(morphed), /Morph POSITION count mismatch/);
+});
+
 test("closed glTF tetrahedron sets IFC Closed while an open triangle does not", async () => {
   const vertices = Buffer.alloc(48);
   [[0, 0, 0], [1000, 0, 0], [0, 1000, 0], [0, 0, 1000]].flat()

@@ -6,6 +6,8 @@
 
 ## 완료
 
+- glTF 정적 morph target: primitive의 `POSITION` 변위에 메시 기본 가중치 또는 노드의 재정의 가중치를 적용한 뒤 세계 변환·IFC 기록을 수행한다. 가중치 수와 정점 수 불일치를 진단했다. 기본 가중치 0.5와 노드 재정의 1.0의 IFC 정점 좌표를 확인했다. npm test 171/171.
+
 - glTF Y-up 좌표 변환: `extractGltfMeshes`와 CLI에 원본 위쪽 축 `Y`/`Z` 선택을 추가했다. `Y` 옵션은 오른손 좌표계를 보존하면서 `(x,y,z)`를 `(x,-z,y)`로 회전한다. 표준 미터 glTF는 `1 Y`, RWDesigner 기존 밀리미터 경로는 기본값으로 처리한다. 실제 CLI 출력과 IFC 메시 좌표를 확인했다. npm test 170/170.
 
 - P1-07 경로형 부재 연결: `IfcRelConnectsPathElements`의 양쪽 연결 위치·우선순위를 읽고 테스터에 표시한다. 뒷벽 `#29`의 `ATEND / 50`에서 왼쪽 벽 `#34`의 `ATSTART / 40`으로 이동했다. 85 DATA 레코드·10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/path-connection-building.jpg). 범위 밖 우선순위를 진단한다. npm test 168/168, 테스터 타입 검사·빌드 통과.
