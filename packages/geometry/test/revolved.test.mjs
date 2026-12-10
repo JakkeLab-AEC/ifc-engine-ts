@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
-import { createIfcProfileRevolution, createIfcRectangleRevolution, resolveIfcProductMeshes, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
+import { createIfcProfileExtrusion, createIfcProfileRevolution, createIfcRectangleRevolution, resolveIfcProductMeshes, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
@@ -137,4 +137,36 @@ test("concave closed polyline profile revolves with a triangulated partial cap",
     Points: { kind: "aggregate", values: entity.attributes.Points.values.slice(0, -1) },
   } } : entity);
   assert.match(resolveIfcProductMeshesReport(unclosed).issues[0].message, /must be closed/);
+});
+
+test("indexed polycurve point list supports revolved and extruded closed profiles", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/indexed-revolved-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 80);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "indexed-revolved-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const torus = resolveIfcProductMeshes(entities).find((mesh) => mesh.productId === 70);
+  assert.equal(torus?.triangles.length, 384);
+  assert.ok(signedVolume(torus) > 0);
+  const segmented = entities.map((entity) => entity.id === 79 ? { ...entity, attributes: { ...entity.attributes,
+    Segments: { kind: "aggregate", values: [] },
+  } } : entity);
+  assert.match(resolveIfcProductMeshesReport(segmented).issues[0].message, /segments are not supported/);
+
+  const polygon = await readFile(new URL("../../../fixtures/polygon-column-building.ifc", import.meta.url), "utf8");
+  const extrusion = readStepFile(polygon, model).entities.map((entity) => entity.id === 78 ? {
+    id: 78, type: "IfcIndexedPolyCurve", attributes: { Points: { kind: "reference", id: 79 } },
+  } : entity);
+  const coords = [[-0.5, -0.4], [0.5, -0.4], [0.7, 0], [0.5, 0.4], [-0.5, 0.4], [-0.5, -0.4]];
+  extrusion.push({ id: 79, type: "IfcCartesianPointList2D", attributes: { CoordList: {
+    kind: "aggregate", values: coords.map((xy) => ({ kind: "aggregate", values:
+      xy.map((value) => ({ kind: "real", value })) })),
+  } } });
+  assert.deepEqual(validateStepEntityValues(model, extrusion).issues, []);
+  const column = createIfcProfileExtrusion(extrusion, 69);
+  assert.equal(column.points.length, 10);
+  assert.equal(column.triangles.length, 16);
 });

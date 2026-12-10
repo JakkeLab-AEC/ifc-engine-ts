@@ -4,6 +4,7 @@ import earcut, { deviation } from "earcut";
 import { transformTessellation, type Point3, type TriangleMesh } from "./index.js";
 import { resolveIfcAxis2Placement3D } from "./placement.js";
 import { triangulateSimplePolygon } from "./polygon.js";
+import { closedProfileCurve } from "./profile-curve.js";
 
 function record(byId: Map<number, StepEntity>, value: StepValue | undefined, type: string): StepEntity {
   const entity = value?.kind === "reference" ? byId.get(value.id) : undefined;
@@ -24,31 +25,6 @@ function positive(value: StepValue | undefined, label: string): number {
     throw new Error(`Invalid ${label}`);
   }
   return value.value;
-}
-
-function closedPolyline(byId: Map<number, StepEntity>, curve: StepValue | undefined):
-  Array<readonly [number, number]> {
-  const polyline = record(byId, curve, "IfcPolyline");
-  const pointsValue = polyline.attributes.Points;
-  if (pointsValue?.kind !== "aggregate" || pointsValue.values.length < 4) {
-    throw new Error("Closed profile requires at least three polyline vertices");
-  }
-  const vertices = pointsValue.values.map((point) => components(
-    record(byId, point, "IfcCartesianPoint").attributes.Coordinates, 2, "polyline point"));
-  const first = vertices[0];
-  const last = vertices.at(-1)!;
-  if (Math.hypot(first[0] - last[0], first[1] - last[1]) > 1e-9) {
-    throw new Error("IfcPolyline profile must be closed");
-  }
-  vertices.pop();
-  const area2 = vertices.reduce((sum, [x, y], index) => {
-    const next = vertices[(index + 1) % vertices.length];
-    return sum + x * next[1] - next[0] * y;
-  }, 0);
-  if (Math.abs(area2) < 1e-12) throw new Error("Degenerate polyline profile");
-  if (area2 < 0) vertices.reverse();
-  triangulateSimplePolygon(vertices as Array<[number, number]>);
-  return vertices as Array<[number, number]>;
 }
 
 function cross2(a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): number {
@@ -239,7 +215,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     return [[-x, -y], [x, -y], [x, -y + girth], [x - wall, -y + girth],
       [x - wall, -y + wall], [-x + wall, -y + wall], [-x + wall, y - wall],
       [x - wall, y - wall], [x - wall, y - girth], [x, y - girth], [x, y], [-x, y]];
-  })() : closedPolyline(byId, profile.attributes.OuterCurve);
+  })() : closedProfileCurve(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
     .attributes.DirectionRatios, 3, "extrusion direction");
@@ -267,7 +243,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     if (innerCurves?.kind !== "aggregate" || !innerCurves.values.length) {
       throw new Error("Arbitrary profile requires at least one inner curve");
     }
-    const holes = innerCurves.values.map((curve) => closedPolyline(byId, curve));
+    const holes = innerCurves.values.map((curve) => closedProfileCurve(byId, curve));
     if (holes.reduce((count, hole) => count + hole.length, outline.length) > 2048) {
       throw new Error("Too many profile vertices");
     }

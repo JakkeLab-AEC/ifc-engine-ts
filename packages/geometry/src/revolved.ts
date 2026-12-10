@@ -3,6 +3,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle, type TriangleMesh } from "./index.js";
 import { resolveIfcAxis2Placement2D, resolveIfcAxis2Placement3D } from "./placement.js";
 import { triangulateSimplePolygon } from "./polygon.js";
+import { closedProfileCurve } from "./profile-curve.js";
 
 function referenced(byId: Map<number, StepEntity>, value: StepValue | undefined, type: string): StepEntity {
   const item = value?.kind === "reference" ? byId.get(value.id) : undefined;
@@ -56,21 +57,7 @@ export function createIfcProfileRevolution(entities: readonly StepEntity[], item
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
   })() : profileType === "IFCARBITRARYCLOSEDPROFILEDEF" ? (() => {
-    const curve = referenced(byId, profile.attributes.OuterCurve, "IfcPolyline");
-    const values = curve.attributes.Points;
-    if (values?.kind !== "aggregate" || values.values.length < 4) throw new Error("Closed polyline needs at least three vertices");
-    const vertices = values.values.map((value) => pair(referenced(byId, value, "IfcCartesianPoint")
-      .attributes.Coordinates, 2, "revolution polyline point") as [number, number]);
-    const first = vertices[0], last = vertices.at(-1)!;
-    if (Math.hypot(first[0] - last[0], first[1] - last[1]) > 1e-9) throw new Error("Revolution polyline must be closed");
-    vertices.pop();
-    const area2 = vertices.reduce((sum, [x, y], index) => {
-      const next = vertices[(index + 1) % vertices.length];
-      return sum + x * next[1] - next[0] * y;
-    }, 0);
-    if (area2 < 0) vertices.reverse();
-    triangulateSimplePolygon(vertices);
-    return vertices;
+    return closedProfileCurve(byId, profile.attributes.OuterCurve);
   })() : (() => {
     const radiusX = profileType === "IFCCIRCLEPROFILEDEF" ? number(profile.attributes.Radius, "circle Radius") :
       number(profile.attributes.SemiAxis1, "ellipse SemiAxis1");
