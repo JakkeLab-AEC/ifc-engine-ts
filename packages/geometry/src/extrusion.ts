@@ -59,7 +59,8 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const profileType = profile?.type.toUpperCase();
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF",
     "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
-    "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCTRAPEZIUMPROFILEDEF"].includes(profileType!)) {
+    "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCZSHAPEPROFILEDEF",
+    "IFCTRAPEZIUMPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
@@ -152,6 +153,23 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const x = width / 2, y = depth / 2, innerX = -x + web, innerY = y - flange;
     return [[-x, -y], [x, -y], [x, -innerY], [innerX, -innerY],
       [innerX, innerY], [x, innerY], [x, y], [-x, y]];
+  })() : profileType === "IFCZSHAPEPROFILEDEF" ? (() => {
+    const depth = positive(profile.attributes.Depth, "Z-shape Depth");
+    const width = positive(profile.attributes.FlangeWidth, "Z-shape FlangeWidth");
+    const web = positive(profile.attributes.WebThickness, "Z-shape WebThickness");
+    const flange = positive(profile.attributes.FlangeThickness, "Z-shape FlangeThickness");
+    if (web >= width || 2 * flange >= depth) throw new Error("Invalid Z-shape thickness");
+    for (const label of ["FilletRadius", "EdgeRadius"] as const) {
+      const value = profile.attributes[label];
+      if (value && value.kind !== "null") {
+        if ((value.kind !== "real" && value.kind !== "integer") || !Number.isFinite(value.value) ||
+          Math.abs(value.value) > 1e-12) throw new Error(`Unsupported Z-shape ${label}`);
+      }
+    }
+    const y = depth / 2, left = -width + web / 2, right = width - web / 2;
+    const wl = -web / 2, wr = web / 2;
+    return [[left, -y], [wr, -y], [wr, y - flange], [right, y - flange],
+      [right, y], [wl, y], [wl, -y + flange], [left, -y + flange]];
   })() : closedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
@@ -183,7 +201,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const triangles: Array<readonly [number, number, number]> = [];
   const caps = profileType === "IFCARBITRARYCLOSEDPROFILEDEF" || profileType === "IFCISHAPEPROFILEDEF" ||
     profileType === "IFCTSHAPEPROFILEDEF" || profileType === "IFCLSHAPEPROFILEDEF" ||
-    profileType === "IFCUSHAPEPROFILEDEF" ?
+    profileType === "IFCUSHAPEPROFILEDEF" || profileType === "IFCZSHAPEPROFILEDEF" ?
     triangulateSimplePolygon(outline) : Array.from({ length: count - 2 }, (_, index) =>
       [0, index + 1, index + 2] as const);
   for (const [a, b, c] of caps) {

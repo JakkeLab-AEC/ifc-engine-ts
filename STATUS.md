@@ -57,6 +57,7 @@
 - P3-02 T형강 단면: `IfcTShapeProfileDef`의 직선 플랜지·웨브를 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·124 삼각형과 단면적 0.1632m²를 확인했다. `docs/images/t-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 68/68 통과.
 - P3-02 L형강 단면: `IfcLShapeProfileDef`의 직선 다리 두 개를 6점 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·116 삼각형과 단면적 0.1536m²를 확인했다. `docs/images/l-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 69/69 통과.
 - P3-02 U형강 단면: `IfcUShapeProfileDef`의 웨브와 위·아래 플랜지를 8점 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·124 삼각형과 단면적 0.192m²를 확인했다. `docs/images/u-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 74/74 통과.
+- P3-02 Z형강 단면: `IfcZShapeProfileDef`의 반대 방향 플랜지와 중심 웨브를 8점 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·124 삼각형과 단면적 0.192m²를 확인했다. `docs/images/z-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 79/79, 테스터 타입 검사·빌드 통과.
 - P3-02 사다리꼴 단면: `IfcTrapeziumProfileDef`의 윗변 오프셋을 부호까지 읽고 아래·윗변을 4점 단면으로 압출한다. 72 DATA 레코드 건물 fixture의 9 메시·108 삼각형과 단면적 0.3m²를 확인했다. `docs/images/trapezium-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 75/75 통과.
 - P3-04 Faceted BRep: `IfcClosedShell`의 평면 `IfcFaceOuterBound`·`IfcPolyLoop`를 삼각화하고 모든 셸 모서리의 쌍·방향을 검사한다. 87 DATA 레코드의 BRep 지붕 건물을 8 메시·96 삼각형으로 표시했다. 열린 셸, 뒤집힌 면, 비평면 면을 진단한다. `docs/images/faceted-brep-building-tester.jpg`에 실제 화면을 기록했고 npm test 76/76 통과.
 - P3-04 열린 면 모델: `IfcFaceBasedSurfaceModel`의 `IfcOpenShell`·`IfcClosedShell` 평면 면을 삼각화한다. 87 DATA 레코드의 열린 지붕 건물을 8 메시·86 삼각형으로 표시하고 닫힌 셸의 경계 누락·면 내부 구멍을 진단한다. `docs/images/face-surface-building-tester.jpg`에 실제 화면을 기록했고 npm test 77/77, 테스터 타입 검사·빌드 통과.
