@@ -40,6 +40,7 @@
     "demo:port-connection": "npm run build && node scripts/write-port-connection-demo-ifc.mjs fixtures/port-connection-building.ifc",
     "demo:structural-connection": "npm run build && node scripts/write-structural-connection-demo-ifc.mjs fixtures/structural-connection-building.ifc",
     "demo:structural-load": "npm run build && node scripts/write-structural-load-demo-ifc.mjs fixtures/structural-load-building.ifc",
+    "demo:control-assignment": "npm run build && node scripts/write-control-assignment-demo-ifc.mjs fixtures/control-assignment-building.ifc",
     "demo:hollow-column": "npm run build && node scripts/write-hollow-column-demo-ifc.mjs",
     "demo:mapped": "npm run build && node scripts/write-mapped-column-demo-ifc.mjs",
     "demo:polygon": "npm run build && node scripts/write-polygon-column-demo-ifc.mjs",

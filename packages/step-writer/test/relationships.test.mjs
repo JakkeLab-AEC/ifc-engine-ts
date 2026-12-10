@@ -83,6 +83,15 @@ test("product assignment rejects a product assigning itself", () => {
   ]);
 });
 
+test("control assignment rejects a control assigning itself", () => {
+  const entities = [{ id: 1, type: "IfcRelAssignsToControl", attributes: {
+    RelatingControl: ref(2), RelatedObjects: list(2, 3),
+  } }];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["CONTROL_SELF_REFERENCE", 1],
+  ]);
+});
+
 test("element connection rejects a self connection", () => {
   const entities = [{ id: 1, type: "IfcRelConnectsElements", attributes: {
     RelatingElement: ref(2), RelatedElement: ref(2),

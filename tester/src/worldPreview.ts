@@ -1,7 +1,7 @@
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { resolveIfcLengthUnitScale, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
-import { readIfcElementConnections, readIfcGroupConnections, readIfcOpeningConnections, readIfcPortConnections, readIfcProductAssignments, readIfcSpatialConnections, readIfcStructuralActivities, readIfcStructuralConnections, readIfcTypeConnections, readStepFile } from "@jakkelab-aec/ifc-step-reader";
+import { readIfcControlAssignments, readIfcElementConnections, readIfcGroupConnections, readIfcOpeningConnections, readIfcPortConnections, readIfcProductAssignments, readIfcSpatialConnections, readIfcStructuralActivities, readIfcStructuralConnections, readIfcTypeConnections, readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { validateIfcRelationships, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
 import { readIfcProductClassifications, readIfcProductDocuments, readIfcProductMaterials, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
@@ -26,6 +26,7 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
     typeConnections: readIfcTypeConnections(entities),
     groupConnections: readIfcGroupConnections(entities),
     productAssignments: readIfcProductAssignments(entities),
+    controlAssignments: readIfcControlAssignments(entities),
     elementConnections: readIfcElementConnections(entities),
     portConnections: readIfcPortConnections(entities),
     structuralConnections: readIfcStructuralConnections(entities),

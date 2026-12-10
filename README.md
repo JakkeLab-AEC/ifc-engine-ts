@@ -114,6 +114,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductAssignments(entities)`는 `IfcRelAssignsToProduct`의 기준 제품과 할당 객체를 읽고 중복 관계를 보존한다. `npm run demo:product-assignment`은 두 출입구 기둥을 연결한 예제를 생성한다. 테스터의 **제품 할당 건물**에서 기준 제품과 할당 객체를 양방향 탐색할 수 있다. [실제 제품 할당 화면](docs/images/product-assignment-building.jpg). 제품의 자기 참조도 관계 진단에 표시한다.
 
+`readIfcControlAssignments(entities)`는 `IfcRelAssignsToControl`의 비용·일정 등 제어 객체와 할당 객체 목록을 읽는다. `npm run demo:control-assignment`은 `IfcCostItem #101`을 출입구 기둥 `#73`, `#82`에 할당한 102레코드 건물을 생성한다. 테스터의 **비용 제어 할당**에서 양쪽으로 이동할 수 있다. [실제 비용 항목 화면](docs/images/control-assignment-building.jpg). 제어 객체의 자기 참조는 관계 진단에 표시한다.
+
 `readIfcElementConnections(entities)`는 `IfcRelConnectsElements`와 경로·실현 부재 하위 관계에서 연결된 두 부재를 읽는다. `npm run demo:element-connection`은 뒷벽과 지붕을 연결한 건물을 만든다. 테스터의 **부재 연결 건물**에서 벽과 지붕을 양방향으로 이동할 수 있다. [실제 부재 연결 화면](docs/images/element-connection-building.jpg). 자기 연결도 관계 진단에 표시한다.
 
 `IfcRelConnectsWithRealizingElements`의 `RealizingElements` 목록과 연결 종류 문자열도 이 API가 반환한다. 테스터는 실현 부재를 별도 링크로 보여 준다.
