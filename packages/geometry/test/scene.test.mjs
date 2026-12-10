@@ -349,6 +349,36 @@ test("I-shape column fixture retains web and flange area", async () => {
   assert.throws(() => resolveIfcProductMeshes(invalid), /Invalid I-shape thickness/);
 });
 
+test("T-shape column fixture keeps the flange and web without filling side voids", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/t-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "t-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 124);
+  const column = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(column?.triangles.length, 28);
+  const capArea = column.triangles.slice(0, 12).filter((_, index) => index % 2 === 0)
+    .reduce((sum, [a, b, c]) => {
+      const p = column.points[a - 1], q = column.points[b - 1], r = column.points[c - 1];
+      return sum + Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+    }, 0);
+  assert.ok(Math.abs(capArea - 0.1632) < 1e-12);
+  const invalid = entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, WebThickness: real(0.7) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(invalid), /Invalid T-shape thickness/);
+  const curved = entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, FilletRadius: real(0.02) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(curved), /Unsupported T-shape FilletRadius/);
+});
+
 test("scene report preserves valid building meshes when one product fails", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

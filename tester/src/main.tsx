@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -189,6 +189,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("ellipse-column-building.ifc")} disabled={busy}>타원 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("concave-face-building.ifc")} disabled={busy}>오목 면 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("i-column-building.ifc")} disabled={busy}>I형강 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("t-column-building.ifc")} disabled={busy}>T형강 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("building-properties.ifc")} disabled={busy}>속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>

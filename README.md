@@ -139,6 +139,8 @@ npm run build:tester
 
 `npm run demo:2d-placement`는 IFC4 `IfcAxis2Placement2D`로 건물을 XY 평면에서 90° 회전하고 이동한 재현용 파일을 만든다. 테스터의 **2D 배치 샘플**에서 8개 메시와 96개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/2d-placement-building-tester.jpg)을 저장했다.
 
+`IfcTShapeProfileDef`의 직선 모서리 단면 압출을 지원한다. `npm run demo:t-column`의 T형강 기둥 건물은 9개 메시·124개 삼각형으로 표시되며 [테스터 화면](docs/images/t-column-building-tester.jpg)에 기록했다. 모서리 반경과 경사는 아직 진단 대상으로 남긴다.
+
 ## GitHub Packages 배포 준비
 
 ~~~sh

@@ -26,6 +26,7 @@
     "demo:concave": "npm run build && node scripts/write-concave-column-demo-ifc.mjs",
     "demo:concave-face": "npm run build && node scripts/write-concave-face-demo-ifc.mjs",
     "demo:i-column": "npm run build && node scripts/write-i-column-demo-ifc.mjs",
+    "demo:t-column": "npm run build && node scripts/write-t-column-demo-ifc.mjs",
     "demo:properties": "npm run build && node scripts/write-properties-building-demo-ifc.mjs",
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",
