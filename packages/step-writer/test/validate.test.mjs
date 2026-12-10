@@ -35,3 +35,15 @@ test("validator reports wrong scalar, enum, aggregate and select values", async 
     ["TYPE_MISMATCH", "TYPE_MISMATCH", "CARDINALITY", "TYPE_MISMATCH", "CARDINALITY"]);
   assert.deepEqual(result.uncheckedAttributes, []);
 });
+
+test("validator reports duplicate IFC GlobalId across distinct products", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/duplicate-globalid-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  const issues = validateStepEntityValues(model, entities).issues;
+  assert.deepEqual(issues.map(({ code, entityId, path }) => [code, entityId, path]), [
+    ["DUPLICATE_GLOBAL_ID", 29, "IfcBuildingElementProxy.GlobalId"],
+  ]);
+  assert.match(issues[0].message, /#24/);
+});

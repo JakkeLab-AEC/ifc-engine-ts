@@ -5,7 +5,7 @@ import type { StepEntity } from "./index.js";
 export interface ValueValidationIssue {
   entityId: number;
   path: string;
-  code: "TYPE_MISMATCH" | "CARDINALITY" | "MISSING_VALUE" | "UNKNOWN_ENTITY";
+  code: "TYPE_MISMATCH" | "CARDINALITY" | "MISSING_VALUE" | "UNKNOWN_ENTITY" | "DUPLICATE_GLOBAL_ID";
   message: string;
 }
 
@@ -16,12 +16,13 @@ export interface ValueValidationResult {
   uncheckedAttributes: Array<{ entityId: number; path: string; expression: string }>;
 }
 
-/** Preflight common IFC4 value, enum, select and aggregate types; WHERE rules are not evaluated. */
+/** Preflight common IFC4 value types and GlobalId uniqueness; most WHERE/UNIQUE rules are not evaluated. */
 export function validateStepEntityValues(model: SchemaModel, entities: readonly StepEntity[]): ValueValidationResult {
   const result: ValueValidationResult = { issues: [], checkedAttributes: 0, uncheckedAttributes: [] };
   const definitions = new Map(model.entities.map((entity) => [entity.name.toUpperCase(), entity]));
   const types = new Map(model.types.map((type) => [type.name.toUpperCase(), type]));
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const globalIds = new Map<string, number>();
 
   function fail(entityId: number, path: string, code: ValueValidationIssue["code"], message: string): void {
     result.issues.push({ entityId, path, code, message });
@@ -140,6 +141,15 @@ export function validateStepEntityValues(model: SchemaModel, entities: readonly 
       }
       if (check(attribute.typeExpression, value, entity.id, path, 0)) result.checkedAttributes++;
       else result.uncheckedAttributes.push({ entityId: entity.id, path, expression: attribute.typeExpression });
+    }
+    if (definition.attributes.some((attribute) => attribute.name === "GlobalId")) {
+      const value = entity.attributes.GlobalId;
+      if (value?.kind === "string") {
+        const earlier = globalIds.get(value.value);
+        if (earlier !== undefined) fail(entity.id, `${entity.type}.GlobalId`, "DUPLICATE_GLOBAL_ID",
+          `GlobalId is already used by entity #${earlier}`);
+        else globalIds.set(value.value, entity.id);
+      }
     }
   }
   return result;

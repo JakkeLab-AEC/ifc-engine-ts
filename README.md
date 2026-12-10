@@ -100,6 +100,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `validateIfcRelationships(entities)`는 공간 분해의 순환·중복 부모, 공간 포함·타입 할당 중복을 검사한다. 테스터 진단 탭과 JSON 보고서에 포함되며 [의도적으로 잘못된 건물 샘플과 실제 화면](docs/ifc4-relationship-validation.md)으로 확인할 수 있다.
 
+기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.
+
 테스터도 IFC4 파일에서 같은 부분 값 검사를 실행해 확인한 속성·오류·미검사 개수를 보여준다. 진단 탭과 JSON 보고서에는 Entity ID와 속성 경로가 포함된다. [잘못된 프로파일 값을 넣은 IFC의 실제 진단 화면](docs/images/value-diagnostic-tester.jpg)에서는 정상 건물 8개 메시가 유지되고 값 오류와 형상 오류가 각각 1개 표시된다.
 
 `@jakkelab-aec/ifc-properties`의 `createPropertySetEntities`는 단일·목록·열거형 속성과 `IfcPropertySet` 관계를 만든다. `createElementQuantityEntities`는 길이·면적·체적·개수·중량·시간 수량과 `IfcElementQuantity` 관계를 만든다. 두 API 모두 호출자가 고유 GlobalId와 연속 Entity ID 시작값을 전달한다. 프로젝트 단위가 설정되어 있으면 개별 수량 단위를 생략할 수 있다. 다른 Quantity Entity와 복잡한 속성은 후속 범위다.

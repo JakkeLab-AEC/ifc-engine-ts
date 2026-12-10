@@ -240,6 +240,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("document-writer-building.ifc")} disabled={busy}>문서 Writer</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-profile-building.ifc")} disabled={busy}>단면재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("invalid-relationships-building.ifc")} disabled={busy}>관계 오류 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("duplicate-globalid-building.ifc")} disabled={busy}>GlobalId 중복</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-constituent-building.ifc")} disabled={busy}>구성재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("styled-building.ifc")} disabled={busy}>표면색 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("indexed-colour-building.ifc")} disabled={busy}>면별 색상</button>
@@ -310,7 +311,7 @@ function App() {
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 기본 STEP 값과 공간 분해·포함·타입 관계의 중복 및 순환을 부분 검사합니다. WHERE·UNIQUE 규칙은 검사하지 않습니다. 지원되는 IFC4 형상의 배치·프로젝트 길이 단위를 미리보기에 적용합니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 기본 STEP 값, GlobalId 중복, 공간 분해·포함·타입 관계의 중복 및 순환을 부분 검사합니다. WHERE·UNIQUE 규칙 전체는 검사하지 않습니다. 지원되는 IFC4 형상의 배치·프로젝트 길이 단위를 미리보기에 적용합니다.</p>
               {preview?.valueValidation && <p>IFC4 값 검사: 속성 {preview.valueValidation.checkedAttributes.toLocaleString()}개 확인, 오류 {preview.valueValidation.issues.length}개, 미검사 {preview.valueValidation.uncheckedAttributes.length}개.</p>}
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}

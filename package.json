@@ -70,6 +70,7 @@
     "demo:material-list": "npm run build && node scripts/write-material-list-demo-ifc.mjs",
     "demo:material-profiles": "npm run build && node scripts/write-material-profile-demo-ifc.mjs",
     "demo:invalid-relationships": "npm run build && node scripts/write-invalid-relationships-demo-ifc.mjs fixtures/invalid-relationships-building.ifc",
+    "demo:duplicate-globalid": "npm run build && node scripts/write-duplicate-globalid-demo-ifc.mjs fixtures/duplicate-globalid-building.ifc",
     "demo:material-constituents": "npm run build && node scripts/write-material-constituent-demo-ifc.mjs",
     "demo:styled": "npm run build && node scripts/write-styled-building-demo-ifc.mjs",
     "demo:indexed-colour": "npm run build && node scripts/write-indexed-colour-demo-ifc.mjs",
