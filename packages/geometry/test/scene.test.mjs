@@ -716,6 +716,43 @@ test("faceted BRep roof resolves a closed six-face shell", async () => {
   assert.match(resolveIfcProductMeshesReport(nonPlanar).issues[0].message, /Non-planar BRep face/);
 });
 
+test("faceted BRep with voids keeps inward cavity faces", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/brep-void-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 118);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "brep-void-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 108);
+  const roof = meshes.find((mesh) => mesh.sourceItemId === 56);
+  assert.equal(roof?.itemType, "IfcFacetedBrepWithVoids");
+  assert.equal(roof?.closed, true);
+  assert.equal(roof?.points.length, 16);
+  assert.equal(roof?.triangles.length, 24);
+  assert.ok(Math.abs(roof.opacity - 0.45) < 1e-12);
+  const volume = roof.triangles.reduce((sum, [a, b, c]) => {
+    const p = roof.points[a - 1], q = roof.points[b - 1], r = roof.points[c - 1];
+    return sum + (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+  }, 0);
+  assert.ok(Math.abs(volume - 6.528) < 1e-9);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const outwardVoid = entities.map((item) => item.id >= 96 && item.id <= 101 ? {
+    ...item, attributes: { Polygon: aggregate(item.attributes.Polygon.values.toReversed()) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(outwardVoid).issues[0].message,
+    /Invalid void BRep shell orientation/);
+  const outside = entities.map((item) => item.id >= 88 && item.id <= 95 ? {
+    ...item, attributes: { Coordinates: aggregate(item.attributes.Coordinates.values.map((value, index) =>
+      index === 0 ? real(value.value - 1) : value)) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(outside).issues[0].message, /exceeds outer bounds/);
+});
+
 test("face-based surface model keeps an open roof face", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

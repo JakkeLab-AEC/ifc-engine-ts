@@ -2,7 +2,8 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 export { resolveIfcLocalPlacement, resolveIfcAxis2Placement3D, resolveIfcLengthUnitScale } from "./placement.js";
 export { createIfcRectangleExtrusion, createIfcProfileExtrusion } from "./extrusion.js";
-export { createIfcFacetedBrep, createIfcFaceBasedSurfaceModel, createIfcShellBasedSurfaceModel } from "./brep.js";
+export { createIfcFacetedBrep, createIfcFacetedBrepWithVoids, createIfcFaceBasedSurfaceModel,
+  createIfcShellBasedSurfaceModel } from "./brep.js";
 export { createIfcBlock, createIfcRightCircularCylinder, createIfcRightCircularCone, createIfcSphere,
   createIfcRectangularPyramid } from "./primitives.js";
 export { resolveIfcMappedItem, multiplyIfcMatrices } from "./mapping.js";

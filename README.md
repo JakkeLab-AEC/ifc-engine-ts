@@ -60,6 +60,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcFaceBasedSurfaceModel`의 열린 `IfcOpenShell` 또는 닫힌 `IfcClosedShell`에 담긴 평면 면을 삼각화한다. `npm run demo:face-surface`는 지붕을 두께 없는 단일 면으로 만든 IFC4 예제를 생성한다. 테스터의 **열린 면 샘플**에서 8개 메시·86개 삼각형을 확인할 수 있으며 [실제 테스터 화면](docs/images/face-surface-building-tester.jpg)을 저장했다. 한 면의 내부 구멍과 곡면은 진단한다.
 
+`IfcFacetedBrepWithVoids`는 바깥 닫힌 셸과 안쪽 빈 공간의 닫힌 셸을 각각 삼각화한다. 안쪽 셸의 면은 빈 공간을 향해야 하며 부호 있는 체적과 바깥 경계 상자를 검사한다. `npm run demo:brep-void`는 반투명 빈 지붕 건물 IFC4 예제를 만들고, 테스터의 **빈 BRep 샘플**에서 8개 메시·108개 삼각형을 확인할 수 있다. [실제 화면](docs/images/brep-void-building-tester.jpg)을 저장했다.
+
 `IfcShellBasedSurfaceModel`은 여러 열린·닫힌 셸의 평면 면을 제품 메시 하나로 합친다. `npm run demo:shell-surface`는 지붕의 위·아래 단일 면을 서로 다른 열린 셸로 묶은 88 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **다중 셸 샘플**은 8개 메시·88개 삼각형이며 [실제 화면](docs/images/shell-surface-building-tester.jpg)을 저장했다.
 
 `IfcBlock`의 세 길이와 3D 위치를 읽어 닫힌 상자를 만든다. `IfcCsgSolid.TreeRootExpression`이 Block을 가리키는 경로도 지원한다. `npm run demo:block`은 건물 바닥을 CSG Block으로 만든 63 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **Block 샘플**에서 8개 메시·96개 삼각형을 확인할 수 있으며 [실제 화면](docs/images/block-building-tester.jpg)을 저장했다.

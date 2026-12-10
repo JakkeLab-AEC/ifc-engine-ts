@@ -94,6 +94,46 @@ export function createIfcFacetedBrep(entities: readonly StepEntity[], itemId: nu
   return triangulateShell(byId, ref(byId, brep.attributes.Outer, "IfcClosedShell"), true);
 }
 
+function signedVolume(mesh: TriangleMesh): number {
+  return mesh.triangles.reduce((sum, [a, b, c]) => {
+    const p = mesh.points[a - 1], q = mesh.points[b - 1], r = mesh.points[c - 1];
+    return sum + (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+  }, 0);
+}
+
+/** Triangulate a faceted BRep outer shell and inward-facing closed void shells. */
+export function createIfcFacetedBrepWithVoids(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const brep = byId.get(itemId);
+  if (brep?.type.toUpperCase() !== "IFCFACETEDBREPWITHVOIDS") {
+    throw new Error(`Expected IfcFacetedBrepWithVoids #${itemId}`);
+  }
+  const outerShell = ref(byId, brep.attributes.Outer, "IfcClosedShell");
+  const outer = triangulateShell(byId, outerShell, true);
+  if (signedVolume(outer) <= 1e-12) throw new Error(`Invalid outer BRep shell orientation #${outerShell.id}`);
+  const points: Point3[] = [...outer.points], triangles: Triangle[] = [...outer.triangles];
+  const used = new Set([outerShell.id]);
+  const min = [0, 1, 2].map((axis) => Math.min(...outer.points.map((point) => point[axis])));
+  const max = [0, 1, 2].map((axis) => Math.max(...outer.points.map((point) => point[axis])));
+  for (const value of list(brep.attributes.Voids, "Voids")) {
+    const shell = ref(byId, value, "IfcClosedShell");
+    if (used.has(shell.id)) throw new Error(`Duplicate BRep void shell #${shell.id}`);
+    used.add(shell.id);
+    const voidMesh = triangulateShell(byId, shell, true);
+    if (signedVolume(voidMesh) >= -1e-12) throw new Error(`Invalid void BRep shell orientation #${shell.id}`);
+    if (voidMesh.points.some((point) => point.some((coordinate, axis) =>
+      coordinate <= min[axis] + 1e-9 || coordinate >= max[axis] - 1e-9))) {
+      throw new Error(`BRep void shell #${shell.id} exceeds outer bounds`);
+    }
+    const offset = points.length;
+    points.push(...voidMesh.points);
+    triangles.push(...voidMesh.triangles.map((triangle) =>
+      triangle.map((index) => index + offset) as [number, number, number]));
+  }
+  return { points, triangles };
+}
+
 function createSurfaceModel(entities: readonly StepEntity[], itemId: number,
   type: "IFCFACEBASEDSURFACEMODEL" | "IFCSHELLBASEDSURFACEMODEL",
   attribute: "FbsmFaces" | "SbsmBoundary"): TriangleMesh {

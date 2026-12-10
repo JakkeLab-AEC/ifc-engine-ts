@@ -32,6 +32,7 @@
     "demo:trapezium": "npm run build && node scripts/write-trapezium-column-demo-ifc.mjs",
     "demo:brep": "npm run build && node scripts/write-faceted-brep-demo-ifc.mjs",
     "demo:face-surface": "npm run build && node scripts/write-face-surface-demo-ifc.mjs",
+    "demo:brep-void": "npm run build && node scripts/write-brep-void-demo-ifc.mjs",
     "demo:shell-surface": "npm run build && node scripts/write-shell-surface-demo-ifc.mjs",
     "demo:z-column": "npm run build && node scripts/write-z-column-demo-ifc.mjs",
     "demo:c-column": "npm run build && node scripts/write-c-column-demo-ifc.mjs",
