@@ -7,7 +7,33 @@ import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
 import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties,
-  readIfcProductMaterials } from "@jakkelab-aec/ifc-properties";
+  readIfcProductMaterials, readIfcProductClassifications } from "@jakkelab-aec/ifc-properties";
+
+test("classification references retain hierarchy and direct or type assignment", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/classification-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 68);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "classification-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductClassifications(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments.map((item) => [item.source, item.system, item.codePath, item.name]), [
+    ["direct", "Lab Classification", ["A", "A-01"], "Floor slab"],
+    ["type", "Lab Classification", ["B-02"], "Typed construction"],
+  ]);
+  assert.equal(result.assignments[1].typeObjectId, 65);
+  assert.equal(result.assignments[0].description, "Synthetic classification example");
+  assert.deepEqual(readIfcProductClassifications(entities, 29).assignments, []);
+  const cyclic = entities.map((item) => item.id === 62 ? { ...item,
+    attributes: { ...item.attributes, ReferencedSource: { kind: "reference", id: 63 } } } : item);
+  const damaged = readIfcProductClassifications(cyclic, 24);
+  assert.equal(damaged.assignments.length, 1);
+  assert.match(damaged.issues[0], /Cyclic classification/);
+  assert.match(damaged.issues[1], /no valid classification system/);
+});
 
 const guid = (id) => id.toString(36).padStart(22, "0");
 
