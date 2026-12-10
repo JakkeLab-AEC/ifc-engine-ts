@@ -5,6 +5,7 @@ export { resolveIfcLocalPlacement, resolveIfcAxis2Placement2D, resolveIfcAxis2Pl
 export { createIfcRectangleExtrusion, createIfcProfileExtrusion } from "./extrusion.js";
 export { createIfcProfileRevolution, createIfcRectangleRevolution } from "./revolved.js";
 export { createIfcSweptDiskSolid } from "./swept-disk.js";
+export { createWallWithRectangularOpening, type WallOpeningBounds } from "./wall-opening.js";
 export { createIfcFacetedBrep, createIfcFacetedBrepWithVoids, createIfcFaceBasedSurfaceModel,
   createIfcShellBasedSurfaceModel } from "./brep.js";
 export { createIfcBlock, createIfcRightCircularCylinder, createIfcRightCircularCone, createIfcSphere,

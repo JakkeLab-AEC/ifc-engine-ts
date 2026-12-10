@@ -5,7 +5,7 @@ import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { createIfcRectangleExtrusion, resolveIfcMappedItem, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
-  resolveIfcTessellatedProducts, createIfcSweptDiskSolid } from "@jakkelab-aec/ifc-geometry";
+  resolveIfcTessellatedProducts, createIfcSweptDiskSolid, createWallWithRectangularOpening } from "@jakkelab-aec/ifc-geometry";
 
 test("semantic small building writes slabs, walls and a colored door with spatial containment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
@@ -66,15 +66,34 @@ test("side wall has a geometric window void and a related blue IfcWindow", async
   assert.ok(relation(60).RelatedElements.values.some((value) => value.id === 84));
   const meshes = resolveIfcProductMeshes(entities);
   assert.equal(meshes.length, 10);
-  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 156);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 140);
   const wall = meshes.find((mesh) => mesh.productId === 39);
-  assert.equal(wall?.triangles.length, 48);
+  assert.equal(wall?.triangles.length, 32);
   assert.ok(wall.triangles.every((face) => {
     const centroid = face.map((id) => wall.points[id - 1]).reduce((sum, point) =>
       sum.map((value, axis) => value + point[axis] / 3), [0, 0, 0]);
     return !(centroid[1] > 2 && centroid[1] < 4 && centroid[2] > 1 && centroid[2] < 2.2);
   }));
   assert.deepEqual(meshes.find((mesh) => mesh.productId === 84)?.color, [0.18, 0.58, 0.85]);
+  const edges = new Map();
+  let volume = 0;
+  for (const [a, b, c] of wall.triangles) {
+    const p = wall.points[a - 1], q = wall.points[b - 1], r = wall.points[c - 1];
+    volume += (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const key = [Math.min(u, v), Math.max(u, v)].join("-");
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+  }
+  assert.ok([...edges.values()].every((count) => count === 2));
+  assert.ok(Math.abs(volume - 3.12) < 1e-9);
+});
+
+test("wall opening mesh rejects an opening that touches the outside", () => {
+  assert.throws(() => createWallWithRectangularOpening({ wallMin: [0, 0, 0], wallMax: [0.2, 6, 3],
+    openingMin: [0, 1], openingMax: [4, 2],
+  }), /Invalid wall or rectangular opening bounds/);
 });
 
 test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async () => {

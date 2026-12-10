@@ -253,7 +253,7 @@ npm run build:tester
 
 `npm run demo:opening-building`은 앞벽 조립 요소에 `IfcOpeningElement`를 절삭 관계로, `IfcDoor`를 채움 관계로 연결한다. 79 레코드 건물은 9 메시·108 삼각형으로 표시되며 [관계 레코드와 실제 화면](docs/ifc4-opening-building.md)에 기록했다.
 
-`npm run demo:window-building`은 오른쪽 벽에 실제 창 자리를 비우고 파란 `IfcWindow`를 추가한다. 91 레코드 건물은 10 메시·156 삼각형이며 [창 객체와 건물 렌더링 화면](docs/ifc4-window-building.md)에 기록했다.
+`npm run demo:window-building`은 오른쪽 벽에 실제 창 자리를 비우고 파란 `IfcWindow`를 추가한다. 91 레코드 건물은 10 메시·140 삼각형이며 [창 객체와 건물 렌더링 화면](docs/ifc4-window-building.md)에 기록했다.
 
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 

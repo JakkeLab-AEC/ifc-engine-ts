@@ -5,7 +5,8 @@ import { parseSchema } from "../packages/express-parser/dist/index.js";
 import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
 import { validateIfcRelationships, validateStepEntityValues, writeStepFile } from "../packages/step-writer/dist/index.js";
-import { createTriangulatedRepresentation, resolveIfcProductMeshesReport } from "../packages/geometry/dist/index.js";
+import { createTriangulatedRepresentation, createWallWithRectangularOpening,
+  resolveIfcProductMeshesReport } from "../packages/geometry/dist/index.js";
 
 const root = resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
@@ -24,12 +25,10 @@ const box = ([x0, y0, z0], [x1, y1, z1]) => [
   [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
   [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
 ];
-const regions = [
-  [[7.8, 0, 0], [8, 6, 1]], [[7.8, 0, 2.2], [8, 6, 3]],
-  [[7.8, 0, 1], [8, 2, 2.2]], [[7.8, 4, 1], [8, 6, 2.2]],
-];
-const wallPoints = regions.flatMap(([min, max]) => box(min, max));
-const wallFaces = regions.flatMap((_, index) => faces.map((face) => face.map((id) => id + index * 8)));
+const wall = createWallWithRectangularOpening({ wallMin: [7.8, 0, 0], wallMax: [8, 6, 3],
+  openingMin: [2, 1], openingMax: [4, 2.2] });
+const wallPoints = wall.points;
+const wallFaces = wall.triangles;
 const entities = readStepFile(source, model).entities.map((entity) => entity.id === 35 ? {
   ...entity, attributes: { ...entity.attributes,
     CoordList: list(...wallPoints.map((point) => list(...point.map(real)))),
@@ -77,7 +76,7 @@ await mkdir(dirname(output), { recursive: true });
 await writeFile(output, content);
 const report = resolveIfcProductMeshesReport(readStepFile(content, model).entities);
 const triangles = report.meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0);
-if (report.issues.length || report.meshes.length !== 10 || triangles !== 156) {
+if (report.issues.length || report.meshes.length !== 10 || triangles !== 140) {
   throw new Error("Window building scene failed: " + JSON.stringify(report.issues));
 }
 console.log(JSON.stringify({ output, records: entities.length, meshes: report.meshes.length,
