@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, createMaterialConstituentSetEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -667,4 +667,23 @@ test("material constituent set reads each material and fraction", async () => {
   const partial = readIfcProductMaterials(damaged, 39);
   assert.deepEqual(partial.assignments[0].parts.map((part) => part.name), ["Frame"]);
   assert.match(partial.issues[0], /Invalid material fraction at #94/);
+});
+
+test("material constituent builder writes named fractions in stable order", () => {
+  const options = { baseId: 91, name: "Window assembly", targetIds: [39], relationGlobalId: guid(96),
+    constituents: [
+      { name: "Frame", materialName: "Aluminium", fraction: 0.3 },
+      { name: "Glazing", materialName: "Glass", fraction: 0.7 },
+    ] };
+  const entities = createMaterialConstituentSetEntities(options);
+  assert.deepEqual(entities.map(({ id, type }) => [id, type]), [
+    [91, "IfcMaterial"], [92, "IfcMaterial"], [93, "IfcMaterialConstituent"],
+    [94, "IfcMaterialConstituent"], [95, "IfcMaterialConstituentSet"], [96, "IfcRelAssociatesMaterial"],
+  ]);
+  assert.deepEqual(entities[4].attributes.MaterialConstituents.values.map(({ id }) => id), [93, 94]);
+  for (const [override, error] of [
+    [{ constituents: [] }, /constituent count/],
+    [{ constituents: [{ name: "Frame", materialName: "Aluminium", fraction: 1.2 }] }, /fraction/],
+    [{ constituents: [options.constituents[0], options.constituents[0]] }, /Duplicate material constituent name/],
+  ]) assert.throws(() => createMaterialConstituentSetEntities({ ...options, ...override }), error);
 });

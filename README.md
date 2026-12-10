@@ -152,6 +152,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `createMaterialListEntities`는 재료 이름 목록을 `IfcMaterialList`와 제품·타입 할당으로 작성한다. 기존 `npm run demo:material-list` 샘플을 이 API로 재생성해 같은 IFC 해시를 확인했다. [Writer 기록](docs/ifc4-material-list-writer.md)과 [테스터 사진](docs/images/material-list-writer-building-tester.jpg)을 참조할 수 있다.
 
+`createMaterialConstituentSetEntities`는 이름·재료·선택적 분율로 구성 재료 집합을 작성한다. 기존 `npm run demo:material-constituents` 샘플을 재생성해 같은 IFC 해시를 확인했다. [구성 재료 Writer 기록](docs/ifc4-material-constituent-writer.md)과 [테스터 사진](docs/images/material-constituent-writer-building-tester.jpg)을 참조할 수 있다.
+
 `compressIfcGuid(crypto.randomUUID())`는 표준 UUID를 22자리 IFC GlobalId로 변환한다. `expandIfcGuid`는 역변환한다. 데모 fixture의 고정 ID는 재현성 확보용이므로 서로 다른 실제 모델에서는 새 UUID를 생성해야 한다.
 
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.
