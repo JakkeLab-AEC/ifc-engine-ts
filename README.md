@@ -147,6 +147,8 @@ npm run build:tester
 
 `IfcMaterialConstituentSet`의 구성재료와 분율도 읽는다. `npm run demo:material-constituents`의 건물 파일을 테스터의 **구성재료 샘플**로 열고 제품 `#39`를 선택하면 프레임 30%·유리 70%를 확인할 수 있다. [실제 화면](docs/images/material-constituent-building-tester.jpg)을 저장했다.
 
+제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
+
 ## GitHub Packages 배포 준비
 
 ~~~sh

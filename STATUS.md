@@ -58,6 +58,7 @@
 - P3-02 L형강 단면: `IfcLShapeProfileDef`의 직선 다리 두 개를 6점 오목 다각형으로 삼각화한다. 72 DATA 레코드 건물 fixture의 9 메시·116 삼각형과 단면적 0.1536m²를 확인했다. `docs/images/l-column-building-tester.jpg`에 실제 화면을 기록했다. npm test 69/69 통과.
 - P1-06 프로파일 재료: 직접·타입 `IfcRelAssociatesMaterial`에서 `IfcMaterialProfileSet`과 Usage의 단면·재료 항목을 읽는다. 90 DATA 레코드 건물 fixture의 제품 #34에서 강재 단면 #85·재료 #86을 확인하고 테스터 상세 패널을 `docs/images/material-profile-building-tester.jpg`에 저장했다. npm test 70/70 통과.
 - P1-06 구성재료: `IfcMaterialConstituentSet`의 구성 항목·재료·0~1 분율을 읽는다. 96 DATA 레코드 건물 fixture에서 프레임 30%·유리 70%를 확인하고 테스터 제품 #39의 상세 화면을 `docs/images/material-constituent-building-tester.jpg`에 저장했다. npm test 71/71 통과.
+- P3-03 표면색: `IfcStyledItem`의 `IfcSurfaceStyleShading`/Rendering 표면 RGB를 Scene IR과 테스터 Three.js 재질에 전달한다. 68 DATA 레코드·8 메시·96 삼각형 건물의 붉은 지붕과 황금색 출입구 상부를 `docs/images/styled-building-tester.jpg`에 기록했다. npm test 72/72 통과.
 
 ## 현재 범위
 

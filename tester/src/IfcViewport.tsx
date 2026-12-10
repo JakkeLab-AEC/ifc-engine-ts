@@ -148,8 +148,10 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       geometry.setIndex(preview.indices);
       geometry.computeVertexNormals();
+      const baseColor = preview.color ? new THREE.Color().setRGB(
+        preview.color[0], preview.color[1], preview.color[2], THREE.SRGBColorSpace) : new THREE.Color("#53b9b5");
       const material = new THREE.MeshStandardMaterial({
-        color: preview.recordId === selectedRecordId ? "#f4bd65" : "#53b9b5",
+        color: preview.recordId === selectedRecordId ? new THREE.Color("#f4bd65") : baseColor,
         metalness: 0.08,
         roughness: 0.62,
         side: THREE.DoubleSide,
@@ -157,6 +159,7 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.recordId = preview.recordId;
+      mesh.userData.baseColor = baseColor;
       group.add(mesh);
     }
     camera.near = Math.max(radius / 10000, 0.001);
@@ -173,7 +176,8 @@ export function IfcViewport({ meshes, selectedRecordId, onSelectRecord }: Props)
     for (const child of group.children) {
       const mesh = child as THREE.Mesh;
       const material = mesh.material as THREE.MeshStandardMaterial;
-      material.color.set(mesh.userData.recordId === selectedRecordId ? "#f4bd65" : "#53b9b5");
+      material.color.copy(mesh.userData.recordId === selectedRecordId ?
+        new THREE.Color("#f4bd65") : mesh.userData.baseColor as THREE.Color);
     }
   }, [selectedRecordId, meshes]);
 

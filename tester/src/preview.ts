@@ -7,6 +7,7 @@ export interface PreviewMesh {
   productId?: number;
   positions: number[];
   indices: number[];
+  color?: readonly [number, number, number];
 }
 
 export interface PreviewResult {

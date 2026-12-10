@@ -37,6 +37,7 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
       productId: product.productId,
       positions: product.points.flatMap((point) => [...point]),
       indices: product.triangles.flatMap((triangle) => triangle.map((index) => index - 1)),
+      ...(product.color ? { color: product.color } : {}),
     });
     pointCount += product.points.length;
     result.triangleCount += product.triangles.length;

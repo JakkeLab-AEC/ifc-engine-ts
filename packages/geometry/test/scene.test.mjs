@@ -410,6 +410,33 @@ test("L-shape column fixture keeps its inner corner open", async () => {
   } : item)), /Unsupported L-shape EdgeRadius/);
 });
 
+test("styled items supply IFC surface colours without changing geometry", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/styled-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 68);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "styled-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 96);
+  assert.deepEqual(meshes.find((mesh) => mesh.sourceItemId === 56)?.color, [0.8, 0.2, 0.16]);
+  assert.deepEqual(meshes.find((mesh) => mesh.sourceItemId === 51)?.color, [0.9, 0.64, 0.15]);
+  assert.equal(meshes.find((mesh) => mesh.sourceItemId === 21)?.color, undefined);
+  const assigned = entities.map((item) => item.id === 68 ? {
+    ...item, attributes: { ...item.attributes, Styles: aggregate([ref(69)]) },
+  } : item);
+  assigned.push({ id: 69, type: "IfcPresentationStyleAssignment", attributes: { Styles: aggregate([ref(67)]) } });
+  assert.deepEqual(resolveIfcProductMeshes(assigned).find((mesh) => mesh.sourceItemId === 51)?.color,
+    [0.9, 0.64, 0.15]);
+  const invalid = entities.map((item) => item.id === 61 ? {
+    ...item, attributes: { ...item.attributes, Red: real(1.2) },
+  } : item);
+  assert.equal(resolveIfcProductMeshes(invalid).find((mesh) => mesh.sourceItemId === 56)?.color, undefined);
+});
+
 test("scene report preserves valid building meshes when one product fails", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
