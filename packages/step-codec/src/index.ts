@@ -103,6 +103,8 @@ export function encodeStepValue(value: StepValue): string {
       case "typed":
         if (!identifier.test(item.type)) throw new Error("Invalid STEP type name");
         return item.type.toUpperCase() + "(" + encode(item.value, depth + 1) + ")";
+      default:
+        throw new Error("Unsupported STEP value kind");
     }
   }
   return encode(value, 0);

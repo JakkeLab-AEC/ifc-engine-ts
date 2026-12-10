@@ -31,6 +31,7 @@ test("STEP values round-trip nested data and typed selections", () => {
 test("rejects unsafe values and malformed tokens", () => {
   assert.throws(() => encodeStepValue({ kind: "integer", value: Number.MAX_SAFE_INTEGER + 1 }), /Invalid STEP integer/);
   assert.throws(() => encodeStepValue({ kind: "real", value: Infinity }), /Invalid STEP real/);
+  assert.throws(() => encodeStepValue({ kind: "future" }), /Unsupported STEP value kind/);
   assert.throws(() => decodeStepValue("(#0)"), /Invalid STEP reference/);
   assert.throws(() => decodeStepValue("(1,,2)"), /Unsupported STEP value/);
   assert.throws(() => decodeStepString("'\\X2\\C11C'"), /Unterminated STEP Unicode control/);
