@@ -35,7 +35,8 @@ const content = writeStepFile(model, entities, { fileName: "structural-load-buil
   timestamp: "2026-12-11T00:00:00" });
 const reread = readStepFile(content, model).entities;
 const links = readIfcStructuralActivities(reread);
-if (JSON.stringify(links) !== JSON.stringify([{ relationId: 100, elementId: 95, activityId: 99, loadId: 98 }])) {
+if (JSON.stringify(links) !== JSON.stringify([{ relationId: 100, elementId: 95, activityId: 99,
+  loadId: 98, loadType: "IfcStructuralLoadSingleForce", loadComponents: [{ name: "ForceZ", value: -12000 }] }])) {
   throw new Error("Structural load round-trip failed: " + JSON.stringify(links));
 }
 const report = resolveIfcProductMeshesReport(reread);

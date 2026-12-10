@@ -14,6 +14,8 @@ export interface IfcStructuralActivityConnection {
   elementId: number;
   activityId: number;
   loadId?: number;
+  loadType?: string;
+  loadComponents?: Array<{ name: string; value: number }>;
 }
 
 /** Read IFC structural member-to-connection links, including eccentric links. */
@@ -46,8 +48,15 @@ export function readIfcStructuralActivities(entities: readonly StepEntity[]): If
     const activity = entity.attributes.RelatedStructuralActivity;
     if (element?.kind !== "reference" || activity?.kind !== "reference") continue;
     const load = byId.get(activity.id)?.attributes.AppliedLoad;
+    const loadEntity = load?.kind === "reference" ? byId.get(load.id) : undefined;
+    const components = loadEntity?.type.toUpperCase().startsWith("IFCSTRUCTURALLOAD")
+      ? Object.entries(loadEntity.attributes).flatMap(([name, value]) =>
+        (value.kind === "real" || value.kind === "integer") && Number.isFinite(value.value)
+          ? [{ name, value: value.value }] : []) : [];
     result.push({ relationId: entity.id, elementId: element.id, activityId: activity.id,
-      ...(load?.kind === "reference" ? { loadId: load.id } : {}) });
+      ...(load?.kind === "reference" ? { loadId: load.id } : {}),
+      ...(loadEntity ? { loadType: loadEntity.type } : {}),
+      ...(components.length ? { loadComponents: components } : {}) });
   }
   return result;
 }

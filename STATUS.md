@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 구조 하중 수치: `readIfcStructuralActivities`가 하중 Entity의 유한한 숫자 속성을 이름·값 목록으로 반환하고 테스터에 원본 IFC 단위로 표시한다. 접점 `#95`에서 `ForceZ=-12000`을 실제 UI로 확인했다. [수치 화면](docs/images/structural-load-values.jpg). npm test 178/178, 테스터 타입 검사 통과.
+
 - P1-07 구조 활동·하중 연결: `readIfcStructuralActivities`가 접점/부재→활동→적용 하중 참조를 읽고 테스터에서 링크로 보여 준다. 중복 활동 할당 진단을 추가했다. 100 DATA 레코드 fixture에서 접점 `#95`에서 활동 `#99`, 하중 `#98`을 실제 UI로 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/structural-load-building.jpg). npm test 178/178, 테스터 타입 검사·빌드 통과.
 
 - P1-07 구조 부재 접점: `readIfcStructuralConnections`가 일반·편심 구조 연결을 읽고 테스터에서 구조 부재와 접점을 양방향 링크로 보여 준다. 97 DATA 레코드 fixture에서 접점 `#95`에 연결된 부재 `#93`, `#94`를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/structural-connection-building.jpg). npm test 176/176, 테스터 타입 검사·빌드 통과.

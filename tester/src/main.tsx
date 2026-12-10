@@ -551,6 +551,9 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
           <div className="property-entry"><span>대상 부재·접점</span><button onClick={() => onSelect(connection.elementId)}>#{connection.elementId}</button></div>
           <div className="property-entry"><span>구조 활동</span><button onClick={() => onSelect(connection.activityId)}>#{connection.activityId}</button></div>
           {connection.loadId !== undefined && <div className="property-entry"><span>적용 하중</span><button onClick={() => onSelect(connection.loadId!)}>#{connection.loadId}</button></div>}
+          {connection.loadComponents?.map(({ name, value }) => <div className="property-entry" key={name}>
+            <span>{name} <small>IFC 원본 단위</small></span><strong>{value}</strong>
+          </div>)}
         </section>)}
       </div>}
       {!!spatialConnections?.length && <div className="property-groups">

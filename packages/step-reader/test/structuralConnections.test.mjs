@@ -33,6 +33,7 @@ test("structural point load follows the activity relation and applied load", asy
   const schema = compileSchema(parseSchema(await readFile("references/ifc4/IFC4_ADD2_TC1.exp", "utf8")));
   const entities = readStepFile(await readFile("fixtures/structural-load-building.ifc", "utf8"), schema).entities;
   assert.deepEqual(readIfcStructuralActivities(entities), [
-    { relationId: 100, elementId: 95, activityId: 99, loadId: 98 },
+    { relationId: 100, elementId: 95, activityId: 99, loadId: 98,
+      loadType: "IfcStructuralLoadSingleForce", loadComponents: [{ name: "ForceZ", value: -12000 }] },
   ]);
 });
