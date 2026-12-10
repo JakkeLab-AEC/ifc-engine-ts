@@ -193,6 +193,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("small-building.ifc")} disabled={busy}>건물 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("box-building.ifc")} disabled={busy}>Box 대체 형상</button>
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("revolved-ring-building.ifc")} disabled={busy}>회전체 샘플</button>
             <button type="button" className="button secondary" onClick={() => void openSample("block-building.ifc")} disabled={busy}>Block 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-column-building.ifc")} disabled={busy}>기둥 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("hollow-column-building.ifc")} disabled={busy}>중공 기둥</button>

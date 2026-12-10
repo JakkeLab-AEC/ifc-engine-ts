@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
+import { createIfcRectangleRevolution, resolveIfcProductMeshes, resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
+import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
+import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
+import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
+
+function signedVolume(mesh) {
+  return mesh.triangles.reduce((sum, [a, b, c]) => {
+    const p = mesh.points[a - 1], q = mesh.points[b - 1], r = mesh.points[c - 1];
+    return sum + (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+  }, 0);
+}
+
+test("revolved rectangle creates a closed roof ring with product and solid placement", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/revolved-ring-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "revolved-ring-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  const ring = meshes.find((mesh) => mesh.productId === 70);
+  assert.equal(ring?.itemType, "IfcRevolvedAreaSolid");
+  assert.equal(ring?.closed, true);
+  assert.equal(ring?.points.length, 128);
+  assert.equal(ring?.triangles.length, 256);
+  assert.deepEqual(ring?.points[0], [4.85, 2.75, 4]);
+  const edges = new Map();
+  for (const triangle of ring.triangles) for (let i = 0; i < 3; i++) {
+    const a = triangle[i], b = triangle[(i + 1) % 3];
+    const key = [Math.min(a, b), Math.max(a, b)].join("-");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  assert.equal([...edges.values()].every((count) => count === 2), true);
+  assert.ok(signedVolume(ring) > 0);
+
+  const quarter = entities.map((entity) => entity.id === 67 ? { ...entity,
+    attributes: { ...entity.attributes, Angle: { kind: "real", value: Math.PI / 2 } } } : entity);
+  const quarterMesh = createIfcRectangleRevolution(quarter, 67);
+  assert.equal(quarterMesh.points.length, 36);
+  assert.equal(quarterMesh.triangles.length, 68);
+  assert.ok(signedVolume(quarterMesh) > 0);
+  const invalid = entities.map((entity) => entity.id === 65 ? { ...entity,
+    attributes: { ...entity.attributes, DirectionRatios: { kind: "aggregate", values: [
+      { kind: "real", value: 0 }, { kind: "real", value: 0 }, { kind: "real", value: 1 },
+    ] } } } : entity);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /XY plane/);
+});
