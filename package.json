@@ -61,6 +61,7 @@
     "demo:quantity-mix": "npm run build && node scripts/write-quantity-mix-demo-ifc.mjs",
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",
+    "demo:material-writer": "npm run build && node scripts/write-material-writer-demo-ifc.mjs fixtures/material-writer-building.ifc",
     "demo:classification": "npm run build && node scripts/write-classification-demo-ifc.mjs fixtures/classification-building.ifc",
     "demo:classification-writer": "npm run build && node scripts/write-classification-writer-demo-ifc.mjs fixtures/classification-writer-building.ifc",
     "demo:document": "npm run build && node scripts/write-document-demo-ifc.mjs fixtures/document-building.ifc",

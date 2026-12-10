@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -535,6 +535,29 @@ test("material reader resolves direct, type and layer-set usage assignments", as
   const partial = readIfcProductMaterials(damaged, 29);
   assert.deepEqual(partial.assignments[0].parts.map((part) => part.name), ["Brick outer"]);
   assert.match(partial.issues[0], /Invalid material layer thickness #80/);
+});
+
+test("material builder writes a direct material association", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/material-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 62);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "material-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(entities.slice(-2).map(({ id, type }) => [id, type]),
+    [[61, "IfcMaterial"], [62, "IfcRelAssociatesMaterial"]]);
+  const result = readIfcProductMaterials(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments.map(({ name, kind, source }) => [name, kind, source]),
+    [["Concrete C30", "material", "direct"]]);
+  const options = { baseId: 61, name: "Concrete C30", targetIds: [24], relationGlobalId: guid(62) };
+  for (const [override, error] of [
+    [{ name: " " }, /material name/],
+    [{ targetIds: [24, 24] }, /nonempty and unique/],
+    [{ category: " " }, /material category/],
+  ]) assert.throws(() => createMaterialEntities({ ...options, ...override }), error);
 });
 
 test("material list assignment retains each named material", async () => {

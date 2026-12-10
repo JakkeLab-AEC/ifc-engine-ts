@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 단일 재료 Writer: `createMaterialEntities`가 `IfcMaterial`과 제품·타입 `IfcRelAssociatesMaterial`을 연속 ID로 작성한다. 이름·분류·설명과 대상·GlobalId를 검사한다. 62 DATA 레코드 건물의 `Concrete C30`을 Reader와 왕복하고 테스터에서 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 114/114를 확인했다.
+
 - P1-06 문서 관계 Writer: `createDocumentEntities`로 `IfcDocumentInformation`·`IfcDocumentReference`·`IfcRelAssociatesDocument`를 연속 ID로 만든다. 식별자·이름·개정·상태·위치를 작성하고 대상·GlobalId를 검사한다. 63 DATA 레코드 건물에서 `SPEC-001`, 개정 B, FINAL을 Reader와 왕복했다. 테스터 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 113/113 통과.
 
 - P1-06 분류 관계 Writer: `createClassificationEntities`로 `IfcClassification`·상위→하위 `IfcClassificationReference`·`IfcRelAssociatesClassification`을 연속 ID로 만든다. 중복 코드·대상·잘못된 GlobalId를 거부한다. 64 DATA 레코드 건물에서 `A / A-01`을 Reader와 왕복하고 테스터에서 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 112/112를 확인했다.
