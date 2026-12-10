@@ -116,6 +116,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcSweptDiskSolid`의 직선 3D polyline 경로를 닫힌 원형 또는 중공 배관 메시로 만든다. [배관 형상 구현 기록](docs/ifc4-swept-disk.md)과 [작은 건물 테스터 화면](docs/images/swept-disk-building-tester.jpg)에 지원 범위와 재현 방법이 있다.
 
+꺾인 3D polyline 배관도 공유 링 근사로 표시한다. [꺾인 배관 구현 기록](docs/ifc4-bent-pipe.md)과 [테스터 화면](docs/images/bent-pipe-building-tester.jpg)을 참조할 수 있다.
+
 `readIfcProductClassifications`는 제품과 타입 객체의 IFC4 분류 관계를 따라 코드 계층을 읽는다. [분류 조회 구현 기록](docs/ifc4-classification.md)과 [바닥 분류 테스터 화면](docs/images/classification-building-tester.jpg)을 참조할 수 있다.
 
 `readIfcProductDocuments`는 제품과 타입 객체의 `IfcRelAssociatesDocument`를 읽어 식별자·이름·개정·위치를 반환한다. [문서 관계 구현 기록](docs/ifc4-documents.md)과 [테스터 화면](docs/images/document-building-tester.jpg)을 참조할 수 있다.

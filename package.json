@@ -43,6 +43,7 @@
     "demo:box": "npm run build && node scripts/write-box-building-demo-ifc.mjs",
     "demo:csg-cylinder": "npm run build && node scripts/write-csg-cylinder-demo-ifc.mjs",
     "demo:swept-disk": "npm run build && node scripts/write-swept-disk-demo-ifc.mjs fixtures/swept-disk-building.ifc",
+    "demo:bent-pipe": "npm run build && node scripts/write-bent-pipe-demo-ifc.mjs fixtures/bent-pipe-building.ifc",
     "demo:csg-cone": "npm run build && node scripts/write-csg-cone-demo-ifc.mjs",
     "demo:csg-sphere": "npm run build && node scripts/write-csg-sphere-demo-ifc.mjs",
     "demo:csg-pyramid": "npm run build && node scripts/write-csg-pyramid-demo-ifc.mjs",

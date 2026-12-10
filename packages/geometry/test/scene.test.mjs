@@ -41,7 +41,7 @@ test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async 
   assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /InnerRadius/);
   const extended = entities.map((entity) => entity.id === 75 ? { ...entity,
     attributes: { Points: aggregate([ref(73), ref(74), ref(73)]) } } : entity);
-  assert.throws(() => createIfcSweptDiskSolid(extended, 69), /two-point/);
+  assert.throws(() => createIfcSweptDiskSolid(extended, 69), /too sharp/);
   const solid = entities.map((entity) => entity.id === 69 ? { ...entity,
     attributes: { ...entity.attributes, InnerRadius: { kind: "null" } } } : entity.id === 74 ? { ...entity,
     attributes: { Coordinates: aggregate([real(7), real(-1), real(4)]) } } : entity);
@@ -51,6 +51,31 @@ test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async 
   const badParam = entities.map((entity) => entity.id === 69 ? { ...entity,
     attributes: { ...entity.attributes, StartParam: real(0) } } : entity);
   assert.throws(() => createIfcSweptDiskSolid(badParam, 69), /StartParam/);
+});
+
+test("bent IfcSweptDiskSolid joins 3D polyline rings into one hollow shell", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/bent-pipe-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 76);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "bent-pipe-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const pipe = resolveIfcProductMeshes(entities).find((mesh) => mesh.productId === 72);
+  assert.equal(pipe?.triangles.length, 384);
+  assert.equal(pipe?.closed, true);
+  assert.ok(pipe.points.some((point) => point[0] === 6 && point[2] > 3.1));
+  const edges = new Map();
+  for (const triangle of pipe.triangles) for (let i = 0; i < 3; i++) {
+    const a = triangle[i], b = triangle[(i + 1) % 3];
+    const key = [Math.min(a, b), Math.max(a, b)].join("-");
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  assert.equal([...edges.values()].every((count) => count === 2), true);
+  const duplicate = entities.map((entity) => entity.id === 76 ? { ...entity,
+    attributes: { Coordinates: aggregate([real(4), real(-1), real(3)]) } } : entity);
+  assert.match(resolveIfcProductMeshesReport(duplicate).issues[0].message, /Degenerate swept disk/);
 });
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 
