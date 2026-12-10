@@ -5,7 +5,7 @@ import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
-import type { IfcOpeningConnection, IfcSpatialConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
+import type { IfcGroupConnection, IfcOpeningConnection, IfcSpatialConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -123,6 +123,7 @@ function App() {
         openingConnections: preview?.openingConnections ?? [],
         spatialConnections: preview?.spatialConnections ?? [],
         typeConnections: preview?.typeConnections ?? [],
+        groupConnections: preview?.groupConnections ?? [],
         propertiesByProduct: preview?.propertiesByProduct ?? {},
         materialsByProduct: preview?.materialsByProduct ?? {},
         classificationsByProduct: preview?.classificationsByProduct ?? {},
@@ -166,6 +167,8 @@ function App() {
     connection.parentId === selectedProductId || connection.childId === selectedProductId) : undefined;
   const selectedTypes = selectedProductId ? preview?.typeConnections?.filter((connection) =>
     connection.typeId === selectedProductId || connection.productIds.includes(selectedProductId)) : undefined;
+  const selectedGroups = selectedProductId ? preview?.groupConnections?.filter((connection) =>
+    connection.groupId === selectedProductId || connection.memberIds.includes(selectedProductId)) : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -217,6 +220,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("semantic-building.ifc")} disabled={busy}>벽·슬래브·문 건물</button>
           <button type="button" className="button secondary" onClick={() => void openSample("opening-building.ifc")} disabled={busy}>문 개구부 관계 건물</button>
           <button type="button" className="button secondary" onClick={() => void openSample("window-building.ifc")} disabled={busy}>창문 건물</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("group-building.ifc")} disabled={busy}>외피 그룹 건물</button>
           <button type="button" className="button secondary" onClick={() => void openSample("box-building.ifc")} disabled={busy}>Box 대체 형상</button>
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("revolved-ring-building.ifc")} disabled={busy}>회전체 샘플</button>
@@ -385,7 +389,7 @@ function App() {
                 {selected && <RecordDetail record={selected} onSelect={selectRecord} incoming={selectedIncoming} properties={selectedProperties}
                   materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments}
                   openingConnections={selectedOpenings} spatialConnections={selectedSpatial} typeConnections={selectedTypes}
-                  focusId={selectedProductId ?? selected.id} />}
+                  groupConnections={selectedGroups} focusId={selectedProductId ?? selected.id} />}
               </>
             )}
             {tab === "issues" && (
@@ -434,10 +438,10 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
+function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
   documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[];
-  typeConnections?: IfcTypeConnection[]; focusId: number }) {
+  typeConnections?: IfcTypeConnection[]; groupConnections?: IfcGroupConnection[]; focusId: number }) {
   return (
     <section className="record-detail">
       <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
@@ -460,6 +464,15 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
           <div className="property-entry"><span>타입 객체</span><button onClick={() => onSelect(connection.typeId)}>#{connection.typeId}</button></div>
           {connection.productIds.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
             <span>할당 부재</span><button onClick={() => onSelect(id)}>#{id}</button>
+          </div>)}
+        </section>)}
+      </div>}
+      {!!groupConnections?.length && <div className="property-groups">
+        {groupConnections.map((connection) => <section className="property-set" key={connection.relationId}>
+          <h4>그룹 할당 <span>relation #{connection.relationId}{connection.factor !== undefined ? ` · factor ${connection.factor}` : ""}</span></h4>
+          <div className="property-entry"><span>그룹</span><button onClick={() => onSelect(connection.groupId)}>#{connection.groupId}</button></div>
+          {connection.memberIds.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
+            <span>구성 부재</span><button onClick={() => onSelect(id)}>#{id}</button>
           </div>)}
         </section>)}
       </div>}

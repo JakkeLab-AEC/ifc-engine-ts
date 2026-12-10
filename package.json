@@ -29,6 +29,7 @@
     "demo:semantic-building": "npm run build && node scripts/write-semantic-building-demo-ifc.mjs fixtures/semantic-building.ifc",
     "demo:opening-building": "npm run build && node scripts/write-opening-building-demo-ifc.mjs fixtures/opening-building.ifc",
     "demo:window-building": "npm run build && node scripts/write-window-building-demo-ifc.mjs fixtures/window-building.ifc",
+    "demo:group-building": "npm run build && node scripts/write-group-building-demo-ifc.mjs fixtures/group-building.ifc",
     "demo:invalid-opening-relations": "npm run build && node scripts/write-invalid-opening-relations-demo-ifc.mjs fixtures/invalid-opening-relations-building.ifc",
     "demo:column": "npm run build && node scripts/write-column-demo-ifc.mjs",
     "demo:hollow-column": "npm run build && node scripts/write-hollow-column-demo-ifc.mjs",

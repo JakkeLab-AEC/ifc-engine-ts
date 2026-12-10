@@ -4,7 +4,7 @@ import type { StepEntity } from "./index.js";
 export interface RelationshipIssue {
   entityId: number;
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
-    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING";
+    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE";
   message: string;
 }
 
@@ -50,6 +50,12 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
           issues.push({ entityId: entity.id, code: "MULTIPLE_CONTAINMENT",
             message: `#${child} is already contained in #${earlier.container} by relation #${earlier.relation}` });
         } else containers.set(child, { container, relation: entity.id });
+      }
+    } else if (name === "IFCRELASSIGNSTOGROUP" || name === "IFCRELASSIGNSTOGROUPBYFACTOR") {
+      const group = reference(entity.attributes.RelatingGroup);
+      if (group !== undefined && references(entity.attributes.RelatedObjects).includes(group)) {
+        issues.push({ entityId: entity.id, code: "GROUP_SELF_REFERENCE",
+          message: `Group #${group} assigns itself in relation #${entity.id}` });
       }
     } else if (name === "IFCRELDEFINESBYTYPE") {
       const type = reference(entity.attributes.RelatingType);

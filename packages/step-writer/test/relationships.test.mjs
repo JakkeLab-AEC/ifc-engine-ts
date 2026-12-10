@@ -64,3 +64,12 @@ test("opening relationship fixture preserves the building and reports both dupli
     ["MULTIPLE_VOIDING", 93], ["MULTIPLE_FILLING", 95],
   ]);
 });
+
+test("group relationship rejects a group assigning itself", () => {
+  const entities = [{ id: 1, type: "IfcRelAssignsToGroup", attributes: {
+    RelatingGroup: ref(2), RelatedObjects: list(2, 3),
+  } }];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["GROUP_SELF_REFERENCE", 1],
+  ]);
+});
