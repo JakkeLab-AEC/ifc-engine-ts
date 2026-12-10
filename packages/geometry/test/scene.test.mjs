@@ -49,6 +49,34 @@ test("front wall assembly voids an entrance opening filled by the door", async (
   assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 108);
 });
 
+test("side wall has a geometric window void and a related blue IfcWindow", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/window-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 91);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.deepEqual(validateIfcRelationships(entities), []);
+  assert.equal(writeStepFile(model, entities, { fileName: "window-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const relation = (id) => entities.find((entity) => entity.id === id).attributes;
+  assert.equal(relation(86).RelatingBuildingElement.id, 39);
+  assert.equal(relation(86).RelatedOpeningElement.id, 85);
+  assert.equal(relation(87).RelatedBuildingElement.id, 84);
+  assert.ok(relation(60).RelatedElements.values.some((value) => value.id === 84));
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 10);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 156);
+  const wall = meshes.find((mesh) => mesh.productId === 39);
+  assert.equal(wall?.triangles.length, 48);
+  assert.ok(wall.triangles.every((face) => {
+    const centroid = face.map((id) => wall.points[id - 1]).reduce((sum, point) =>
+      sum.map((value, axis) => value + point[axis] / 3), [0, 0, 0]);
+    return !(centroid[1] > 2 && centroid[1] < 4 && centroid[2] > 1 && centroid[2] < 2.2);
+  }));
+  assert.deepEqual(meshes.find((mesh) => mesh.productId === 84)?.color, [0.18, 0.58, 0.85]);
+});
+
 test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
