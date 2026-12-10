@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/express-parser" }
+    { "path": "./packages/express-parser" },
+    { "path": "./packages/step-inspect" }
   ]
 }

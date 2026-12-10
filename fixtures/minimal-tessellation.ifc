@@ -1,0 +1,11 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Synthetic tessellation preview; not a complete IFC project'),'2;1');
+FILE_NAME('minimal-tessellation.ifc','2026-12-10T00:00:00',('JakkeLab'),('JakkeLab'),'ifc-engine-ts tester','ifc-engine-ts','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+#1=IFCCARTESIANPOINTLIST3D(((0.,0.,0.),(2.,0.,0.),(2.,2.,0.),(0.,2.,0.),(1.,1.,1.)));
+#2=IFCTRIANGULATEDFACESET(#1,$,.T.,((1,2,5),(2,3,5),(3,4,5),(4,1,5),(1,4,3),(1,3,2)),$);
+ENDSEC;
+END-ISO-10303-21;

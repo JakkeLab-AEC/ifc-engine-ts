@@ -1,6 +1,6 @@
 # ifc-engine-ts
 
-공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. 첫 단계는 IFC4 ADD2 TC1 EXPRESS 스키마를 분석하여 후속 Writer와 Reader가 공유할 스키마 메타데이터를 만드는 것이다. 현재 코드는 EXPRESS Lexer와 선언 AST Parser까지만 제공한다. IFC 파일 읽기, 쓰기, 형상 렌더링은 아직 구현되지 않았다.
+공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. 첫 단계는 IFC4 ADD2 TC1 EXPRESS 스키마를 분석하여 후속 Writer와 Reader가 공유할 스키마 메타데이터를 만드는 것이다. 현재 EXPRESS Lexer·선언 AST Parser와 STEP 파일 구조 검사기를 제공한다. IFC Reader·Writer와 일반 형상 해석은 아직 구현되지 않았다.
 
 ## 시작
 
@@ -31,6 +31,26 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 ~~~
 
 현재 IFC4 테스트에서는 ENTITY 776개와 TYPE 397개를 읽었다. 파생속성 62개, 역속성 153개, UNIQUE 4개, WHERE 677개도 추출했다. 이 수치는 파서 회귀 확인용이며 IFC 기능 지원 범위를 뜻하지 않는다.
+
+@ifc-engine/step-inspect의 inspectIfc(source)는 STEP 파일 경계, HEADER, DATA 레코드 및 참조를 구조적으로 검사한다. 반환된 진단은 IFC 스키마 적합성 판정이 아니다.
+
+## 개발용 IFC 파일 테스터
+
+기존 DXF 엔진 테스터의 작업 흐름을 참고하여 별도 Vite·React·Three.js 프론트엔드를 마련했다. 라이브러리의 STEP 구조 검사 패키지를 사용하고 파일 읽기와 분석은 브라우저 워커에서 수행한다.
+
+~~~sh
+npm ci
+npm run dev:tester
+~~~
+
+브라우저에서 http://127.0.0.1:5174/ 를 연다. IFC 파일을 끌어다 놓거나 IFC 열기를 누를 수 있다. 샘플 열기는 합성 IfcTriangulatedFaceSet 예제를 보여준다. Entity 종류·개수, 참조, 오류, HEADER, 원문 레코드를 탐색하고 분석 JSON을 저장할 수 있다. IfcTriangulatedFaceSet의 원시 좌표만 Three.js로 미리 본다.
+
+현재 테스터는 STEP 파일 경계와 레코드·참조의 구조 검사 도구다. EXPRESS 타입 검증, IFC 관계 검증, 배치·단위 변환, 일반 IFC 형상 렌더링은 지원하지 않는다. 샘플 IFC는 뷰포트 검사용 합성 데이터이며 완전한 IFC 프로젝트 예제가 아니다. 파일 크기는 32 MiB, 탐색 가능한 레코드는 50,000개로 제한한다.
+
+~~~sh
+npm run typecheck:tester
+npm run build:tester
+~~~
 
 ## 개발 방향
 

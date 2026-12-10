@@ -8,12 +8,23 @@
     "build": "tsc -b",
     "typecheck": "tsc -b --pretty false",
     "test": "npm run build && node --test",
+    "dev:tester": "vite --config tester/vite.config.mjs",
+    "typecheck:tester": "tsc -p tester/tsconfig.json",
+    "build:tester": "vite build --config tester/vite.config.mjs",
     "references:fetch": "node scripts/references.mjs fetch",
     "references:verify": "node scripts/references.mjs verify",
     "schema:inspect": "node scripts/inspect-schema.mjs"
   },
   "devDependencies": {
-    "typescript": "5.8.3"
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.184.1",
+    "@vitejs/plugin-react": "6.0.2",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "three": "0.184.0",
+    "typescript": "5.8.3",
+    "vite": "8.0.13"
   },
   "engines": {
     "node": ">=22"

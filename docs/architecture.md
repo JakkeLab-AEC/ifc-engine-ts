@@ -4,6 +4,8 @@ IFC4 EXPRESS → 선언 AST → 생성 스키마 → Core Entity Graph → STEP 
 
 현재 구현은 첫 두 단계에 해당한다. EXPRESS 원본의 정확한 버전과 해시는 manifest에 고정한다. Entity와 Type 정의는 수작업으로 복제하지 않고 생성한다.
 
+개발용 tester/는 라이브러리와 분리된 Vite·React·Three.js 앱이다. packages/step-inspect는 STEP Physical File의 파일 경계, HEADER, DATA 레코드와 참조를 구조적으로 검사한다. 테스터의 워커가 파일을 읽고 이 패키지를 호출한다. 현재 메시 미리보기는 tester/ 내부에만 있으며 IfcTriangulatedFaceSet의 좌표를 원시 상태로 표시한다. 후속 Reader/Geometry 구현 시 이 개발 전용 경로를 교체한다.
+
 Core는 원본 Entity와 참조를 유지하여 아직 해석하지 못한 데이터도 재출력할 수 있게 설계한다. Geometry는 Core와 분리하고, Scene IR에서 원본 Entity ID를 역추적할 수 있게 한다. Node.js 환경에서 Three.js 없이 데이터 처리와 Writer가 작동해야 한다.
 
 초기 Writer 대상은 IFC4 ADD2 TC1이다. 프로젝트·단위·공간 구조, 부재 단위의 IfcTriangulatedFaceSet, Pset/Qto를 단계적으로 구현한다. IFC4.3, Reader, 고급 BRep/CSG, Viewer는 후속 범위다.

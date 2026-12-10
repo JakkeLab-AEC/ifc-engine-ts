@@ -1,0 +1,311 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import type { IfcInspection, StepRecord } from "@ifc-engine/step-inspect/source";
+import { IfcViewport } from "./IfcViewport";
+import type { ParseResponse } from "./ifcParseWorker";
+import type { PreviewResult } from "./preview";
+import "./styles.css";
+
+type Tab = "records" | "issues" | "header";
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KiB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
+}
+
+function App() {
+  const workerRef = useRef<Worker | null>(null);
+  const requestRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [inspection, setInspection] = useState<IfcInspection | null>(null);
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("records");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [progressMessage, setProgressMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    const worker = new Worker(new URL("./ifcParseWorker.ts", import.meta.url), { type: "module" });
+    workerRef.current = worker;
+    worker.onmessage = (event: MessageEvent<ParseResponse>) => {
+      const message = event.data;
+      if (message.id !== requestRef.current) return;
+      if (message.type === "progress") {
+        setProgress(message.progress);
+        setProgressMessage(message.message);
+      } else if (message.type === "result") {
+        setInspection(message.inspection);
+        setPreview(message.preview);
+        setProgress(100);
+        setBusy(false);
+        setTab("records");
+      } else {
+        setError(message.message);
+        setBusy(false);
+      }
+    };
+    worker.onerror = () => {
+      setError("분석 워커를 실행하지 못했습니다.");
+      setBusy(false);
+    };
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+    };
+  }, []);
+
+  function openFile(next: File) {
+    if (!/\.(ifc|stp|step)$/i.test(next.name)) {
+      setError("STEP Physical File 형식의 .ifc, .stp 또는 .step 파일을 선택하세요.");
+      return;
+    }
+    setFile(next);
+    setInspection(null);
+    setPreview(null);
+    setSelectedId(null);
+    setQuery("");
+    setError(null);
+    setBusy(true);
+    setProgress(0);
+    setProgressMessage("파일을 준비하는 중");
+    const id = ++requestRef.current;
+    workerRef.current?.postMessage({ id, file: next });
+  }
+
+  async function openSample() {
+    try {
+      setError(null);
+      const response = await fetch("/minimal-tessellation.ifc");
+      if (!response.ok) throw new Error("샘플을 불러오지 못했습니다.");
+      const blob = await response.blob();
+      openFile(new File([blob], "minimal-tessellation.ifc", { type: "text/plain" }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  function saveReport() {
+    if (!inspection || !file) return;
+    const report = {
+      kind: "ifc-engine-ts structural inspection",
+      generatedAt: new Date().toISOString(),
+      source: { name: file.name, sizeBytes: file.size, lastModified: new Date(file.lastModified).toISOString() },
+      schemaIdentifiers: inspection.schemaIdentifiers,
+      header: inspection.header,
+      recordCount: inspection.typeCounts.reduce((total, item) => total + item.count, 0),
+      recordsExported: Math.min(inspection.records.length, 2000),
+      records: inspection.records.slice(0, 2000),
+      typeCounts: inspection.typeCounts,
+      referenceCount: inspection.referenceCount,
+      issues: inspection.issues,
+      truncated: inspection.truncated || inspection.records.length > 2000,
+      preview: {
+        meshCount: preview?.meshes.length ?? 0,
+        triangleCount: preview?.triangleCount ?? 0,
+        skippedCount: preview?.skippedCount ?? 0,
+        notes: preview?.notes ?? [],
+      },
+      note: "This report is a structural inspection, not IFC schema validation. Attach the original IFC separately for full analysis.",
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name.replace(/\.[^.]+$/, "") + "-inspection.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+
+  const selected = useMemo(
+    () => inspection?.records.find((record) => record.id === selectedId) ?? null,
+    [inspection, selectedId],
+  );
+  const filtered = useMemo(() => {
+    if (!inspection) return [];
+    const term = query.trim().toUpperCase();
+    if (!term) return inspection.records;
+    return inspection.records.filter((record) =>
+      record.type.includes(term) || ("#" + record.id).includes(term) || String(record.id) === term,
+    );
+  }, [inspection, query]);
+  const visibleRecords = filtered.slice(0, 500);
+  const errorCount = inspection?.issues.filter((issue) => issue.severity === "error").length ?? 0;
+  const recordCount = inspection?.typeCounts.reduce((total, item) => total + item.count, 0) ?? 0;
+  const status = busy ? "분석 중" : error ? "열기 실패" : inspection
+    ? errorCount > 0 ? "구조 오류 발견" : "구조 검사 완료"
+    : "파일 대기";
+
+  function selectRecord(id: number) {
+    setSelectedId(id);
+    setTab("records");
+  }
+
+  return (
+    <main className="app-shell"
+      onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+      onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        const next = event.dataTransfer.files[0];
+        if (next) openFile(next);
+      }}
+    >
+      <header className="app-header">
+        <div className="brand">
+          <div className="brand-mark">I<span>F</span>C</div>
+          <div><strong>ifc-engine-ts</strong><small>IFC FILE TESTER <span>·</span> DEVELOPMENT</small></div>
+        </div>
+        <div className="header-center">
+          <span className={"status-dot" + (busy ? " active" : errorCount || error ? " danger" : inspection ? " ready" : "")} />
+          <span>{status}</span>
+          {file && <span className="file-chip" title={file.name}>{file.name} · {formatBytes(file.size)}</span>}
+        </div>
+        <div className="header-actions">
+          <button type="button" className="button secondary" onClick={() => void openSample()} disabled={busy}>샘플 열기</button>
+          <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
+          <button type="button" className="button primary" onClick={() => fileInputRef.current?.click()} disabled={busy}>IFC 열기</button>
+          <input ref={fileInputRef} className="visually-hidden" type="file" accept=".ifc,.stp,.step"
+            onChange={(event) => {
+              const next = event.target.files?.[0];
+              if (next) openFile(next);
+              event.target.value = "";
+            }} />
+        </div>
+      </header>
+
+      <div className="app-body">
+        <section className="scene-panel" aria-label="IFC tessellation preview">
+          <IfcViewport meshes={preview?.meshes ?? []} selectedRecordId={selectedId} onSelectRecord={selectRecord} />
+          <div className="scene-top">
+            <span className="eyebrow">PREVIEW / RAW TESSELLATION</span>
+            <strong>{preview?.meshes.length ? preview.meshes.length + " face set · " + preview.triangleCount.toLocaleString() + " triangles" : "형상 미리보기"}</strong>
+          </div>
+          {!preview?.meshes.length && (
+            <div className="scene-empty">
+              <div className="empty-icon">◇</div>
+              <h1>{inspection ? "표시 가능한 삼각 메시가 없습니다" : "IFC 모델을 열어 검사하세요"}</h1>
+              <p>{inspection
+                ? "레코드와 진단 결과는 오른쪽에서 확인할 수 있습니다."
+                : "STEP 구조와 Entity 참조를 살펴보고, 지원되는 삼각 메시를 미리봅니다."}</p>
+              <div className="empty-actions">
+                <button className="button primary" onClick={() => fileInputRef.current?.click()} disabled={busy}>IFC 파일 선택</button>
+                <button className="button ghost" onClick={() => void openSample()} disabled={busy}>샘플로 시작</button>
+              </div>
+            </div>
+          )}
+          <div className="scene-bottom">
+            <span>IFC Z-UP · 회전: 드래그 · 확대: 휠</span>
+            <span>배치·단위 변환 미적용</span>
+          </div>
+        </section>
+
+        <aside className="inspector" aria-label="IFC inspection results">
+          <div className="inspector-head">
+            <div><span className="eyebrow">FILE INSPECTION</span><h2>구조 검사</h2></div>
+            <span className="version-pill">{inspection?.schemaIdentifiers.join(", ") || "NO SCHEMA"}</span>
+          </div>
+          {busy && (
+            <div className="progress-block" role="status" aria-live="polite">
+              <div><strong>{progressMessage}</strong><span>{progress}%</span></div>
+              <div className="progress-track"><div style={{ width: progress + "%" }} /></div>
+            </div>
+          )}
+          {error && <div className="error-banner" role="alert">{error}</div>}
+          <div className="stats">
+            <div><span>DATA 레코드</span><strong>{recordCount.toLocaleString()}</strong></div>
+            <div><span>Entity 종류</span><strong>{inspection?.typeCounts.length ?? 0}</strong></div>
+            <div><span>참조</span><strong>{inspection?.referenceCount.toLocaleString() ?? "0"}</strong></div>
+            <div><span>오류</span><strong className={errorCount ? "text-danger" : ""}>{errorCount}</strong></div>
+          </div>
+          {inspection && (
+            <div className="coverage-note">
+              <strong>검사 범위</strong>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입·형상 배치는 아직 검증하지 않습니다.</p>
+              {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
+              {preview?.notes.map((note) => <p key={note}>{note}</p>)}
+            </div>
+          )}
+          <div className="tabs" role="tablist" aria-label="Inspection sections">
+            <button className={tab === "records" ? "selected" : ""} onClick={() => setTab("records")} role="tab" aria-selected={tab === "records"}>레코드</button>
+            <button className={tab === "issues" ? "selected" : ""} onClick={() => setTab("issues")} role="tab" aria-selected={tab === "issues"}>진단 <em>{inspection?.issues.length ?? 0}</em></button>
+            <button className={tab === "header" ? "selected" : ""} onClick={() => setTab("header")} role="tab" aria-selected={tab === "header"}>헤더</button>
+          </div>
+          <div className="tab-content">
+            {tab === "records" && (
+              <>
+                <div className="search-row">
+                  <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Entity 이름 또는 #ID 검색" aria-label="Search IFC records" disabled={!inspection} />
+                  <span>{filtered.length.toLocaleString()}개</span>
+                </div>
+                {inspection && <div className="type-strip">
+                  {inspection.typeCounts.slice(0, 8).map((item) =>
+                    <button key={item.type} onClick={() => setQuery(item.type)} title={item.type}>
+                      {item.type.replace(/^IFC/, "")}<span>{item.count}</span>
+                    </button>)}
+                </div>}
+                <div className="record-list">
+                  {visibleRecords.map((record) =>
+                    <button key={record.id} className={"record-row" + (record.id === selectedId ? " selected" : "")}
+                      onClick={() => selectRecord(record.id)}>
+                      <span className="record-id">#{record.id}</span>
+                      <span className="record-type">{record.type}</span>
+                      <span className="record-ref">{record.references.length} refs</span>
+                    </button>)}
+                  {filtered.length > visibleRecords.length && <p className="list-note">처음 500개 표시 중입니다. 검색어로 범위를 좁히세요.</p>}
+                  {inspection && filtered.length === 0 && <p className="list-note">일치하는 레코드가 없습니다.</p>}
+                  {!inspection && <p className="list-note">파일을 열면 Entity 레코드가 여기에 나타납니다.</p>}
+                </div>
+                {selected && <RecordDetail record={selected} onSelect={selectRecord} />}
+              </>
+            )}
+            {tab === "issues" && (
+              <div className="issue-list">
+                {inspection?.issues.length ? inspection.issues.map((issue, index) =>
+                  <div className={"issue-card " + issue.severity} key={index}>
+                    <div><strong>{issue.code}</strong><span>{issue.severity.toUpperCase()}</span></div>
+                    <p>{issue.message}</p>
+                    {issue.line && <small>line {issue.line}{issue.recordId ? " · #" + issue.recordId : ""}</small>}
+                  </div>)
+                  : <p className="list-note">구조 검사에서 진단 항목이 없습니다. IFC 스키마 적합성 검증 결과는 아닙니다.</p>}
+              </div>
+            )}
+            {tab === "header" && (
+              <div className="header-list">
+                {inspection?.header.map((item, index) =>
+                  <div className="header-item" key={index}>
+                    <div><strong>{item.name}</strong><small>line {item.line}</small></div>
+                    <pre>{item.raw}</pre>
+                  </div>) ?? <p className="list-note">파일의 HEADER 절을 표시합니다.</p>}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+      {dragging && <div className="drop-overlay">여기에 IFC 파일을 놓으세요</div>}
+    </main>
+  );
+}
+
+function RecordDetail({ record, onSelect }: { record: StepRecord; onSelect: (id: number) => void }) {
+  return (
+    <section className="record-detail">
+      <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
+      <pre>{record.raw}</pre>
+      <div className="reference-list">
+        <strong>참조 {record.references.length}개</strong>
+        {record.references.slice(0, 40).map((id, index) =>
+          <button key={index} onClick={() => onSelect(id)}>#{id}</button>)}
+        {record.references.length > 40 && <span>+{record.references.length - 40}</span>}
+      </div>
+    </section>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<App />);

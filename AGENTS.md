@@ -8,6 +8,7 @@
 6. 새 기능에는 재현 가능한 fixture와 의미 있는 테스트를 추가한다. typecheck, build, 관련 테스트의 실제 결과를 STATUS.md에 기록한다.
 7. 작은 단위로 Git 체크포인트를 남긴다. 불완전한 작업은 실패 원인과 다음 명령을 남긴다.
 8. 공개 저장소 생성, npm 배포, 라이선스 확정 및 다른 앱 적용 전에는 권리와 호환성을 별도로 검토한다.
+9. tester/는 개발 전용 Vite 앱이다. 라이브러리 패키지에서 React, Three.js 또는 DOM을 참조하지 않는다.
 
 ## 현재 명령
 
@@ -18,4 +19,6 @@ npm run references:verify
 npm run typecheck
 npm test
 npm run schema:inspect
+npm run typecheck:tester
+npm run build:tester
 ~~~
