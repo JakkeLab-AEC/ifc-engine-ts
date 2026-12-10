@@ -3,6 +3,7 @@ import { encodeStepString, encodeStepValue, type StepValue } from "@jakkelab-aec
 import { inspectIfc, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
 export { compressIfcGuid, expandIfcGuid } from "./guid.js";
 export { validateStepEntityValues, type ValueValidationIssue, type ValueValidationResult } from "./validate.js";
+export { validateIfcRelationships, type RelationshipIssue } from "./relationships.js";
 
 export interface StepEntity {
   id: number;

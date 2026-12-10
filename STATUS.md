@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 IFC 관계 진단: `validateIfcRelationships`가 공간 분해·중첩 관계의 순환·중복 부모, 공간 포함 중복, 타입 할당 중복을 찾는다. 의도적으로 오류 3개를 넣은 93 DATA 레코드 건물을 테스터에서 8 메시·96 삼각형과 함께 표시하고 사진 2장을 저장했다. JSON 보고서에도 관계 오류가 들어간다. npm test 120/120, 테스터 타입 검사·빌드 통과.
+
 - P1-06 단면 재료 Writer: `createMaterialProfileSetEntities`가 기존 단면 ID에 재료·`IfcMaterialProfile`·집합·Usage·할당 관계를 연속 ID로 작성한다. 90 DATA 레코드 건물 fixture의 SHA-256을 유지하고 기둥 `#34`의 강재 단면을 Reader와 왕복했다. 테스터 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 118/118 통과.
 
 - P1-06 구성 재료 Writer: `createMaterialConstituentSetEntities`가 재료·이름 붙은 구성 요소·분율·집합·할당 관계를 연속 ID로 작성한다. 기존 96 DATA 레코드 건물 fixture를 재생성해 SHA-256을 유지했고 프레임 30%·유리 70%를 Reader와 왕복했다. 테스터 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 117/117 통과.

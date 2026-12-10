@@ -1,0 +1,85 @@
+import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
+import type { StepEntity } from "./index.js";
+
+export interface RelationshipIssue {
+  entityId: number;
+  code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE";
+  message: string;
+}
+
+function reference(value: StepValue | undefined): number | undefined {
+  return value?.kind === "reference" ? value.id : undefined;
+}
+
+function references(value: StepValue | undefined): number[] {
+  return value?.kind === "aggregate" ? value.values.flatMap((item) => item.kind === "reference" ? [item.id] : []) : [];
+}
+
+/** Check IFC relationship rules that depend on more than one entity. Value/type validation is separate. */
+export function validateIfcRelationships(entities: readonly StepEntity[]): RelationshipIssue[] {
+  const issues: RelationshipIssue[] = [];
+  const parents = new Map<number, { parent: number; relation: number }>();
+  const containers = new Map<number, { container: number; relation: number }>();
+  const types = new Map<number, { type: number; relation: number }>();
+
+  for (const entity of entities) {
+    const name = entity.type.toUpperCase();
+    if (name === "IFCRELAGGREGATES" || name === "IFCRELNESTS") {
+      const parent = reference(entity.attributes.RelatingObject);
+      if (parent === undefined) continue;
+      for (const child of references(entity.attributes.RelatedObjects)) {
+        if (child === parent) {
+          issues.push({ entityId: entity.id, code: "AGGREGATE_CYCLE", message: `#${child} decomposes itself` });
+          continue;
+        }
+        const earlier = parents.get(child);
+        if (earlier) {
+          issues.push({ entityId: entity.id, code: "MULTIPLE_DECOMPOSITION",
+            message: `#${child} is already decomposed by #${earlier.parent} in relation #${earlier.relation}` });
+        } else parents.set(child, { parent, relation: entity.id });
+      }
+    } else if (name === "IFCRELCONTAINEDINSPATIALSTRUCTURE") {
+      const container = reference(entity.attributes.RelatingStructure);
+      if (container === undefined) continue;
+      for (const child of references(entity.attributes.RelatedElements)) {
+        const earlier = containers.get(child);
+        if (earlier) {
+          issues.push({ entityId: entity.id, code: "MULTIPLE_CONTAINMENT",
+            message: `#${child} is already contained in #${earlier.container} by relation #${earlier.relation}` });
+        } else containers.set(child, { container, relation: entity.id });
+      }
+    } else if (name === "IFCRELDEFINESBYTYPE") {
+      const type = reference(entity.attributes.RelatingType);
+      if (type === undefined) continue;
+      for (const child of references(entity.attributes.RelatedObjects)) {
+        const earlier = types.get(child);
+        if (earlier) {
+          issues.push({ entityId: entity.id, code: "MULTIPLE_TYPE",
+            message: `#${child} is already typed by #${earlier.type} in relation #${earlier.relation}` });
+        } else types.set(child, { type, relation: entity.id });
+      }
+    }
+  }
+
+  const reportedCycles = new Set<string>();
+  for (const child of parents.keys()) {
+    const path: number[] = [];
+    let current: number | undefined = child;
+    while (current !== undefined) {
+      const repeated = path.indexOf(current);
+      if (repeated >= 0) {
+        const cycle = path.slice(repeated);
+        const key = [...cycle].sort((a, b) => a - b).join(",");
+        if (!reportedCycles.has(key)) {
+          reportedCycles.add(key);
+          issues.push({ entityId: Math.max(...cycle.map((id) => parents.get(id)!.relation)), code: "AGGREGATE_CYCLE",
+            message: `Decomposition cycle among ${cycle.map((id) => `#${id}`).join(" → ")}` });
+        }
+        break;
+      }
+      path.push(current);
+      current = parents.get(current)?.parent;
+    }
+  }
+  return issues;
+}

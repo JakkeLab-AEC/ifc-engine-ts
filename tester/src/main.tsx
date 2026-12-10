@@ -83,7 +83,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "block-building.ifc" | "round-column-building.ifc" | "csg-cylinder-building.ifc" | "csg-cone-building.ifc" | "csg-sphere-building.ifc" | "csg-pyramid-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "t-column-building.ifc" | "l-column-building.ifc" | "u-column-building.ifc" | "z-column-building.ifc" | "c-column-building.ifc" | "trapezium-column-building.ifc" | "faceted-brep-building.ifc" | "brep-void-building.ifc" | "face-surface-building.ifc" | "shell-surface-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc" | "material-profile-building.ifc" | "material-constituent-building.ifc" | "styled-building.ifc" | "transparent-building.ifc" | "feet-building.ifc" | "2d-placement-building.ifc" | "box-building.ifc" | "hollow-column-building.ifc" | "rounded-rectangle-building.ifc" | "property-values-building.ifc" | "quantity-mix-building.ifc" | "bounded-property-building.ifc" | "table-property-building.ifc" | "void-profile-building.ifc" | "material-list-building.ifc" | "indexed-colour-building.ifc" | "polygon-colour-building.ifc" | "swept-disk-building.ifc" | "classification-building.ifc" | "document-building.ifc" | "bent-pipe-building.ifc" | "roof-hole-building.ifc" | "reference-property-building.ifc" | "reference-property-writer-building.ifc" | "complex-property-building.ifc" | "complex-property-writer-building.ifc" | "complex-quantity-building.ifc" | "complex-quantity-writer-building.ifc" | "classification-writer-building.ifc" | "document-writer-building.ifc" | "material-writer-building.ifc" | "material-layer-writer-building.ifc") {
+  async function openSample(name: string) {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -118,12 +118,13 @@ function App() {
         notes: preview?.notes ?? [],
         geometryIssues: preview?.geometryIssues ?? [],
         valueValidation: preview?.valueValidation ?? null,
+        relationshipIssues: preview?.relationshipIssues ?? [],
         propertiesByProduct: preview?.propertiesByProduct ?? {},
         materialsByProduct: preview?.materialsByProduct ?? {},
         classificationsByProduct: preview?.classificationsByProduct ?? {},
         documentsByProduct: preview?.documentsByProduct ?? {},
       },
-      note: "This report includes partial IFC4 STEP value checks, not full IFC schema, WHERE/UNIQUE or relationship validation. Attach the original IFC separately for full analysis.",
+      note: "This report includes partial IFC4 STEP value and relationship checks, not full IFC schema or WHERE/UNIQUE validation. Attach the original IFC separately for full analysis.",
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
@@ -154,7 +155,7 @@ function App() {
   const errorCount = inspection?.issues.filter((issue) => issue.severity === "error").length ?? 0;
   const valueErrorCount = preview?.valueValidation?.issues.length ?? 0;
   const diagnosticCount = (inspection?.issues.length ?? 0) + (preview?.geometryIssues.length ?? 0) +
-    (preview?.valueValidation?.issues.length ?? 0);
+    (preview?.valueValidation?.issues.length ?? 0) + (preview?.relationshipIssues?.length ?? 0);
   const recordCount = inspection?.typeCounts.reduce((total, item) => total + item.count, 0) ?? 0;
   const status = busy ? "분석 중" : error ? "열기 실패" : inspection
     ? errorCount > 0 ? "구조 오류 발견" : valueErrorCount > 0 ? "값 오류 발견" :
@@ -238,6 +239,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("document-building.ifc")} disabled={busy}>문서 참조</button>
           <button type="button" className="button secondary" onClick={() => void openSample("document-writer-building.ifc")} disabled={busy}>문서 Writer</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-profile-building.ifc")} disabled={busy}>단면재료 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("invalid-relationships-building.ifc")} disabled={busy}>관계 오류 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("material-constituent-building.ifc")} disabled={busy}>구성재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("styled-building.ifc")} disabled={busy}>표면색 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("indexed-colour-building.ifc")} disabled={busy}>면별 색상</button>
@@ -308,7 +310,7 @@ function App() {
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 파일은 기본 STEP 속성 값도 부분 검사합니다. WHERE·UNIQUE 규칙과 IFC 관계 적합성은 검사하지 않습니다. 지원되는 IFC4 형상의 배치·프로젝트 길이 단위를 미리보기에 적용합니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 기본 STEP 값과 공간 분해·포함·타입 관계의 중복 및 순환을 부분 검사합니다. WHERE·UNIQUE 규칙은 검사하지 않습니다. 지원되는 IFC4 형상의 배치·프로젝트 길이 단위를 미리보기에 적용합니다.</p>
               {preview?.valueValidation && <p>IFC4 값 검사: 속성 {preview.valueValidation.checkedAttributes.toLocaleString()}개 확인, 오류 {preview.valueValidation.issues.length}개, 미검사 {preview.valueValidation.uncheckedAttributes.length}개.</p>}
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}
@@ -369,7 +371,13 @@ function App() {
                     <p>{issue.message}</p>
                     <small>entity #{issue.entityId} · {issue.path}</small>
                   </div>)}
-                {diagnosticCount === 0 && <p className="list-note">구조·지원 형상·기본 값 검사에서 진단 항목이 없습니다. IFC 전체 적합성 검증 결과는 아닙니다.</p>}
+                {preview?.relationshipIssues?.map((issue, index) =>
+                  <div className="issue-card warning" key={"relationship-" + index}>
+                    <div><strong>{issue.code}</strong><span>IFC4 RELATION</span></div>
+                    <p>{issue.message}</p>
+                    <small>relation #{issue.entityId}</small>
+                  </div>)}
+                {diagnosticCount === 0 && <p className="list-note">구조·지원 형상·기본 값·일부 관계 검사에서 진단 항목이 없습니다. IFC 전체 적합성 검증 결과는 아닙니다.</p>}
               </div>
             )}
             {tab === "header" && (
