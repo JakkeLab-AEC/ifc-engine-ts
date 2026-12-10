@@ -6,7 +6,8 @@ export interface RelationshipIssue {
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
     | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
     | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE" | "PORT_SELF_CONNECTION"
-    | "MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT" | "CONTROL_SELF_REFERENCE";
+    | "MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT" | "CONTROL_SELF_REFERENCE"
+    | "PROCESS_SELF_REFERENCE";
   message: string;
 }
 
@@ -71,6 +72,12 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
       if (control !== undefined && references(entity.attributes.RelatedObjects).includes(control)) {
         issues.push({ entityId: entity.id, code: "CONTROL_SELF_REFERENCE",
           message: `Control #${control} assigns itself in relation #${entity.id}` });
+      }
+    } else if (name === "IFCRELASSIGNSTOPROCESS") {
+      const process = reference(entity.attributes.RelatingProcess);
+      if (process !== undefined && references(entity.attributes.RelatedObjects).includes(process)) {
+        issues.push({ entityId: entity.id, code: "PROCESS_SELF_REFERENCE",
+          message: `Process #${process} assigns itself in relation #${entity.id}` });
       }
     } else if (["IFCRELCONNECTSELEMENTS", "IFCRELCONNECTSPATHELEMENTS",
       "IFCRELCONNECTSWITHREALIZINGELEMENTS"].includes(name)) {

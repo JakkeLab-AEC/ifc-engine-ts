@@ -8,6 +8,7 @@ export { readIfcTypeConnections, type IfcTypeConnection } from "./types.js";
 export { readIfcGroupConnections, type IfcGroupConnection } from "./groups.js";
 export { readIfcProductAssignments, type IfcProductAssignment } from "./products.js";
 export { readIfcControlAssignments, type IfcControlAssignment } from "./controls.js";
+export { readIfcProcessAssignments, type IfcProcessAssignment } from "./processes.js";
 export { readIfcElementConnections, type IfcElementConnection } from "./connections.js";
 export { readIfcPortConnections, type IfcPortConnection } from "./ports.js";
 export { readIfcStructuralActivities, readIfcStructuralConnections, type IfcStructuralActivityConnection, type IfcStructuralConnection } from "./structuralConnections.js";
