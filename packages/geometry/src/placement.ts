@@ -66,8 +66,8 @@ function multiply(a: Matrix4, b: Matrix4): number[] {
   return out;
 }
 
-/** Resolve an IFC4 3D IfcLocalPlacement chain into a column-major world matrix. */
-export function resolveIfcLocalPlacement(entities: readonly StepEntity[], placementId: number): Matrix4 {
+/** Build a cached IFC4 3D placement resolver for one entity graph. */
+export function createIfcPlacementResolver(entities: readonly StepEntity[]): (placementId: number) => Matrix4 {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const visiting = new Set<number>();
   const memo = new Map<number, number[]>();
@@ -84,7 +84,12 @@ export function resolveIfcLocalPlacement(entities: readonly StepEntity[], placem
     memo.set(id, world);
     return world;
   }
-  return resolve(placementId);
+  return (placementId: number) => [...resolve(placementId)];
+}
+
+/** Resolve an IFC4 3D IfcLocalPlacement chain into a column-major world matrix. */
+export function resolveIfcLocalPlacement(entities: readonly StepEntity[], placementId: number): Matrix4 {
+  return createIfcPlacementResolver(entities)(placementId);
 }
 
 /** Return metres per project length unit for supported IFC4 SI units. */

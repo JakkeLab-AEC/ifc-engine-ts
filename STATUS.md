@@ -34,6 +34,7 @@
 - P1-06 초기 구현: `@jakkelab-aec/ifc-properties`가 단일 속성값 Pset과 길이·면적·체적 Qto 및 부재 관계를 생성한다. 건물 fixture에 속성 3개와 수량 3개를 붙인 70개 레코드 IFC의 STEP 왕복을 확인했다. npm test 39/39, 테스터 타입 검사·빌드, 생산 의존성 감사 0건, properties dry-run pack 통과. 배포 후보는 총 9개 패키지다.
 - P3-01 기초 해석: Reader Entity에서 3D `IfcLocalPlacement` 부모 계층과 프로젝트 SI 길이 단위를 계산한다. 회전·이동·밀리미터 변환, 순환 배치 거부, 기존 건물 fixture의 null 선택 슬롯을 테스트했다. npm test 41/41 통과. 2D 배치와 변환 기반 단위는 후속 범위다.
 - IFC GlobalId의 UUID↔22자리 압축 변환을 Writer 패키지에 추가했다. buildingSMART 공개 예시와 경계 UUID를 확인했고 npm test 43/43 통과했다. 실제 모델의 ID는 호출자가 새 UUID로 생성한다.
+- P3-02 초기 해석: 제품의 직접 `IfcTriangulatedFaceSet`과 좌표 목록을 Reader Entity 관계로 찾아 배치·SI 단위를 적용한 세계 미터 메시를 반환한다. PnIndex 간접 인덱스도 처리한다. `scene:inspect` CLI로 건물 8개 메시·96개 삼각형과 RWDesigner 보강빔 2개 메시·88개 삼각형의 경계 상자를 확인했다. npm test 45/45 통과.
 
 ## 현재 범위
 
