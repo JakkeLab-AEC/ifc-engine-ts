@@ -53,6 +53,7 @@
     "demo:reference-property": "npm run build && node scripts/write-reference-property-demo-ifc.mjs fixtures/reference-property-building.ifc",
     "demo:reference-property-writer": "npm run build && node scripts/write-reference-property-writer-demo-ifc.mjs fixtures/reference-property-writer-building.ifc",
       "demo:complex-property": "npm run build && node scripts/write-complex-property-demo-ifc.mjs fixtures/complex-property-building.ifc",
+      "demo:complex-property-writer": "npm run build && node scripts/write-complex-property-writer-demo-ifc.mjs fixtures/complex-property-writer-building.ifc",
     "demo:bounded-property": "npm run build && node scripts/write-bounded-property-demo-ifc.mjs",
     "demo:table-property": "npm run build && node scripts/write-table-property-demo-ifc.mjs",
     "demo:quantity-mix": "npm run build && node scripts/write-quantity-mix-demo-ifc.mjs",

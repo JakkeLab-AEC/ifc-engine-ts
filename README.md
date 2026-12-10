@@ -130,6 +130,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcComplexProperty`는 Pset 안의 중첩 속성 그룹으로 읽어 `children` 계층과 `UsageName`을 보존한다. 테스터의 **중첩 속성** 샘플과 [구현 기록](docs/ifc4-complex-property.md)에서 2단계 건물 속성을 확인할 수 있다.
 
+`createPropertySetEntities`는 `{ kind: "complex", usageName, properties }`로 중첩 속성도 작성한다. `npm run demo:complex-property-writer`와 테스터의 **중첩 속성 Writer** 샘플에서 [작성·왕복 기록](docs/ifc4-complex-property-writer.md)을 재현할 수 있다.
+
 같은 Reader는 `IfcPropertyListValue`와 `IfcPropertyEnumeratedValue`의 같은 타입 값 목록을 순서대로 읽는다. 열거 참조가 있으면 선택 값의 허용 목록 포함 여부를 검사한다. `createPropertySetEntities`도 목록·열거형 속성 Entity를 연속 ID로 작성한다. `npm run demo:property-values`와 테스터의 **목록·열거 속성** 샘플에서 [Writer→Reader 왕복 화면](docs/images/property-values-writer-tester.jpg)을 확인할 수 있다.
 
 타입 객체의 `HasPropertySets`도 `IfcRelDefinesByType` 관계로 따라간다. 각 세트에 `source`와 `typeObjectId`를 표시하며 직접 값과 타입 값을 별도로 보존한다. `npm run demo:typed-properties`는 `FireRating=120min` 타입 Pset을 가진 건물을 만들고, 테스터의 **타입속성 샘플**에서 [실제 화면](docs/images/typed-property-building-tester.jpg)을 확인할 수 있다.

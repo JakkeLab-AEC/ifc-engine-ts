@@ -36,6 +36,33 @@ test("complex properties preserve nested members and diagnose cycles", async () 
   assert.equal(partial.sets[0].entries[0].children[0].children[0].value, "JakkeLab");
 });
 
+test("property builder writes nested complex properties with consecutive ids", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/complex-property-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 67);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "complex-property-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(entities.slice(-7).map((entity) => [entity.id, entity.type]), [
+    [61, "IfcComplexProperty"], [62, "IfcComplexProperty"], [63, "IfcPropertySingleValue"],
+    [64, "IfcPropertySingleValue"], [65, "IfcPropertySingleValue"],
+    [66, "IfcPropertySet"], [67, "IfcRelDefinesByProperties"],
+  ]);
+  const entry = readIfcProductProperties(entities, 24).sets[0].entries[0];
+  assert.deepEqual(entry.children[0].children.map(({ value }) => value), ["JakkeLab", "SL-01"]);
+  const options = { baseId: 61, name: "Pset_Nested", targetIds: [24],
+    setGlobalId: guid(66), relationGlobalId: guid(67) };
+  for (const [value, error] of [
+    [{ kind: "complex", usageName: " ", properties: [{ name: "A", value: { kind: "real", value: 1 } }] }, /complex usage/],
+    [{ kind: "complex", usageName: "valid", properties: [] }, /at least one member/],
+    [{ kind: "complex", usageName: "valid", properties: [
+      { name: "A", value: { kind: "real", value: 1 } }, { name: "A", value: { kind: "real", value: 2 } },
+    ] }, /Duplicate property name/],
+  ]) assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Group", value }] }), error);
+});
+
 test("document links retain reference metadata and type assignment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

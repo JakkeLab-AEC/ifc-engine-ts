@@ -16,6 +16,7 @@ export type PropertyValue =
 
 export type PropertyDefinition = PropertyValue
   | { kind: "reference"; targetId: number; usageName?: string }
+  | { kind: "complex"; usageName: string; properties: readonly PropertySpec[] }
   | { kind: "list"; values: readonly PropertyValue[]; unitId?: number }
   | { kind: "enumerated"; values: readonly PropertyValue[]; allowedValues: readonly PropertyValue[];
       enumerationName: string; unitId?: number }
@@ -112,12 +113,16 @@ function valueList(values: readonly PropertyValue[], label: string): StepValue {
 
 /** Create supported IFC4 properties, one Pset and its relation. */
 export function createPropertySetEntities(options: PropertySetOptions): StepEntity[] {
-  const extra = options.properties.filter((spec) => spec.value.kind === "enumerated").length;
-  checkOptions(options, options.properties.length + extra);
-  const names = new Set<string>();
+  function countProperties(specs: readonly PropertySpec[]): number {
+    return specs.reduce((count, spec) => count + 1 +
+      (spec.value.kind === "enumerated" ? 1 : spec.value.kind === "complex" ? countProperties(spec.value.properties) : 0), 0);
+  }
+  checkOptions(options, countProperties(options.properties));
   const entities: StepEntity[] = [];
-  const propertyIds: number[] = [];
-  for (const spec of options.properties) {
+  function appendProperties(specs: readonly PropertySpec[]): number[] {
+    const names = new Set<string>();
+    const propertyIds: number[] = [];
+    for (const spec of specs) {
     checkName(spec.name, "property");
     if (names.has(spec.name)) throw new Error("Duplicate property name " + spec.name);
     names.add(spec.name);
@@ -125,7 +130,13 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
     propertyIds.push(id);
     const attributes: Record<string, StepValue> = { Name: str(spec.name) };
     if (spec.description !== undefined) attributes.Description = str(spec.description);
-    if (spec.value.kind === "reference") {
+    if (spec.value.kind === "complex") {
+      checkName(spec.value.usageName, "complex usage");
+      if (!spec.value.properties.length) throw new Error("Complex property needs at least one member");
+      entities.push({ id, type: "IfcComplexProperty", attributes });
+      attributes.UsageName = str(spec.value.usageName);
+      attributes.HasProperties = list(appendProperties(spec.value.properties).map(ref));
+    } else if (spec.value.kind === "reference") {
       checkId(spec.value.targetId);
       if (spec.value.usageName !== undefined) {
         if (!spec.value.usageName.trim()) throw new Error("Invalid property reference usage name");
@@ -207,7 +218,10 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
       attributes.NominalValue = nominalValue(spec.value);
       entities.push({ id, type: "IfcPropertySingleValue", attributes });
     }
+    }
+    return propertyIds;
   }
+  const propertyIds = appendProperties(options.properties);
   const setId = options.baseId + entities.length;
   return [...entities,
     { id: setId, type: "IfcPropertySet", attributes: {
