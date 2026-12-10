@@ -35,6 +35,7 @@
     "demo:shell-surface": "npm run build && node scripts/write-shell-surface-demo-ifc.mjs",
     "demo:z-column": "npm run build && node scripts/write-z-column-demo-ifc.mjs",
     "demo:c-column": "npm run build && node scripts/write-c-column-demo-ifc.mjs",
+    "demo:block": "npm run build && node scripts/write-block-demo-ifc.mjs",
     "demo:properties": "npm run build && node scripts/write-properties-building-demo-ifc.mjs",
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",

@@ -62,6 +62,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcShellBasedSurfaceModel`은 여러 열린·닫힌 셸의 평면 면을 제품 메시 하나로 합친다. `npm run demo:shell-surface`는 지붕의 위·아래 단일 면을 서로 다른 열린 셸로 묶은 88 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **다중 셸 샘플**은 8개 메시·88개 삼각형이며 [실제 화면](docs/images/shell-surface-building-tester.jpg)을 저장했다.
 
+`IfcBlock`의 세 길이와 3D 위치를 읽어 닫힌 상자를 만든다. `IfcCsgSolid.TreeRootExpression`이 Block을 가리키는 경로도 지원한다. `npm run demo:block`은 건물 바닥을 CSG Block으로 만든 63 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **Block 샘플**에서 8개 메시·96개 삼각형을 확인할 수 있으며 [실제 화면](docs/images/block-building-tester.jpg)을 저장했다.
+
 직선 모서리 `IfcZShapeProfileDef` 압출도 지원한다. `npm run demo:z-column`은 서로 반대 방향으로 뻗는 플랜지를 가진 Z형강 기둥 건물을 만들며 테스터의 **Z형강 샘플**에서 9개 메시·124개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/z-column-building-tester.jpg)을 저장했다. 양수 모서리 반경은 미지원 진단으로 보고한다.
 
 직선 모서리 `IfcCShapeProfileDef` 압출도 지원한다. `npm run demo:c-column`은 안쪽으로 접힌 두 립을 가진 C형강 기둥 건물을 만들며 테스터의 **C형강 샘플**에서 9개 메시·140개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/c-column-building-tester.jpg)을 저장했다. 립 길이가 벽 두께 이하인 경우와 양수 내부 필렛 반경은 진단한다.

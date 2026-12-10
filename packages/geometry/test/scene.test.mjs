@@ -171,6 +171,36 @@ test("rectangle extrusion uses profile, solid and product placements in world me
   assert.throws(() => resolveIfcProductMeshes(invalidProfile), /AREA profile/);
 });
 
+test("IfcCsgSolid block fixture uses primitive corner and product placement", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/block-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 63);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "block-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 96);
+  const floor = meshes.find((mesh) => mesh.productId === 24);
+  assert.equal(floor?.itemId, 21);
+  assert.equal(floor?.sourceItemId, 63);
+  assert.equal(floor?.itemType, "IfcBlock");
+  assert.equal(floor?.closed, true);
+  assert.deepEqual(floor?.points[0], [0, 0, -0.25]);
+  assert.deepEqual(floor?.points[6], [8, 6, 0]);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const invalid = entities.map((item) => item.id === 63 ? {
+    ...item, attributes: { ...item.attributes, ZLength: real(0) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /Invalid IfcBlock ZLength/);
+  const direct = entities.map((item) => item.id === 21 ? {
+    ...item, type: "IfcBlock", attributes: entities.find((entry) => entry.id === 63).attributes,
+  } : item);
+  assert.equal(resolveIfcProductMeshes(direct).find((mesh) => mesh.productId === 24)?.sourceItemId, 21);
+});
+
 test("circle profile extrusion creates a closed column mesh", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
