@@ -7,6 +7,7 @@ import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { writeStepFile } from "../packages/step-writer/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
 import { inspectIfc } from "../packages/step-inspect/dist/index.js";
+import { createTriangulatedRepresentation, transformTessellation } from "../packages/geometry/dist/index.js";
 
 const ref = (id) => ({ kind: "reference", id });
 const str = (value) => ({ kind: "string", value });
@@ -89,19 +90,6 @@ function nodeMatrix(node) {
     tx, ty, tz, 1,
   ];
 }
-function transform(matrix, coordinates, scale) {
-  const points = [];
-  for (let i = 0; i < coordinates.length; i += 3) {
-    const [x, y, z] = coordinates.slice(i, i + 3);
-    points.push([
-      (matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12]) * scale,
-      (matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13]) * scale,
-      (matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14]) * scale,
-    ]);
-  }
-  return points;
-}
-
 /** Static triangle meshes only. World transforms are baked into metre coordinates. */
 export function extractGltfMeshes(document, { scale = 1 } = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");
@@ -126,9 +114,11 @@ export function extractGltfMeshes(document, { scale = 1 } = {}) {
           readAccessor(document, buffers, primitive.indices, "INDEX");
         if (indices.length % 3 !== 0 || indices.some((i) => i >= positions.length / 3))
           throw new Error("Invalid triangle indices");
-        meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`,
-          points: transform(world, positions, scale), triangles: Array.from({ length: indices.length / 3 }, (_, i) =>
-            indices.slice(i * 3, i * 3 + 3).map((v) => v + 1)) });
+        const geometry = transformTessellation({
+          points: Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3)),
+          triangles: Array.from({ length: indices.length / 3 }, (_, i) => indices.slice(i * 3, i * 3 + 3).map((v) => v + 1)),
+        }, { matrix: world, unitScale: scale });
+        meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`, ...geometry });
       }
     }
     for (const child of node.children ?? []) walk(child, world);
@@ -163,10 +153,7 @@ export function writeGltfIfc(document, model, options = {}) {
   const products = [];
   for (const [index, mesh] of meshes.entries()) {
     const base = 17 + index * 5;
-    entities.push(entity(base, "IfcCartesianPointList3D", { CoordList: list(mesh.points.map((point) => list(point.map(real)))) }));
-    entities.push(entity(base + 1, "IfcTriangulatedFaceSet", { Coordinates: ref(base), Closed: en("F"), CoordIndex: list(mesh.triangles.map((row) => list(row.map(integer)))) }));
-    entities.push(entity(base + 2, "IfcShapeRepresentation", { ContextOfItems: ref(3), RepresentationIdentifier: str("Body"), RepresentationType: str("Tessellation"), Items: list([ref(base + 1)]) }));
-    entities.push(entity(base + 3, "IfcProductDefinitionShape", { Representations: list([ref(base + 2)]) }));
+    entities.push(...createTriangulatedRepresentation(mesh, { baseId: base, contextId: 3, closed: false }));
     entities.push(rootEntity(base + 4, "IfcBuildingElementProxy", { Name: str(mesh.name), ObjectPlacement: ref(16), Representation: ref(base + 3), PredefinedType: en("NOTDEFINED") }));
     products.push(base + 4);
   }

@@ -6,6 +6,7 @@
     { "path": "./packages/schema-model" },
     { "path": "./packages/step-codec" },
     { "path": "./packages/step-writer" },
+    { "path": "./packages/geometry" },
     { "path": "./packages/step-reader" },
     { "path": "./packages/sdk" }
   ]

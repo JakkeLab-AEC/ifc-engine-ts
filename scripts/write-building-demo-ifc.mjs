@@ -6,6 +6,7 @@ import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { writeStepFile } from "../packages/step-writer/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
 import { inspectIfc } from "../packages/step-inspect/dist/index.js";
+import { createTriangulatedRepresentation } from "../packages/geometry/dist/index.js";
 
 const root = resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
@@ -78,18 +79,7 @@ for (const [index, [name, min, max]] of components.entries()) {
     [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
     [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
   ];
-  entities.push(entity(base, "IfcCartesianPointList3D", {
-    CoordList: aggregate(points.map((point) => aggregate(point.map(real)))),
-  }));
-  entities.push(entity(base + 1, "IfcTriangulatedFaceSet", {
-    Coordinates: ref(base), Closed: enumeration("T"),
-    CoordIndex: aggregate(triangles.map((row) => aggregate(row.map(integer)))),
-  }));
-  entities.push(entity(base + 2, "IfcShapeRepresentation", {
-    ContextOfItems: ref(3), RepresentationIdentifier: str("Body"),
-    RepresentationType: str("Tessellation"), Items: aggregate([ref(base + 1)]),
-  }));
-  entities.push(entity(base + 3, "IfcProductDefinitionShape", { Representations: aggregate([ref(base + 2)]) }));
+  entities.push(...createTriangulatedRepresentation({ points, triangles }, { baseId: base, contextId: 3, closed: true }));
   entities.push(rootEntity(base + 4, "IfcBuildingElementProxy", {
     Name: str(name), ObjectPlacement: ref(19), Representation: ref(base + 3),
     PredefinedType: enumeration("NOTDEFINED"),

@@ -3,7 +3,7 @@ import test from "node:test";
 import * as sdk from "@jakkelab-aec/ifc-engine-ts";
 
 test("the published SDK entry exposes the parser, model, inspector, reader and writer", () => {
-  for (const name of ["parseSchema", "compileSchema", "inspectIfc", "readStepFile", "writeStepFile"]) {
+  for (const name of ["parseSchema", "compileSchema", "inspectIfc", "readStepFile", "writeStepFile", "createTriangulatedRepresentation"]) {
     assert.equal(typeof sdk[name], "function", name);
   }
 });

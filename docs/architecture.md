@@ -15,3 +15,5 @@ packages/step-writer는 생성된 Entity 슬롯과 codec을 사용해 단순 STE
 packages/step-reader는 구조 검사 결과의 위치별 값을 생성 스키마 슬롯에 연결한다. 알 수 없는 Entity 레코드는 별도 목록에 정규화 텍스트와 원문 구간을 함께 남기고 Writer의 `opaqueRecords` 옵션으로 재출력할 수 있다. Writer는 불투명 레코드의 구문·ID·참조와 정규화 텍스트 일치를 다시 검사한다. 레코드 내부 주석은 보존하지만 HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아직 달성하지 않았다.
 
 초기 Writer 대상은 IFC4 ADD2 TC1이다. 결정적 예제 스크립트가 프로젝트·SI 단위·대지·건물·층·부재 포함 관계와 IfcTriangulatedFaceSet 형상을 작성한다. 이는 STEP 구조와 Reader/Writer 왕복을 검증하는 합성 fixture다. Pset/Qto, 속성 타입·관계 제약 검사, IFC4.3, 고급 BRep/CSG와 독립 Viewer는 후속 범위다.
+
+packages/geometry는 Three.js 없이 좌표·삼각 인덱스·아핀 행렬을 검증하고 세계 좌표로 변환한다. 반사 행렬에서는 winding을 뒤집고 IFC4 삼각 메시 표현을 구성한다. 예제 Writer와 glTF CLI가 이 공통 함수를 사용한다. 아직 일반 IFC ObjectPlacement를 읽어 해석하거나 형상 표면의 닫힘 여부를 계산하지 않는다.
