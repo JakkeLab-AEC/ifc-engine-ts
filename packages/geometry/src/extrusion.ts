@@ -2,6 +2,7 @@ import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type TriangleMesh } from "./index.js";
 import { resolveIfcAxis2Placement3D } from "./placement.js";
+import { triangulateSimplePolygon } from "./polygon.js";
 
 function record(byId: Map<number, StepEntity>, value: StepValue | undefined, type: string): StepEntity {
   const entity = value?.kind === "reference" ? byId.get(value.id) : undefined;
@@ -24,7 +25,7 @@ function positive(value: StepValue | undefined, label: string): number {
   return value.value;
 }
 
-function convexClosedPolyline(byId: Map<number, StepEntity>, curve: StepValue | undefined):
+function closedPolyline(byId: Map<number, StepEntity>, curve: StepValue | undefined):
   Array<readonly [number, number]> {
   const polyline = record(byId, curve, "IfcPolyline");
   const pointsValue = polyline.attributes.Points;
@@ -45,17 +46,11 @@ function convexClosedPolyline(byId: Map<number, StepEntity>, curve: StepValue | 
   }, 0);
   if (Math.abs(area2) < 1e-12) throw new Error("Degenerate polyline profile");
   if (area2 < 0) vertices.reverse();
-  for (let index = 0; index < vertices.length; index++) {
-    const a = vertices[index];
-    const b = vertices[(index + 1) % vertices.length];
-    const c = vertices[(index + 2) % vertices.length];
-    const turn = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-    if (turn <= 1e-12) throw new Error("Non-convex or degenerate polyline profile");
-  }
+  triangulateSimplePolygon(vertices as Array<[number, number]>);
   return vertices as Array<[number, number]>;
 }
 
-/** Tessellate IFC4 rectangle, ellipse, circle and convex polyline profile extrusions. */
+/** Tessellate IFC4 rectangle, ellipse, circle and simple polyline profile extrusions. */
 export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
@@ -83,7 +78,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
       const angle = index * 2 * Math.PI / 32;
       return [radiusX * Math.cos(angle), radiusY * Math.sin(angle)];
     });
-  })() : convexClosedPolyline(byId, profile.attributes.OuterCurve);
+  })() : closedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
     .attributes.DirectionRatios, 3, "extrusion direction");
@@ -112,8 +107,11 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     [x + displacement[0], y + displacement[1], z + displacement[2]] as Point3)];
   const count = corners.length;
   const triangles: Array<readonly [number, number, number]> = [];
-  for (let index = 2; index < count; index++) {
-    triangles.push([1, index + 1, index], [count + 1, count + index, count + index + 1]);
+  const caps = profileType === "IFCARBITRARYCLOSEDPROFILEDEF" ?
+    triangulateSimplePolygon(outline) : Array.from({ length: count - 2 }, (_, index) =>
+      [0, index + 1, index + 2] as const);
+  for (const [a, b, c] of caps) {
+    triangles.push([a + 1, c + 1, b + 1], [count + a + 1, count + b + 1, count + c + 1]);
   }
   for (let index = 0; index < count; index++) {
     const a = index + 1;

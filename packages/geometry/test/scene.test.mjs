@@ -264,7 +264,29 @@ test("convex closed polyline profile extrudes a five-sided building column", asy
   const concave = entities.map((item) => item.id === 75 ? {
     ...item, attributes: { Coordinates: aggregate([real(0), real(0)]) },
   } : item);
-  assert.throws(() => resolveIfcProductMeshes(concave), /Non-convex/);
+  const indentedColumn = resolveIfcProductMeshes(concave).find((item) => item.productId === 72);
+  assert.equal(indentedColumn?.triangles.length, 16);
+  assert.deepEqual(indentedColumn?.points[2], [4, -1, 0]);
+  const selfIntersecting = entities.map((item) => item.id === 78 ? {
+    ...item, attributes: { Points: aggregate([ref(73), ref(75), ref(74), ref(76), ref(77), ref(73)]) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(selfIntersecting), /polygon outline/);
+});
+
+test("concave closed profile building fixture round-trips without filling its notch", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/concave-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "concave-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const products = resolveIfcProductMeshes(entities);
+  assert.equal(products.length, 9);
+  assert.equal(products.reduce((sum, item) => sum + item.triangles.length, 0), 112);
+  const column = products.find((item) => item.productId === 72);
+  assert.deepEqual(column?.points[2], [4, -1, 0]);
+  assert.equal(column?.triangles.length, 16);
 });
 
 test("scene report preserves valid building meshes when one product fails", async () => {
