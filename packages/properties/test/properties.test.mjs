@@ -90,3 +90,22 @@ test("property reader reports unsupported members without hiding valid values", 
   assert.match(result.issues[0], /Unsupported property #2/);
   assert.deepEqual(readIfcProductProperties(mixed, 25).sets, []);
 });
+
+test("type relationship contributes an inherited Pset beside direct Pset and Qto", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/typed-properties-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 74);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "typed-properties-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductProperties(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.sets.map((set) => [set.name, set.source, set.typeObjectId ?? null]), [
+    ["Pset_TestSlab", "direct", null], ["BaseQuantities", "direct", null],
+    ["Pset_TypeFire", "type", 73],
+  ]);
+  assert.deepEqual(result.sets[2].entries.map((entry) => [entry.name, entry.value]), [["FireRating", "120min"]]);
+  assert.deepEqual(readIfcProductProperties(entities, 29).sets, []);
+});

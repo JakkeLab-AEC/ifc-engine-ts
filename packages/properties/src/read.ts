@@ -14,6 +14,8 @@ export interface IfcPropertySet {
   id: number;
   name: string;
   kind: "property-set" | "element-quantity";
+  source: "direct" | "type";
+  typeObjectId?: number;
   entries: IfcPropertyEntry[];
 }
 
@@ -47,26 +49,22 @@ function nominal(value: StepValue | undefined): { type: string; value: IfcProper
   return null;
 }
 
-/** Read direct IFC4 Pset/Qto relationships for one product without converting stored quantity units. */
+/** Read direct and type-level IFC4 Pset/Qto values without converting stored quantity units. */
 export function readIfcProductProperties(entities: readonly StepEntity[], productId: number): IfcProductProperties {
   if (!Number.isSafeInteger(productId) || productId < 1) throw new Error("Invalid IFC product id");
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const result: IfcProductProperties = { productId, sets: [], issues: [] };
-  for (const relation of entities) {
-    if (relation.type.toUpperCase() !== "IFCRELDEFINESBYPROPERTIES") continue;
-    const targets = refs(relation.attributes.RelatedObjects);
-    if (!targets?.includes(productId)) continue;
-    const definitionId = relation.attributes.RelatingPropertyDefinition;
-    const definition = definitionId?.kind === "reference" ? byId.get(definitionId.id) : undefined;
-    if (!definition) { result.issues.push(`Relation #${relation.id} has no property definition`); continue; }
+  function appendDefinition(definition: StepEntity | undefined, source: "direct" | "type", sourceId: number,
+    typeObjectId?: number): void {
+    if (!definition) { result.issues.push(`Source #${sourceId} has no property definition`); return; }
     const type = definition.type.toUpperCase();
     const kind = type === "IFCPROPERTYSET" ? "property-set" :
       type === "IFCELEMENTQUANTITY" ? "element-quantity" : null;
-    if (!kind) { result.issues.push(`Unsupported property definition #${definition.id} ${definition.type}`); continue; }
+    if (!kind) { result.issues.push(`Unsupported property definition #${definition.id} ${definition.type}`); return; }
     const ids = refs(kind === "property-set" ? definition.attributes.HasProperties : definition.attributes.Quantities);
-    if (!ids) { result.issues.push(`Invalid property members at #${definition.id}`); continue; }
+    if (!ids) { result.issues.push(`Invalid property members at #${definition.id}`); return; }
     const set: IfcPropertySet = { id: definition.id, name: text(definition.attributes.Name) ?? `#${definition.id}`,
-      kind, entries: [] };
+      kind, source, ...(typeObjectId ? { typeObjectId } : {}), entries: [] };
     for (const id of ids) {
       const entry = byId.get(id);
       if (!entry) { result.issues.push(`Missing property or quantity #${id}`); continue; }
@@ -95,6 +93,25 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
       }
     }
     result.sets.push(set);
+  }
+  for (const relation of entities) {
+    if (relation.type.toUpperCase() !== "IFCRELDEFINESBYPROPERTIES") continue;
+    if (!refs(relation.attributes.RelatedObjects)?.includes(productId)) continue;
+    const definitionId = relation.attributes.RelatingPropertyDefinition;
+    appendDefinition(definitionId?.kind === "reference" ? byId.get(definitionId.id) : undefined,
+      "direct", relation.id);
+  }
+  for (const relation of entities) {
+    if (relation.type.toUpperCase() !== "IFCRELDEFINESBYTYPE") continue;
+    if (!refs(relation.attributes.RelatedObjects)?.includes(productId)) continue;
+    const typeId = relation.attributes.RelatingType;
+    const typeObject = typeId?.kind === "reference" ? byId.get(typeId.id) : undefined;
+    if (!typeObject) { result.issues.push(`Relation #${relation.id} has no type object`); continue; }
+    const sets = typeObject.attributes.HasPropertySets;
+    if (!sets || sets.kind === "null") continue;
+    const ids = refs(sets);
+    if (!ids) { result.issues.push(`Invalid type property sets at #${typeObject.id}`); continue; }
+    for (const id of ids) appendDefinition(byId.get(id), "type", typeObject.id, typeObject.id);
   }
   return result;
 }

@@ -76,6 +76,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductProperties(entities, productId)`는 제품에 직접 연결된 Pset/Qto의 단일 속성값과 길이·면적·체적 수량을 읽고 미지원 항목을 진단한다. 숫자는 IFC에 저장된 단위 그대로 반환한다. `npm run demo:properties`는 바닥에 Pset·Qto 2개와 항목 6개를 붙인 건물을 만든다. 테스터의 **속성 샘플**에서 `#24` 제품을 선택하면 [Pset 화면](docs/images/property-set-building-tester.jpg)과 [Qto 화면](docs/images/quantity-set-building-tester.jpg)을 볼 수 있다.
 
+타입 객체의 `HasPropertySets`도 `IfcRelDefinesByType` 관계로 따라간다. 각 세트에 `source`와 `typeObjectId`를 표시하며 직접 값과 타입 값을 별도로 보존한다. `npm run demo:typed-properties`는 `FireRating=120min` 타입 Pset을 가진 건물을 만들고, 테스터의 **타입속성 샘플**에서 [실제 화면](docs/images/typed-property-building-tester.jpg)을 확인할 수 있다.
+
 `compressIfcGuid(crypto.randomUUID())`는 표준 UUID를 22자리 IFC GlobalId로 변환한다. `expandIfcGuid`는 역변환한다. 데모 fixture의 고정 ID는 재현성 확보용이므로 서로 다른 실제 모델에서는 새 UUID를 생성해야 한다.
 
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.

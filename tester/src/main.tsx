@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -187,6 +187,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("concave-face-building.ifc")} disabled={busy}>오목 면 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("i-column-building.ifc")} disabled={busy}>I형강 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("building-properties.ifc")} disabled={busy}>속성 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
@@ -341,7 +342,7 @@ function RecordDetail({ record, onSelect, properties }: { record: StepRecord; on
       </div>
       {properties && <div className="property-groups">
         {properties.sets.map((set) => <section className="property-set" key={set.id}>
-          <h4>{set.name} <span>#{set.id} · {set.kind === "property-set" ? "PSET" : "QTO"}</span></h4>
+          <h4>{set.name} <span>#{set.id} · {set.kind === "property-set" ? "PSET" : "QTO"}{set.source === "type" ? ` · type #${set.typeObjectId}` : " · direct"}</span></h4>
           {set.entries.map((entry) => <div className="property-entry" key={entry.id}>
             <span>{entry.name}<small>{entry.type}{entry.unitId ? ` · unit #${entry.unitId}` : ""}</small></span>
             <strong>{entry.value === null ? "$" : String(entry.value)}</strong>

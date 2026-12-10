@@ -50,6 +50,7 @@
 - P1-05 오목 다각형 면: `IfcPolygonalFaceSet`의 평면 `IfcIndexedPolygonalFace`를 Newell 법선·주축 투영 후 귀 절단으로 삼각화한다. 61 DATA 레코드의 오목 지붕 fixture는 8 메시·87 삼각형, 값 오류 0개이며 지붕 면적은 36㎡다. 테스터에서 실제 지붕 파임을 표시하고 `docs/images/concave-face-building-tester.jpg`를 저장했다. npm test 60/60, 테스터 타입 검사 통과.
 - P1-05 I형강 단면 압출: 직선 모서리 `IfcIShapeProfileDef`의 12점 외곽선을 삼각화한다. I형강 기둥 건물 fixture는 72 DATA 레코드·9 메시·140 삼각형, 값 오류 0개이며 단면적은 0.2304㎡다. 테스터에서 기둥을 확인하고 `docs/images/i-column-building-tester.jpg`를 저장했다. npm test 61/61 통과. 양수 모서리 반경과 플랜지 경사는 명시적으로 진단한다.
 - P1-06 Pset/Qto 읽기: `IfcRelDefinesByProperties`를 따라 단일 속성값과 길이·면적·체적 수량을 읽는 API를 추가했다. 미지원 항목은 진단하면서 유효한 항목을 유지한다. 70 DATA 레코드·8 메시·96 삼각형 건물 fixture에서 Pset/Qto 2개·항목 6개, 값 오류 0개를 확인했다. 테스터에서 `#24` 제품 선택 시 속성·수량이 표시되며 실제 화면 2장을 저장했다. npm test 62/62, 테스터 타입 검사 통과.
+- P1-06 타입 속성 상속: `IfcRelDefinesByType`과 `IfcTypeObject.HasPropertySets`를 따라 제품의 타입 Pset을 읽고 직접 값과 출처를 분리한다. 74 DATA 레코드 건물 fixture는 직접 2세트·타입 1세트·항목 7개, 값 오류 0개다. 테스터에서 `FireRating=120min`과 `type #73`을 확인하고 `docs/images/typed-property-building-tester.jpg`를 저장했다. npm test 63/63 통과.
 
 ## 현재 범위
 
