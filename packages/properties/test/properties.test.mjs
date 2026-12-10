@@ -88,7 +88,7 @@ test("property reader reports unsupported members without hiding valid values", 
   } : item);
   const result = readIfcProductProperties(mixed, 24);
   assert.deepEqual(result.sets[0].entries.map((entry) => entry.name), ["A"]);
-  assert.match(result.issues[0], /Unsupported property #2/);
+  assert.match(result.issues[0], /Invalid table value at #2/);
   assert.deepEqual(readIfcProductProperties(mixed, 25).sets, []);
 });
 
@@ -203,6 +203,29 @@ test("bounded properties retain typed bounds and optional set point", async () =
     kind: "bounded", lower: { kind: "real", value: 1 }, upper: { kind: "real", value: 3 },
     setPoint: { kind: "real", value: 4 },
   } }] }), /outside bounds/);
+});
+
+test("table properties retain paired typed values and interpolation", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/table-property-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "table-property-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(readIfcProductProperties(entities, 24).sets[0].entries[0].table, {
+    definingType: "IFCREAL", definedType: "IFCREAL", rows: [[0, 0], [1, 10], [2, 20]],
+    expression: "y = 10x", curveInterpolation: "LINEAR",
+  });
+  const options = { baseId: 1, name: "Table", targetIds: [24], setGlobalId: guid(1), relationGlobalId: guid(2) };
+  for (const [definingValues, definedValues, error] of [
+    [[], [], /at least one/],
+    [[{ kind: "real", value: 1 }], [], /equal length/],
+    [[{ kind: "real", value: 1 }, { kind: "real", value: 1 }],
+      [{ kind: "real", value: 2 }, { kind: "real", value: 3 }], /Duplicate table defining/],
+  ]) assert.throws(() => createPropertySetEntities({ ...options, properties: [{ name: "Bad", value: {
+    kind: "table", definingValues, definedValues,
+  } }] }), error);
 });
 
 test("type relationship contributes an inherited Pset beside direct Pset and Qto", async () => {

@@ -14,7 +14,10 @@ export type PropertyDefinition = PropertyValue
   | { kind: "list"; values: readonly PropertyValue[]; unitId?: number }
   | { kind: "enumerated"; values: readonly PropertyValue[]; allowedValues: readonly PropertyValue[];
       enumerationName: string; unitId?: number }
-  | { kind: "bounded"; lower?: PropertyValue; upper?: PropertyValue; setPoint?: PropertyValue; unitId?: number };
+  | { kind: "bounded"; lower?: PropertyValue; upper?: PropertyValue; setPoint?: PropertyValue; unitId?: number }
+  | { kind: "table"; definingValues: readonly PropertyValue[]; definedValues: readonly PropertyValue[];
+      expression?: string; definingUnitId?: number; definedUnitId?: number;
+      curveInterpolation?: "LINEAR" | "LOG_LINEAR" | "LOG_LOG" | "NOTDEFINED" };
 
 export interface PropertySpec {
   name: string;
@@ -148,6 +151,26 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
         enumerationAttributes.Unit = ref(spec.value.unitId);
       }
       entities.push({ id: enumerationId, type: "IfcPropertyEnumeration", attributes: enumerationAttributes });
+    } else if (spec.value.kind === "table") {
+      const { definingValues, definedValues, definingUnitId, definedUnitId, expression, curveInterpolation } = spec.value;
+      if (definingValues.length !== definedValues.length) throw new Error("Property table columns must have equal length");
+      const defining = valueList(definingValues, "Table defining values");
+      const defined = valueList(definedValues, "Table defined values");
+      if (new Set((defining as { values: StepValue[] }).values.map((value) => JSON.stringify(value))).size !== definingValues.length) {
+        throw new Error("Duplicate table defining value");
+      }
+      attributes.DefiningValues = defining;
+      attributes.DefinedValues = defined;
+      if (expression !== undefined) attributes.Expression = str(expression);
+      if (definingUnitId !== undefined) { checkId(definingUnitId); attributes.DefiningUnit = ref(definingUnitId); }
+      if (definedUnitId !== undefined) { checkId(definedUnitId); attributes.DefinedUnit = ref(definedUnitId); }
+      if (curveInterpolation !== undefined) {
+        if (!["LINEAR", "LOG_LINEAR", "LOG_LOG", "NOTDEFINED"].includes(curveInterpolation)) {
+          throw new Error("Invalid table curve interpolation");
+        }
+        attributes.CurveInterpolation = { kind: "enum", value: curveInterpolation };
+      }
+      entities.push({ id, type: "IfcPropertyTableValue", attributes });
     } else if (spec.value.kind === "bounded") {
       const { lower, upper, setPoint, unitId } = spec.value;
       const bounds = [lower, upper, setPoint].filter((value): value is PropertyValue => value !== undefined);

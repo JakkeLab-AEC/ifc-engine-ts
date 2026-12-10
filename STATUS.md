@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 표 속성: `IfcPropertyTableValue` Writer/Reader에 동일 길이의 정의·결과 열, 같은 열의 IFC 타입 일치, 정의값 중복 검사를 추가했다. 표현식·단위 참조·보간 enum을 보존하며 테스터에서 `LoadCurve`의 세 값 쌍을 표시한다. 63 DATA 레코드·8 메시·96 삼각형 fixture의 IFC4 값 오류 0개, `docs/images/table-property-building-tester.jpg` 저장, npm test 95/95 및 테스터 타입 검사·빌드 통과.
+
 - P1-06 범위 속성: `IfcPropertyBoundedValue` Writer/Reader를 구현했다. 같은 IFC 값 타입과 숫자 경계·기준값 검사를 적용하고 저장 단위의 상한·하한·기준값을 테스터에 표시한다. `bounded-property-building.ifc`의 64 DATA 레코드·8 메시·96 삼각형, IFC4 값 오류 0개를 확인하고 `docs/images/bounded-property-building-tester.jpg`를 저장했다. npm test 94/94 및 테스터 타입 검사·빌드 통과.
 
 - P1-06 Qto 개수·중량·시간: `IfcQuantityCount`, `IfcQuantityWeight`, `IfcQuantityTime`의 Writer/Reader를 추가했다. Writer는 0 이상 유한한 수를 요구하고 Reader는 저장 단위를 유지한다. `quantity-mix-building.ifc`의 73 DATA 레코드와 바닥의 수량 6개를 왕복 확인했다. 테스터에서 8 메시·96 삼각형과 `PanelCount=4`, `Mass=1250`, `InstallTime=7.5`, IFC4 값 오류 0개를 확인해 `docs/images/quantity-mix-building-tester.jpg`를 저장했다. npm test 93/93 및 테스터 타입 검사·빌드 통과.

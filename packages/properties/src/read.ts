@@ -10,6 +10,9 @@ export interface IfcPropertyEntry {
   unitId?: number;
   enumerationId?: number;
   bounds?: { lower?: string | number | boolean; upper?: string | number | boolean };
+  table?: { definingType: string; definedType: string;
+    rows: readonly (readonly [string | number | boolean, string | number | boolean])[];
+    expression?: string; definingUnitId?: number; definedUnitId?: number; curveInterpolation?: string };
 }
 
 export interface IfcPropertySet {
@@ -101,6 +104,25 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
             bounds: { ...(lower?.value !== null ? { lower: lower?.value as string | number | boolean } : {}),
               ...(upper?.value !== null ? { upper: upper?.value as string | number | boolean } : {}) },
             ...(unit?.kind === "reference" ? { unitId: unit.id } : {}) });
+        } else if (propertyType === "IFCPROPERTYTABLEVALUE") {
+          const defining = valueList(entry.attributes.DefiningValues);
+          const defined = valueList(entry.attributes.DefinedValues);
+          if (!defining || !defined || defining.value.length !== defined.value.length ||
+            new Set(defining.value.map((value) => JSON.stringify(value))).size !== defining.value.length) {
+            result.issues.push(`Invalid table value at #${id}`); continue;
+          }
+          const definingUnit = entry.attributes.DefiningUnit;
+          const definedUnit = entry.attributes.DefinedUnit;
+          const expression = text(entry.attributes.Expression);
+          const interpolation = entry.attributes.CurveInterpolation;
+          set.entries.push({ id, name, type: "IfcPropertyTableValue", value: null, table: {
+            definingType: defining.type, definedType: defined.type,
+            rows: defining.value.map((value, index) => [value, defined.value[index]!] as const),
+            ...(expression !== null ? { expression } : {}),
+            ...(definingUnit?.kind === "reference" ? { definingUnitId: definingUnit.id } : {}),
+            ...(definedUnit?.kind === "reference" ? { definedUnitId: definedUnit.id } : {}),
+            ...(interpolation?.kind === "enum" ? { curveInterpolation: interpolation.value } : {}),
+          } });
         } else if (propertyType === "IFCPROPERTYLISTVALUE" || propertyType === "IFCPROPERTYENUMERATEDVALUE") {
           const valueAttribute = propertyType === "IFCPROPERTYLISTVALUE" ? "ListValues" : "EnumerationValues";
           const values = entry.attributes[valueAttribute];
