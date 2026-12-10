@@ -46,6 +46,14 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `npm run demo:building`은 바닥, 네 면의 벽, 전면 문 개구부, 지붕으로 구성된 8개 메시 건물을 `generated/small-building.ifc`에 생성한다. 60개 Entity와 96개 삼각형을 갖춘 합성 테스트 파일이며, 생성 시 구조 검사와 Reader/Writer 왕복을 확인한다.
 
+RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.
+
+~~~sh
+npm run convert:gltf -- path/to/export.gltf generated/rw-object.ifc
+~~~
+
+현재 변환기는 glTF 2.0의 내장 base64 버퍼, 삼각형 primitive, POSITION, 정수 index와 노드 변환만 처리한다. 부재의 RWDesigner 고유 의미 정보, 재질, 스키닝, 애니메이션, 외부 버퍼는 옮기지 않는다. 메시 이름을 `IfcBuildingElementProxy` 이름으로 저장한다. 기본 변환 결과는 형상 왕복 테스트용이며 IFC 의미 모델의 적합성 보증은 아니다.
+
 @jakkelab-aec/ifc-step-reader의 readStepFile(source, model)은 파일 구조와 스키마 식별자를 검사하고 알려진 단순 Entity의 위치별 값을 속성 이름에 연결한다. 모르는 Entity는 `unknownRecords`에 레코드 원문 구간으로 남긴다. Writer의 네 번째 인수 `{ opaqueRecords: result.unknownRecords }`로 내부 주석까지 재출력할 수 있다. HEADER와 파일 전체 레이아웃의 바이트 무손실 왕복은 아니다. Reader와 Writer 모두 속성 타입·관계·제약을 검증하지 않는다.
 
 ~~~sh

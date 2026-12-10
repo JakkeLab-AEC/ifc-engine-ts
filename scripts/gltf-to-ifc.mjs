@@ -1,0 +1,196 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseSchema } from "../packages/express-parser/dist/index.js";
+import { compileSchema } from "../packages/schema-model/dist/index.js";
+import { writeStepFile } from "../packages/step-writer/dist/index.js";
+import { readStepFile } from "../packages/step-reader/dist/index.js";
+import { inspectIfc } from "../packages/step-inspect/dist/index.js";
+
+const ref = (id) => ({ kind: "reference", id });
+const str = (value) => ({ kind: "string", value });
+const en = (value) => ({ kind: "enum", value });
+const real = (value) => ({ kind: "real", value });
+const integer = (value) => ({ kind: "integer", value });
+const list = (values) => ({ kind: "aggregate", values });
+const entity = (id, type, attributes) => ({ id, type, attributes });
+const rootEntity = (id, type, attributes) => entity(id, type, {
+  GlobalId: str(id.toString(36).padStart(22, "0")), ...attributes,
+});
+
+function requireIndex(items, index, label) {
+  if (!Number.isSafeInteger(index) || index < 0 || !items?.[index]) throw new Error(`Missing ${label} ${index}`);
+  return items[index];
+}
+
+function loadBuffers(document) {
+  return (document.buffers ?? []).map((buffer) => {
+    const match = /^data:application\/(?:octet-stream|gltf-buffer);base64,([A-Za-z0-9+/=]+)$/.exec(buffer.uri ?? "");
+    if (!match) throw new Error("Only embedded base64 glTF buffers are supported");
+    const data = Buffer.from(match[1], "base64");
+    if (data.length < buffer.byteLength) throw new Error("Short glTF buffer");
+    return data;
+  });
+}
+
+function readAccessor(document, buffers, index, kind) {
+  const accessor = requireIndex(document.accessors, index, "accessor");
+  const view = requireIndex(document.bufferViews, accessor.bufferView, "bufferView");
+  if (accessor.sparse) throw new Error("Sparse glTF accessors are unsupported");
+  const components = kind === "POSITION" ? 3 : 1;
+  if (accessor.type !== (components === 3 ? "VEC3" : "SCALAR")) throw new Error(`Invalid ${kind} accessor type`);
+  const byteSize = accessor.componentType === 5126 || accessor.componentType === 5125 ? 4 :
+    accessor.componentType === 5123 ? 2 : accessor.componentType === 5121 ? 1 : 0;
+  if (!byteSize || (kind === "POSITION" && accessor.componentType !== 5126) ||
+      (kind === "INDEX" && accessor.componentType === 5126)) throw new Error(`Unsupported ${kind} component type`);
+  if (!Number.isSafeInteger(accessor.count) || accessor.count < 0) throw new Error("Invalid accessor count");
+  const stride = view.byteStride ?? components * byteSize;
+  if (!Number.isSafeInteger(stride) || stride < components * byteSize) throw new Error("Invalid accessor stride");
+  const bytes = requireIndex(buffers, view.buffer, "buffer");
+  const start = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+  const end = (view.byteOffset ?? 0) + view.byteLength;
+  const values = [];
+  for (let i = 0; i < accessor.count; i++) {
+    const offset = start + i * stride;
+    if (offset < 0 || offset + components * byteSize > end || end > bytes.length) throw new Error("Accessor exceeds bufferView");
+    for (let c = 0; c < components; c++) {
+      const at = offset + c * byteSize;
+      const value = accessor.componentType === 5126 ? bytes.readFloatLE(at) :
+        accessor.componentType === 5125 ? bytes.readUInt32LE(at) :
+        accessor.componentType === 5123 ? bytes.readUInt16LE(at) : bytes.readUInt8(at);
+      if (!Number.isFinite(value)) throw new Error("Non-finite glTF coordinate");
+      values.push(value);
+    }
+  }
+  return values;
+}
+
+const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+function multiply(a, b) {
+  const out = Array(16).fill(0);
+  for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++)
+    for (let k = 0; k < 4; k++) out[col * 4 + row] += a[k * 4 + row] * b[col * 4 + k];
+  return out;
+}
+function nodeMatrix(node) {
+  if (node.matrix) {
+    if (node.matrix.length !== 16 || node.matrix.some((n) => !Number.isFinite(n))) throw new Error("Invalid node matrix");
+    return node.matrix;
+  }
+  const [x, y, z, w] = node.rotation ?? [0, 0, 0, 1];
+  const [sx, sy, sz] = node.scale ?? [1, 1, 1];
+  const [tx, ty, tz] = node.translation ?? [0, 0, 0];
+  if ([x, y, z, w, sx, sy, sz, tx, ty, tz].some((n) => !Number.isFinite(n))) throw new Error("Invalid node transform");
+  return [
+    (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+    2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+    2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+    tx, ty, tz, 1,
+  ];
+}
+function transform(matrix, coordinates, scale) {
+  const points = [];
+  for (let i = 0; i < coordinates.length; i += 3) {
+    const [x, y, z] = coordinates.slice(i, i + 3);
+    points.push([
+      (matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12]) * scale,
+      (matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13]) * scale,
+      (matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14]) * scale,
+    ]);
+  }
+  return points;
+}
+
+/** Static triangle meshes only. World transforms are baked into metre coordinates. */
+export function extractGltfMeshes(document, { scale = 1 } = {}) {
+  if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");
+  if (document.asset?.version !== "2.0") throw new Error("glTF 2.0 is required");
+  const buffers = loadBuffers(document);
+  const scene = requireIndex(document.scenes, document.scene ?? 0, "scene");
+  const meshes = [];
+  const visiting = new Set();
+  function walk(nodeIndex, parent) {
+    if (visiting.has(nodeIndex)) throw new Error("Cyclic glTF node graph");
+    const node = requireIndex(document.nodes, nodeIndex, "node");
+    visiting.add(nodeIndex);
+    const world = multiply(parent, nodeMatrix(node));
+    if (node.mesh !== undefined) {
+      const mesh = requireIndex(document.meshes, node.mesh, "mesh");
+      for (const [primitiveIndex, primitive] of (mesh.primitives ?? []).entries()) {
+        if ((primitive.mode ?? 4) !== 4) continue;
+        const positionIndex = primitive.attributes?.POSITION;
+        if (positionIndex === undefined) throw new Error("Triangle primitive has no POSITION");
+        const positions = readAccessor(document, buffers, positionIndex, "POSITION");
+        const indices = primitive.indices === undefined ? Array.from({ length: positions.length / 3 }, (_, i) => i) :
+          readAccessor(document, buffers, primitive.indices, "INDEX");
+        if (indices.length % 3 !== 0 || indices.some((i) => i >= positions.length / 3))
+          throw new Error("Invalid triangle indices");
+        meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`,
+          points: transform(world, positions, scale), triangles: Array.from({ length: indices.length / 3 }, (_, i) =>
+            indices.slice(i * 3, i * 3 + 3).map((v) => v + 1)) });
+      }
+    }
+    for (const child of node.children ?? []) walk(child, world);
+    visiting.delete(nodeIndex);
+  }
+  for (const root of scene.nodes ?? []) walk(root, identity());
+  if (meshes.length === 0) throw new Error("No triangle meshes in glTF scene");
+  if (meshes.length > 1000) throw new Error("Too many meshes");
+  return meshes;
+}
+
+export function writeGltfIfc(document, model, options = {}) {
+  const meshes = extractGltfMeshes(document, options);
+  const entities = [
+    entity(1, "IfcCartesianPoint", { Coordinates: list([real(0), real(0), real(0)]) }),
+    entity(2, "IfcAxis2Placement3D", { Location: ref(1) }),
+    entity(3, "IfcGeometricRepresentationContext", { ContextType: str("Model"), CoordinateSpaceDimension: integer(3), Precision: real(0.00001), WorldCoordinateSystem: ref(2) }),
+    entity(4, "IfcSIUnit", { UnitType: en("LENGTHUNIT"), Name: en("METRE") }),
+    entity(5, "IfcUnitAssignment", { Units: list([ref(4)]) }),
+    rootEntity(6, "IfcProject", { Name: str("glTF geometry transfer"), RepresentationContexts: list([ref(3)]), UnitsInContext: ref(5) }),
+    entity(7, "IfcLocalPlacement", { RelativePlacement: ref(2) }),
+    rootEntity(8, "IfcSite", { Name: str("Site"), ObjectPlacement: ref(7), CompositionType: en("ELEMENT") }),
+    entity(9, "IfcLocalPlacement", { PlacementRelTo: ref(7), RelativePlacement: ref(2) }),
+    rootEntity(10, "IfcBuilding", { Name: str("Building"), ObjectPlacement: ref(9), CompositionType: en("ELEMENT") }),
+    entity(11, "IfcLocalPlacement", { PlacementRelTo: ref(9), RelativePlacement: ref(2) }),
+    rootEntity(12, "IfcBuildingStorey", { Name: str("Storey"), ObjectPlacement: ref(11), CompositionType: en("ELEMENT"), Elevation: real(0) }),
+    rootEntity(13, "IfcRelAggregates", { RelatingObject: ref(6), RelatedObjects: list([ref(8)]) }),
+    rootEntity(14, "IfcRelAggregates", { RelatingObject: ref(8), RelatedObjects: list([ref(10)]) }),
+    rootEntity(15, "IfcRelAggregates", { RelatingObject: ref(10), RelatedObjects: list([ref(12)]) }),
+    entity(16, "IfcLocalPlacement", { PlacementRelTo: ref(11), RelativePlacement: ref(2) }),
+  ];
+  const products = [];
+  for (const [index, mesh] of meshes.entries()) {
+    const base = 17 + index * 5;
+    entities.push(entity(base, "IfcCartesianPointList3D", { CoordList: list(mesh.points.map((point) => list(point.map(real)))) }));
+    entities.push(entity(base + 1, "IfcTriangulatedFaceSet", { Coordinates: ref(base), Closed: en("F"), CoordIndex: list(mesh.triangles.map((row) => list(row.map(integer)))) }));
+    entities.push(entity(base + 2, "IfcShapeRepresentation", { ContextOfItems: ref(3), RepresentationIdentifier: str("Body"), RepresentationType: str("Tessellation"), Items: list([ref(base + 1)]) }));
+    entities.push(entity(base + 3, "IfcProductDefinitionShape", { Representations: list([ref(base + 2)]) }));
+    entities.push(rootEntity(base + 4, "IfcBuildingElementProxy", { Name: str(mesh.name), ObjectPlacement: ref(16), Representation: ref(base + 3), PredefinedType: en("NOTDEFINED") }));
+    products.push(base + 4);
+  }
+  entities.push(rootEntity(17 + meshes.length * 5, "IfcRelContainedInSpatialStructure", { RelatedElements: list(products.map(ref)), RelatingStructure: ref(12) }));
+  const header = { fileName: options.fileName ?? "gltf-transfer.ifc", timestamp: options.timestamp ?? "2026-12-11T00:00:00", descriptions: ["Static glTF triangle mesh transfer"] };
+  const content = writeStepFile(model, entities, header);
+  const inspection = inspectIfc(content);
+  if (inspection.issues.length || inspection.records.length !== entities.length) throw new Error("Generated IFC structure is invalid");
+  if (writeStepFile(model, readStepFile(content, model).entities, header) !== content) throw new Error("IFC round trip failed");
+  return { content, meshes: meshes.length, triangles: meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0) };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [input, output, scaleArgument] = process.argv.slice(2);
+  if (!input || !output) throw new Error("Usage: node scripts/gltf-to-ifc.mjs input.gltf output.ifc [metres-per-source-unit]");
+  const root = resolve(import.meta.dirname, "..");
+  const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
+  const source = await readFile(resolve(root, manifest.localPath), "utf8");
+  if (createHash("sha256").update(source).digest("hex") !== manifest.sha256) throw new Error("Pinned schema hash mismatch");
+  const model = compileSchema(parseSchema(source));
+  const document = JSON.parse(await readFile(resolve(input), "utf8"));
+  const result = writeGltfIfc(document, model, { scale: scaleArgument === undefined ? 0.001 : Number(scaleArgument), fileName: output.split(/[\\/]/).at(-1) });
+  await mkdir(dirname(resolve(output)), { recursive: true });
+  await writeFile(resolve(output), result.content, "utf8");
+  console.log(JSON.stringify({ output: resolve(output), meshes: result.meshes, triangles: result.triangles,
+    sha256: createHash("sha256").update(result.content).digest("hex") }, null, 2));
+}
