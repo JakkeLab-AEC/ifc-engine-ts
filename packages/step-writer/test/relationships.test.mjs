@@ -111,3 +111,17 @@ test("port connection rejects a self connection", () => {
     ["PORT_SELF_CONNECTION", 1],
   ]);
 });
+
+test("structural activity can be assigned to only one element", () => {
+  const entities = [
+    { id: 1, type: "IfcRelConnectsStructuralActivity", attributes: {
+      RelatingElement: ref(3), RelatedStructuralActivity: ref(5),
+    } },
+    { id: 2, type: "IfcRelConnectsStructuralActivity", attributes: {
+      RelatingElement: ref(4), RelatedStructuralActivity: ref(5),
+    } },
+  ];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT", 2],
+  ]);
+});

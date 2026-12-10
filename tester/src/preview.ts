@@ -1,7 +1,7 @@
 import { splitStepArguments, type StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
 import type { RelationshipIssue, ValueValidationResult } from "@jakkelab-aec/ifc-step-writer";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
-import type { IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcPortConnection, IfcProductAssignment, IfcSpatialConnection, IfcStructuralConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
+import type { IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcPortConnection, IfcProductAssignment, IfcSpatialConnection, IfcStructuralActivityConnection, IfcStructuralConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
 
 export interface PreviewMesh {
   recordId: number;
@@ -30,6 +30,7 @@ export interface PreviewResult {
   elementConnections?: IfcElementConnection[];
   portConnections?: IfcPortConnection[];
   structuralConnections?: IfcStructuralConnection[];
+  structuralActivities?: IfcStructuralActivityConnection[];
   propertiesByProduct?: Record<number, IfcProductProperties>;
   materialsByProduct?: Record<number, IfcProductMaterials>;
   classificationsByProduct?: Record<number, IfcProductClassifications>;

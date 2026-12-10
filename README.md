@@ -124,6 +124,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcStructuralConnections(entities)`는 `IfcRelConnectsStructuralMember` 및 편심 연결 하위 관계에서 구조 부재·접점 ID와 선택적 지지 길이·조건 좌표계·구속 형상을 읽는다. `npm run demo:structural-connection`은 구조 부재 두 개가 접점 하나에 연결된 97레코드 건물을 생성한다. 테스터의 **구조 부재 접점** 샘플에서 접점 `#95`를 선택하면 부재 `#93`, `#94`로 이동할 수 있다. [실제 접점 탐색 화면](docs/images/structural-connection-building.jpg).
 
+`readIfcStructuralActivities(entities)`는 `IfcRelConnectsStructuralActivity`의 대상 부재·접점, 구조 활동, 적용 하중을 읽는다. `npm run demo:structural-load`는 접점 `#95`에 점하중 `#98`과 활동 `#99`를 연결한 100레코드 예제를 생성한다. 테스터의 **구조 하중 연결**에서 세 레코드를 탐색할 수 있다. [실제 하중 탐색 화면](docs/images/structural-load-building.jpg). 하나의 구조 활동을 둘 이상의 대상에 할당하면 관계 진단에 표시한다.
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.

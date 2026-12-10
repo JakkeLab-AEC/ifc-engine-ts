@@ -5,7 +5,8 @@ export interface RelationshipIssue {
   entityId: number;
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
     | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
-    | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE" | "PORT_SELF_CONNECTION";
+    | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE" | "PORT_SELF_CONNECTION"
+    | "MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT";
   message: string;
 }
 
@@ -25,6 +26,7 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
   const types = new Map<number, { type: number; relation: number }>();
   const voidedBy = new Map<number, { element: number; relation: number }>();
   const fills = new Map<number, { opening: number; relation: number }>();
+  const structuralActivities = new Map<number, { element: number; relation: number }>();
 
   for (const entity of entities) {
     const name = entity.type.toUpperCase();
@@ -87,6 +89,15 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
         issues.push({ entityId: entity.id, code: "PORT_SELF_CONNECTION",
           message: `Port #${relating} connects to itself in relation #${entity.id}` });
       }
+    } else if (name === "IFCRELCONNECTSSTRUCTURALACTIVITY") {
+      const element = reference(entity.attributes.RelatingElement);
+      const activity = reference(entity.attributes.RelatedStructuralActivity);
+      if (element === undefined || activity === undefined) continue;
+      const earlier = structuralActivities.get(activity);
+      if (earlier) {
+        issues.push({ entityId: entity.id, code: "MULTIPLE_STRUCTURAL_ACTIVITY_ASSIGNMENT",
+          message: `Structural activity #${activity} is already assigned to #${earlier.element} by relation #${earlier.relation}` });
+      } else structuralActivities.set(activity, { element, relation: entity.id });
     } else if (name === "IFCRELDEFINESBYTYPE") {
       const type = reference(entity.attributes.RelatingType);
       if (type === undefined) continue;

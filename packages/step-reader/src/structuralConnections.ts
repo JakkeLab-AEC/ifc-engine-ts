@@ -9,6 +9,13 @@ export interface IfcStructuralConnection {
   connectionConstraintId?: number;
 }
 
+export interface IfcStructuralActivityConnection {
+  relationId: number;
+  elementId: number;
+  activityId: number;
+  loadId?: number;
+}
+
 /** Read IFC structural member-to-connection links, including eccentric links. */
 export function readIfcStructuralConnections(entities: readonly StepEntity[]): IfcStructuralConnection[] {
   const result: IfcStructuralConnection[] = [];
@@ -25,6 +32,22 @@ export function readIfcStructuralConnections(entities: readonly StepEntity[]): I
       ...(length?.kind === "real" || length?.kind === "integer" ? { supportedLength: length.value } : {}),
       ...(coordinate?.kind === "reference" ? { conditionCoordinateSystemId: coordinate.id } : {}),
       ...(constraint?.kind === "reference" ? { connectionConstraintId: constraint.id } : {}) });
+  }
+  return result;
+}
+
+/** Connect structural actions/reactions to a structural item or building element. */
+export function readIfcStructuralActivities(entities: readonly StepEntity[]): IfcStructuralActivityConnection[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const result: IfcStructuralActivityConnection[] = [];
+  for (const entity of entities) {
+    if (entity.type.toUpperCase() !== "IFCRELCONNECTSSTRUCTURALACTIVITY") continue;
+    const element = entity.attributes.RelatingElement;
+    const activity = entity.attributes.RelatedStructuralActivity;
+    if (element?.kind !== "reference" || activity?.kind !== "reference") continue;
+    const load = byId.get(activity.id)?.attributes.AppliedLoad;
+    result.push({ relationId: entity.id, elementId: element.id, activityId: activity.id,
+      ...(load?.kind === "reference" ? { loadId: load.id } : {}) });
   }
   return result;
 }
