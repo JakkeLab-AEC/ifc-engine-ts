@@ -10,6 +10,8 @@ export interface StepRecord {
   type: string;
   arguments: string;
   raw: string;
+  /** Exact statement span from first code character through semicolon, when requested. */
+  sourceRaw?: string;
   line: number;
   references: number[];
 }
@@ -36,6 +38,7 @@ export interface IfcInspection {
 export interface InspectOptions {
   maxRecords?: number;
   maxChars?: number;
+  preserveRecordSource?: boolean;
 }
 
 export class StepSyntaxError extends SyntaxError {
@@ -48,6 +51,7 @@ export class StepSyntaxError extends SyntaxError {
 interface Statement {
   code: string;
   line: number;
+  sourceRaw: string;
 }
 
 /** Splits a STEP aggregate or entity argument list without breaking nested values or strings. */
@@ -84,6 +88,7 @@ function* scanStatements(source: string): Generator<Statement> {
   let code = "";
   let line = 1;
   let startLine = 1;
+  let startOffset = 0;
   let hasCode = false;
   let depth = 0;
   let quoted = false;
@@ -119,6 +124,7 @@ function* scanStatements(source: string): Generator<Statement> {
     }
     if (!hasCode && !/\s|\uFEFF/.test(char)) {
       startLine = line;
+      startOffset = index;
       hasCode = true;
     }
     if (char === "'") {
@@ -133,7 +139,7 @@ function* scanStatements(source: string): Generator<Statement> {
       code += char;
     } else if (char === ";" && depth === 0) {
       const trimmed = code.trim();
-      if (trimmed) yield { code: trimmed, line: startLine };
+      if (trimmed) yield { code: trimmed, line: startLine, sourceRaw: source.slice(startOffset, index + 1) };
       code = "";
       hasCode = false;
       startLine = line;
@@ -261,6 +267,7 @@ export function inspectIfc(source: string, options: InspectOptions = {}): IfcIns
         }
         result.records.push({
           id, type, arguments: match[3], raw: code + ";", line: statement.line, references,
+          ...(options.preserveRecordSource ? { sourceRaw: statement.sourceRaw } : {}),
         });
       } else {
         issue("OUTSIDE_SECTION", "error", "Statement outside HEADER or DATA", statement.line);

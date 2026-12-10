@@ -23,7 +23,7 @@ export interface StepHeader {
 
 export interface WriteStepOptions {
   /** Records of unknown simple entity types retained by readStepFile. */
-  opaqueRecords?: Array<Pick<StepRecord, "id" | "type" | "raw">>;
+  opaqueRecords?: Array<Pick<StepRecord, "id" | "type" | "raw" | "sourceRaw">>;
 }
 
 function referencesOf(value: StepValue, output: number[], depth = 0): void {
@@ -54,18 +54,20 @@ export function writeStepFile(
     if (!Number.isSafeInteger(record.id) || record.id < 1) throw new Error("Invalid opaque entity id");
     if (ids.has(record.id)) throw new Error("Duplicate entity id #" + record.id);
     if (entityModel(model, record.type)) throw new Error("Known entity cannot be opaque: " + record.type);
+    const retained = record.sourceRaw ?? record.raw;
     const probe = inspectIfc([
       "ISO-10303-21;", "HEADER;", "FILE_SCHEMA((" + encodeStepString(model.schema) + "));",
-      "ENDSEC;", "DATA;", record.raw, "ENDSEC;", "END-ISO-10303-21;",
-    ].join("\n"));
+      "ENDSEC;", "DATA;", retained, "ENDSEC;", "END-ISO-10303-21;",
+    ].join("\n"), { preserveRecordSource: true });
     const parsed = probe.records[0];
     if (probe.records.length !== 1 || !parsed || parsed.id !== record.id ||
       parsed.type !== record.type.toUpperCase() || parsed.raw !== record.raw.trim() ||
+      parsed.sourceRaw !== retained.trim() ||
       probe.issues.some((issue) => issue.code !== "DANGLING_REF")) {
       throw new Error("Invalid opaque STEP record #" + record.id);
     }
     ids.add(record.id);
-    data.push({ id: record.id, line: parsed.raw });
+    data.push({ id: record.id, line: retained });
     for (const to of parsed.references) opaqueReferences.push({ from: record.id, to });
   }
   for (const reference of opaqueReferences) {

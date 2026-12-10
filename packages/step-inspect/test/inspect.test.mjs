@@ -30,6 +30,15 @@ test("does not split semicolons or references inside strings and comments", () =
   assert.deepEqual(result.issues, []);
 });
 
+test("optionally retains the exact statement span with internal comments", () => {
+  const source = fixture.replace("#1=IFCCARTESIANPOINTLIST3D", "#1=/* keep ; #999 */IFCCARTESIANPOINTLIST3D");
+  const result = inspectIfc(source, { preserveRecordSource: true });
+  assert.match(result.records[0].sourceRaw, /^#1=\/\* keep ; #999 \*\/IFCCARTESIANPOINTLIST3D/);
+  assert.doesNotMatch(result.records[0].raw, /keep/);
+  assert.equal(result.referenceCount, 1);
+  assert.deepEqual(result.issues, []);
+});
+
 test("reports duplicate ids and dangling references", () => {
   const source = fixture.replace(
     "ENDSEC;\nEND-ISO",

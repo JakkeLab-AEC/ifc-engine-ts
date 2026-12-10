@@ -68,4 +68,7 @@ test("validates opaque records before retaining them", () => {
   assert.throws(() => writeStepFile(model, [valid], header, { opaqueRecords: [
     { id: 2, type: "IfcCartesianPointList3D", raw: "#2=IFCCARTESIANPOINTLIST3D($);" },
   ] }), /Known entity cannot be opaque/);
+  assert.throws(() => writeStepFile(model, [valid], header, { opaqueRecords: [
+    { id: 2, type: "IfcUnknown", raw: "#2=IFCUNKNOWN('x');", sourceRaw: "#2=IFCUNKNOWN('y');" },
+  ] }), /Invalid opaque STEP record/);
 });

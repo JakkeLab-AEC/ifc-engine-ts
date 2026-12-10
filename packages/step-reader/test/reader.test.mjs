@@ -53,6 +53,14 @@ test("preserves unknown records that reference known entities", () => {
   assert.equal(writeStepFile(model, parsed.entities, header, { opaqueRecords: parsed.unknownRecords }), withUnknown);
 });
 
+test("retains internal comments in unknown records through read and write", () => {
+  const source = writeStepFile(model, records, header);
+  const withUnknown = source.replace("ENDSEC;\nEND-ISO", "#3=IFCFUTURETYPE(#1,/* keep ; #999 */'raw');\nENDSEC;\nEND-ISO");
+  const parsed = readStepFile(withUnknown, model);
+  assert.equal(parsed.unknownRecords[0].sourceRaw, "#3=IFCFUTURETYPE(#1,/* keep ; #999 */'raw');");
+  assert.equal(writeStepFile(model, parsed.entities, header, { opaqueRecords: parsed.unknownRecords }), withUnknown);
+});
+
 test("reads the existing tessellation fixture", async () => {
   const source = await readFile(new URL("../../../fixtures/minimal-tessellation.ifc", import.meta.url), "utf8");
   const parsed = readStepFile(source, model);

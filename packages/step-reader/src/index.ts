@@ -7,13 +7,13 @@ export interface ReadStepResult {
   schemaIdentifiers: string[];
   header: HeaderStatement[];
   entities: StepEntity[];
-  /** Captured STEP statements for types absent from the model; comments are omitted by inspection. */
+  /** Captured STEP statements for types absent from the model, including internal comments. */
   unknownRecords: StepRecord[];
 }
 
 /** Read simple entity instances against compiled positional slots; preserve unknown record text. */
 export function readStepFile(source: string, model: SchemaModel): ReadStepResult {
-  const inspection = inspectIfc(source);
+  const inspection = inspectIfc(source, { preserveRecordSource: true });
   const issue = inspection.issues[0];
   if (issue) throw new Error("Invalid STEP structure: " + issue.code + ": " + issue.message);
   if (inspection.truncated) throw new Error("STEP record inspection was truncated");
