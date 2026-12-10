@@ -29,5 +29,7 @@ test("system network joins serviced spaces, member pipes and connected ports", a
   const schema = compileSchema(parseSchema(await readFile("references/ifc4/IFC4_ADD2_TC1.exp", "utf8")));
   const entities = readStepFile(await readFile("fixtures/system-network-building.ifc", "utf8"), schema).entities;
   assert.deepEqual(readIfcSystemNetworks(entities), [{ systemId: 110,
-    spatialElementIds: [13, 15], memberIds: [88, 89], portIds: [86, 87], portConnectionIds: [92] }]);
+    spatialElementIds: [13, 15], memberIds: [88, 89], portIds: [86, 87],
+    portFlows: [{ portId: 86, direction: "SOURCE" }, { portId: 87, direction: "SINK" }],
+    portConnectionIds: [92] }]);
 });

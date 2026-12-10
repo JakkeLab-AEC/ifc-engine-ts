@@ -610,7 +610,9 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
             ["구성 부재", network.memberIds], ["포트", network.portIds],
             ["포트 연결 관계", network.portConnectionIds]] as Array<[string, number[]]>).flatMap(([label, ids]) =>
             ids.map((id, index) => <div className="property-entry" key={`${label}-${id}-${index}`}>
-              <span>{label}</span><button onClick={() => onSelect(id)}>#{id}</button>
+              <span>{label}{label === "포트" && network.portFlows.some((flow) => flow.portId === id)
+                ? ` · ${network.portFlows.find((flow) => flow.portId === id)!.direction}` : ""}</span>
+              <button onClick={() => onSelect(id)}>#{id}</button>
             </div>))}
         </section>)}
       </div>}

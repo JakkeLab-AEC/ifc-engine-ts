@@ -27,7 +27,8 @@ const content = writeStepFile(model, entities, { fileName: "system-network-build
 const reread = readStepFile(content, model).entities;
 const networks = readIfcSystemNetworks(reread);
 const expected = [{ systemId: 110, spatialElementIds: [13, 15], memberIds: [88, 89],
-  portIds: [86, 87], portConnectionIds: [92] }];
+  portIds: [86, 87], portFlows: [{ portId: 86, direction: "SOURCE" },
+    { portId: 87, direction: "SINK" }], portConnectionIds: [92] }];
 if (JSON.stringify(networks) !== JSON.stringify(expected)) {
   throw new Error("System network round-trip failed: " + JSON.stringify(networks));
 }

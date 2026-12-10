@@ -13,6 +13,7 @@ export interface IfcSystemNetwork {
   spatialElementIds: number[];
   memberIds: number[];
   portIds: number[];
+  portFlows: Array<{ portId: number; direction: string }>;
   portConnectionIds: number[];
 }
 
@@ -34,6 +35,7 @@ export function readIfcSystemServices(entities: readonly StepEntity[]): IfcSyste
 export function readIfcSystemNetworks(entities: readonly StepEntity[]): IfcSystemNetwork[] {
   const groups = readIfcGroupConnections(entities);
   const ports = readIfcPortConnections(entities);
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
   return readIfcSystemServices(entities).map((service) => {
     const members = [...new Set(groups.filter((group) => group.groupId === service.systemId)
       .flatMap((group) => group.memberIds))];
@@ -42,10 +44,14 @@ export function readIfcSystemNetworks(entities: readonly StepEntity[]): IfcSyste
       port.relatedElementId !== undefined && memberSet.has(port.relatedElementId))
       .map((port) => port.relatingPortId))];
     const portSet = new Set(portIds);
+    const portFlows = portIds.flatMap((portId) => {
+      const direction = byId.get(portId)?.attributes.FlowDirection;
+      return direction?.kind === "enum" ? [{ portId, direction: direction.value }] : [];
+    });
     const portConnectionIds = ports.filter((port) => port.kind === "ports" &&
       port.relatedPortId !== undefined && portSet.has(port.relatingPortId) &&
       portSet.has(port.relatedPortId)).map((port) => port.relationId);
     return { systemId: service.systemId, spatialElementIds: service.spatialElementIds,
-      memberIds: members, portIds, portConnectionIds };
+      memberIds: members, portIds, portFlows, portConnectionIds };
   });
 }

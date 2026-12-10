@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 설비 포트 흐름 방향: 네트워크 요약에 `FlowDirection`을 추가하고 테스터 카드에 `#86 SOURCE`, `#87 SINK`로 표시했다. [실제 화면](docs/images/system-port-flow.jpg). npm test 196/196, 테스터 타입 검사·빌드 통과.
+
 - P1-07 설비 네트워크 요약: `readIfcSystemNetworks`가 서비스 공간·그룹 구성 배관·포트 소속·포트 간 연결을 결합한다. 112 DATA 레코드 fixture에서 급수 시스템 `#110`의 건물·층 `#13/#15`, 배관 `#88/#89`, 포트 `#86/#87`, 연결 `#92`를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/system-network-building.jpg). npm test 196/196, 테스터 타입 검사·빌드 통과.
 
 - P1-07 설비 서비스 공간: `readIfcSystemServices`가 `IfcRelServicesBuildings`의 설비 시스템과 서비스 건물·층을 읽는다. 한 시스템의 중복 관계를 진단한다. 111 DATA 레코드 fixture에서 급수 시스템 `#110`과 건물 `#13`, 지상층 `#15` 링크를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/system-service-building.jpg). npm test 195/195, 테스터 타입 검사·빌드 통과.
