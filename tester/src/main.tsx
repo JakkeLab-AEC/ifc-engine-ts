@@ -241,6 +241,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("round-tapered-column-building.ifc")} disabled={busy}>원형 테이퍼 기둥</button>
           <button type="button" className="button secondary" onClick={() => void openSample("product-assignment-building.ifc")} disabled={busy}>제품 할당 건물</button>
           <button type="button" className="button secondary" onClick={() => void openSample("element-connection-building.ifc")} disabled={busy}>부재 연결 건물</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("path-connection-building.ifc")} disabled={busy}>벽 경로 연결</button>
           <button type="button" className="button secondary" onClick={() => void openSample("hollow-column-building.ifc")} disabled={busy}>중공 기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cylinder-building.ifc")} disabled={busy}>CSG 원기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cone-building.ifc")} disabled={busy}>CSG 원뿔</button>
@@ -501,8 +502,12 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
         {elementConnections.map((connection) => <section className="property-set" key={connection.relationId}>
           <h4>{connection.connectionType === "path" ? "경로 연결" : connection.connectionType === "realizing" ? "실현 부재 연결" : "부재 연결"}
             <span>relation #{connection.relationId}{connection.connectionLabel ? ` · ${connection.connectionLabel}` : ""}</span></h4>
-          <div className="property-entry"><span>기준 부재</span><button onClick={() => onSelect(connection.relatingElementId)}>#{connection.relatingElementId}</button></div>
-          <div className="property-entry"><span>연결 부재</span><button onClick={() => onSelect(connection.relatedElementId)}>#{connection.relatedElementId}</button></div>
+          <div className="property-entry"><span>기준 부재 <small>{[connection.relatingConnectionType,
+            connection.relatingPriorities?.length ? `priority ${connection.relatingPriorities.join(", ")}` : ""].filter(Boolean).join(" · ")}</small></span>
+            <button onClick={() => onSelect(connection.relatingElementId)}>#{connection.relatingElementId}</button></div>
+          <div className="property-entry"><span>연결 부재 <small>{[connection.relatedConnectionType,
+            connection.relatedPriorities?.length ? `priority ${connection.relatedPriorities.join(", ")}` : ""].filter(Boolean).join(" · ")}</small></span>
+            <button onClick={() => onSelect(connection.relatedElementId)}>#{connection.relatedElementId}</button></div>
           {connection.realizingElementIds?.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
             <span>실현 부재</span><button onClick={() => onSelect(id)}>#{id}</button>
           </div>)}

@@ -32,3 +32,15 @@ test("element connection reader retains path and realizing subtypes", () => {
       realizingElementIds: [6, 7], connectionLabel: "bolted" },
   ]);
 });
+
+test("path connection building preserves both wall priorities and endpoints", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/path-connection-building.ifc", import.meta.url), "utf8");
+  const connections = readIfcElementConnections(readStepFile(source, model).entities);
+  assert.deepEqual(connections.at(-1), {
+    relationId: 85, relatingElementId: 29, relatedElementId: 34, connectionType: "path",
+    relatingPriorities: [50], relatedPriorities: [40],
+    relatingConnectionType: "ATEND", relatedConnectionType: "ATSTART",
+  });
+});

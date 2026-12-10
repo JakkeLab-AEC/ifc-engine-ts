@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 경로형 부재 연결: `IfcRelConnectsPathElements`의 양쪽 연결 위치·우선순위를 읽고 테스터에 표시한다. 뒷벽 `#29`의 `ATEND / 50`에서 왼쪽 벽 `#34`의 `ATSTART / 40`으로 이동했다. 85 DATA 레코드·10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/path-connection-building.jpg). 범위 밖 우선순위를 진단한다. npm test 168/168, 테스터 타입 검사·빌드 통과.
+
 - P1-07 실현 부재 관계: `IfcRelConnectsWithRealizingElements`의 실현 부재 목록과 연결 종류를 읽고 테스터에서 기준·연결·실현 부재를 각각 링크로 제공한다. 두 실현 부재와 `bolted` 연결 종류를 포함한 합성 관계를 검사했다. npm test 166/166, 테스터 타입 검사·빌드 통과.
 
 - P1-07 부재 연결 관계 탐색: `readIfcElementConnections`가 `IfcRelConnectsElements` 및 경로·실현 부재 하위 관계의 두 부재를 읽는다. 84 DATA 레코드 건물에서 벽 `#29`에서 지붕 `#59`로 테스터 링크를 통해 이동했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/element-connection-building.jpg). 자기 연결 진단을 추가했다. npm test 166/166, 테스터 타입 검사·빌드 통과.

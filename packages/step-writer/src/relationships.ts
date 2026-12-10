@@ -5,7 +5,7 @@ export interface RelationshipIssue {
   entityId: number;
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
     | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
-    | "ELEMENT_SELF_CONNECTION";
+    | "ELEMENT_SELF_CONNECTION" | "PATH_PRIORITY_RANGE";
   message: string;
 }
 
@@ -71,6 +71,14 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
       if (relating !== undefined && relating === related) {
         issues.push({ entityId: entity.id, code: "ELEMENT_SELF_CONNECTION",
           message: `Element #${relating} connects to itself in relation #${entity.id}` });
+      }
+      if (name === "IFCRELCONNECTSPATHELEMENTS") for (const field of ["RelatingPriorities", "RelatedPriorities"]) {
+        const value = entity.attributes[field];
+        if (value?.kind === "aggregate" && value.values.some((item) =>
+          item.kind === "integer" && (item.value < 0 || item.value > 100))) {
+          issues.push({ entityId: entity.id, code: "PATH_PRIORITY_RANGE",
+            message: `${field} in relation #${entity.id} must be between 0 and 100` });
+        }
       }
     } else if (name === "IFCRELDEFINESBYTYPE") {
       const type = reference(entity.attributes.RelatingType);
