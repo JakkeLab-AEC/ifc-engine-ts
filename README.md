@@ -225,6 +225,8 @@ npm run build:tester
 
 `readIfcProductMaterials`는 `IfcMaterialProfileSet`과 Usage 관계도 읽는다. `npm run demo:material-profiles`는 강재 단면 세트가 연결된 건물 파일을 만든다. 테스터의 **단면재료 샘플**에서 제품 `#34`를 선택하면 단면 이름·프로파일 ID·재료 ID를 확인할 수 있다. [실제 화면](docs/images/material-profile-building-tester.jpg)을 저장했다.
 
+`createMaterialProfileSetEntities`는 기존 단면 ID를 받아 IFC4 단면 재료·집합·Usage·제품 할당을 생성한다. [Writer 검증 기록](docs/ifc4-material-profile-writer.md)에는 샘플 재생성 결과와 테스터 사진이 있다.
+
 `IfcMaterialConstituentSet`의 구성재료와 분율도 읽는다. `npm run demo:material-constituents`의 건물 파일을 테스터의 **구성재료 샘플**로 열고 제품 `#39`를 선택하면 프레임 30%·유리 70%를 확인할 수 있다. [실제 화면](docs/images/material-constituent-building-tester.jpg)을 저장했다.
 
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.

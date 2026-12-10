@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, createMaterialConstituentSetEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, createMaterialProfileSetEntities, createMaterialConstituentSetEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -644,6 +644,26 @@ test("material profile set usage resolves a named section and material", async (
   const partial = readIfcProductMaterials(damaged, 34);
   assert.deepEqual(partial.assignments[0].parts, []);
   assert.match(partial.issues[0], /Invalid profile geometry at #87/);
+});
+
+test("material profile builder writes a section usage and rejects invalid profiles", () => {
+  const options = { baseId: 86, name: "Frame section", targetIds: [34], cardinalPoint: 5,
+    relationGlobalId: guid(90), profiles: [{ name: "Steel section", materialName: "Steel", profileId: 85 }] };
+  const entities = createMaterialProfileSetEntities(options);
+  assert.deepEqual(entities.map(({ id, type }) => [id, type]), [
+    [86, "IfcMaterial"], [87, "IfcMaterialProfile"], [88, "IfcMaterialProfileSet"],
+    [89, "IfcMaterialProfileSetUsage"], [90, "IfcRelAssociatesMaterial"],
+  ]);
+  assert.equal(entities[1].attributes.Profile.id, 85);
+  assert.deepEqual(entities[2].attributes.MaterialProfiles.values.map(({ id }) => id), [87]);
+  assert.equal(entities[3].attributes.CardinalPoint.value, 5);
+  for (const [override, error] of [
+    [{ profiles: [] }, /material profile count/],
+    [{ profiles: [options.profiles[0], options.profiles[0]] }, /Duplicate material profile name/],
+    [{ profiles: [{ ...options.profiles[0], profileId: 0 }] }, /entity id/],
+    [{ targetIds: [34, 34] }, /nonempty and unique/],
+    [{ cardinalPoint: 0 }, /entity id/],
+  ]) assert.throws(() => createMaterialProfileSetEntities({ ...options, ...override }), error);
 });
 
 test("material constituent set reads each material and fraction", async () => {

@@ -5,7 +5,7 @@ import { parseSchema } from "../packages/express-parser/dist/index.js";
 import { compileSchema } from "../packages/schema-model/dist/index.js";
 import { readStepFile } from "../packages/step-reader/dist/index.js";
 import { validateStepEntityValues, writeStepFile } from "../packages/step-writer/dist/index.js";
-import { readIfcProductMaterials } from "../packages/properties/dist/index.js";
+import { createMaterialProfileSetEntities, readIfcProductMaterials } from "../packages/properties/dist/index.js";
 
 const root = resolve(import.meta.dirname, "..");
 const manifest = JSON.parse(await readFile(resolve(root, "references/manifest.json"), "utf8"));
@@ -15,20 +15,13 @@ const model = compileSchema(parseSchema(schema));
 const source = await readFile(resolve(root, "fixtures/material-building.ifc"), "utf8");
 const entities = readStepFile(source, model).entities;
 const guid = (id) => id.toString(36).padStart(22, "0");
-const str = (value) => ({ kind: "string", value });
-const ref = (id) => ({ kind: "reference", id });
 const real = (value) => ({ kind: "real", value });
-const aggregate = (values) => ({ kind: "aggregate", values });
-entities.push(
-  { id: 85, type: "IfcRectangleProfileDef", attributes: { ProfileType: { kind: "enum", value: "AREA" },
-    XDim: real(0.3), YDim: real(0.4) } },
-  { id: 86, type: "IfcMaterial", attributes: { Name: str("Steel") } },
-  { id: 87, type: "IfcMaterialProfile", attributes: { Name: str("Steel section"), Material: ref(86), Profile: ref(85) } },
-  { id: 88, type: "IfcMaterialProfileSet", attributes: { Name: str("Frame section"), MaterialProfiles: aggregate([ref(87)]) } },
-  { id: 89, type: "IfcMaterialProfileSetUsage", attributes: { ForProfileSet: ref(88), CardinalPoint: { kind: "integer", value: 5 } } },
-  { id: 90, type: "IfcRelAssociatesMaterial", attributes: { GlobalId: str(guid(90)),
-    RelatedObjects: aggregate([ref(34)]), RelatingMaterial: ref(89) } },
-);
+entities.push({ id: 85, type: "IfcRectangleProfileDef", attributes: { ProfileType: { kind: "enum", value: "AREA" },
+  XDim: real(0.3), YDim: real(0.4) } });
+entities.push(...createMaterialProfileSetEntities({ baseId: 86, name: "Frame section", targetIds: [34],
+  cardinalPoint: 5, relationGlobalId: guid(90), profiles: [
+    { name: "Steel section", materialName: "Steel", profileId: 85 },
+  ] }));
 const validation = validateStepEntityValues(model, entities);
 if (validation.issues.length || validation.uncheckedAttributes.length) throw new Error("Invalid material profile fixture: " + JSON.stringify(validation.issues));
 const content = writeStepFile(model, entities, { fileName: "material-profile-building.ifc", timestamp: "2026-12-11T00:00:00" });
