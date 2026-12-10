@@ -36,6 +36,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 @ifc-engine/schema-model의 compileSchema(schema)는 EXPRESS 선언에서 Entity별 STEP 직렬화 속성 순서를 만든다. 상속된 명시적 속성과 하위 Entity에서 파생으로 재선언된 `*` 슬롯을 구분한다. 공식 스키마 기반 메타데이터는 다음 명령으로 재생성한다. 결과인 `generated/ifc4.schema.json`은 Git에 포함하지 않는다.
 
+@ifc-engine/step-codec은 문자열과 STEP 기본 값을 인코딩·디코딩한다. IFC4 호환 문자열은 ASCII와 `\X2\`/`\X4\` 유니코드 제어문으로 기록한다. 현재 디코더는 codec 인코더가 내는 형태와 `\X\hh`를 읽으며, 레거시 `\S\` 및 코드 페이지 제어문은 아직 지원하지 않는다. `.T.`/`.F.`/`.U.`는 문맥 없는 디코딩에서 열거 토큰으로 보존하므로 스키마 타입 판정은 후속 Reader가 맡는다.
+
 ~~~sh
 npm run references:fetch
 npm run schema:generate

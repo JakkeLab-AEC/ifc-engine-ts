@@ -6,6 +6,7 @@
 | IFC4 ADD2 TC1 ENTITY/TYPE 선언 AST | 776 ENTITY, 397 TYPE 분석 |
 | DERIVE/INVERSE/WHERE/UNIQUE 선언 AST | 62/153/677/4개 추출, 식 원문 보존 |
 | IFC4 Entity STEP 속성 슬롯 생성 | 상속 순서·optional·파생 재선언 `*` 슬롯 생성, 공식 스키마 776 Entity 검사 |
+| STEP 기본 값 codec | 문자열, 정수·실수, 참조, 열거 토큰, 집합, 타입 지정 값 지원. 레거시 문자열 제어문 일부 미지원 |
 | EXPRESS 식 실행·제약 검증 | 미구현 |
 | STEP 파일 경계·HEADER·DATA·참조 구조 검사 | 개발 테스터용 초기 구현 |
 | IFC4 STEP 의미적 읽기/쓰기 | 미구현 |

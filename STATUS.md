@@ -1,6 +1,6 @@
 # 개발 상태
 
-2026-12-10 · IFC 스키마 생성기 체크포인트
+2026-12-10 · STEP codec 체크포인트
 
 이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 이후 Downloads의 원본 ZIP과 Git bundle을 찾아 해시 및 이력을 확인하고 원본 Lexer·테스트·참조 스크립트를 비교했다. 상세 기록은 [checkpoint-001-review.md](docs/checkpoint-001-review.md)에 있다. 현재 main은 원본 체크포인트의 이력을 직접 잇지 않는 별도 루트 커밋이다.
 
@@ -17,6 +17,7 @@
 - npm run typecheck:tester와 npm run build:tester 성공. 브라우저에서 샘플 IFC 2개 레코드와 6개 삼각형, 레코드 선택, 헤더 보기, JSON 다운로드를 확인했다.
 - P1-02 초기 구현: EXPRESS 선언에서 Entity별 상속된 STEP 속성 슬롯과 optional·파생 재선언을 생성한다. 공식 IFC4 776 Entity·397 Type으로 814,928바이트의 결정적 JSON을 만들고 SHA-256 `4b0d746343369a2968835ad7f1636c7f25f30b6c07a52eb9edcf082f3e394062`을 확인했다.
 - npm test 14/14 통과, npm run build, npm run typecheck:tester, npm run build:tester 성공.
+- P1-03 첫 단위: 순수 TypeScript STEP 기본 값 codec을 추가했다. ASCII·Unicode X2/X4 문자열, 숫자, 참조, 열거, 집합, 타입 지정 값을 왕복 처리한다. npm test 17/17 통과.
 
 ## 현재 범위
 
@@ -32,7 +33,7 @@ P1-02: 상속된 직렬화 속성 순서와 optional/derived 슬롯 생성 완�
 
 ## 다음 작업
 
-1. P1-03 STEP primitive codec 및 Writer.
+1. P1-03 IFC4 STEP Writer: 생성된 Entity 슬롯을 이용해 단순 Entity 인스턴스 직렬화.
 2. Reader/Validator 단계에서 필요해지는 EXPRESS 식 분석 범위를 별도 결정한다.
 
 ## 재현 명령
