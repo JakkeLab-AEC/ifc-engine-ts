@@ -12,13 +12,20 @@ ENTITY DemoBase
  ABSTRACT SUPERTYPE OF (ONEOF (DemoChild));
   Id : STRING;
   Name : OPTIONAL STRING;
+UNIQUE
+  UR1 : Id;
 END_ENTITY;
 ENTITY DemoChild
  SUBTYPE OF (DemoBase);
   Values : LIST [1:?] OF REAL;
 DERIVE
   Count : INTEGER := SIZEOF(Values);
+INVERSE
+  Links : SET [0:?] OF DemoLink FOR Child;
 WHERE
   NonEmpty : SIZEOF(Values) > 0;
+END_ENTITY;
+ENTITY DemoLink;
+  Child : DemoChild;
 END_ENTITY;
 END_SCHEMA;

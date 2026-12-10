@@ -19,7 +19,7 @@ npm run schema:inspect
 
 ## 현재 API
 
-@ifc-engine/express-parser 패키지의 tokenize(source)는 위치 정보가 있는 토큰을 반환한다. parseSchema(source)는 ENTITY, TYPE, ENUMERATION, SELECT 및 상속과 명시적 속성을 추출한다. DERIVE, INVERSE, UNIQUE, WHERE는 원문을 보존하며 아직 구조화하지 않는다. FUNCTION과 RULE은 선언 분석에서 제외한다.
+@ifc-engine/express-parser 패키지의 tokenize(source)는 위치 정보가 있는 토큰을 반환한다. parseSchema(source)는 ENTITY, TYPE, ENUMERATION, SELECT, 상속, 명시적·파생·역속성과 UNIQUE/WHERE 절을 추출한다. 절의 식은 원문으로 보존하며 아직 실행하거나 의미 검증하지 않는다. FUNCTION과 RULE 본문은 선언 분석에서 제외한다. 지원하지 않는 선언이나 잘못된 구문은 위치가 포함된 오류로 즉시 중단한다.
 
 ~~~js
 import { readFile } from "node:fs/promises";
@@ -30,7 +30,7 @@ const schema = parseSchema(source);
 console.log(schema.name, schema.entities.length, schema.types.length);
 ~~~
 
-현재 IFC4 테스트에서는 ENTITY 776개와 TYPE 397개를 읽었다. 이 수치는 파서 회귀 확인용이며 IFC 기능 지원 범위를 뜻하지 않는다.
+현재 IFC4 테스트에서는 ENTITY 776개와 TYPE 397개를 읽었다. 파생속성 62개, 역속성 153개, UNIQUE 4개, WHERE 677개도 추출했다. 이 수치는 파서 회귀 확인용이며 IFC 기능 지원 범위를 뜻하지 않는다.
 
 ## 개발 방향
 

@@ -1,6 +1,6 @@
 # 개발 상태
 
-2026-12-10 · 초기 로컬 체크포인트
+2026-12-10 · P1-01 선언 AST 체크포인트
 
 이전 ChatGPT 대화의 [개발 로그 001](https://chatgpt.com/space/page_b59ac3077784819183b9da968200dae7)과 [개발 계획서](https://chatgpt.com/space/page_7d46a293348c8191bdb6d9115dad190a)를 기준으로 진행했다. 이후 Downloads의 원본 ZIP과 Git bundle을 찾아 해시 및 이력을 확인하고 원본 Lexer·테스트·참조 스크립트를 비교했다. 상세 기록은 [checkpoint-001-review.md](docs/checkpoint-001-review.md)에 있다. 현재 main은 원본 체크포인트의 이력을 직접 잇지 않는 별도 루트 커밋이다.
 
@@ -12,6 +12,7 @@
 - 공식 스키마에서 ENTITY 776개, TYPE 397개(ENUMERATION 207, SELECT 60, 정의형 130)를 분석했다.
 - 타입 빌드 성공, reference 재다운로드 후 해시 검증 성공.
 - 원본 체크포인트의 복합 연산자 및 잘못된 문자 입력 시험을 추가하고, 참조 다운로드에 크기 제한과 원자적 파일 교체를 적용했다. 최신 npm test 6/6 통과.
+- ENTITY의 DERIVE/INVERSE/UNIQUE/WHERE와 TYPE의 WHERE 절을 구조화했다. 공식 IFC4에서 파생속성 62개, 역속성 153개, UNIQUE 4개, WHERE 677개를 추출했다.
 
 ## 현재 범위
 
@@ -19,13 +20,13 @@ P0-01: 로컬 완료. CI는 파일로 구성했지만 실제 원격 CI 실행은
 
 P0-02: EXPRESS 원본 취득 및 버전/해시 고정 완료. 추가 공식 문서와 STEP 자료 색인은 후속 작업이다.
 
-P1-01: ENTITY/TYPE/ENUM/SELECT/상속/명시적 속성 분석 완료. DERIVE/INVERSE/UNIQUE/WHERE 구조화 및 EXPRESS 전체 문법 검증은 미완료다.
+P1-01: ENTITY/TYPE/ENUM/SELECT/상속/명시적·파생·역속성/UNIQUE/WHERE 선언 AST 완료. 식 실행, FUNCTION/RULE 분석 및 EXPRESS 전체 문법 검증은 범위 밖이며 후속 작업에서 필요에 따라 확장한다.
 
 ## 다음 작업
 
-1. P1-01의 남은 선언 분석: 파생·역속성, WHERE/UNIQUE 범위 결정 및 오류 복구 정책.
-2. P1-02 스키마 생성기: 상속된 직렬화 속성 순서, optional/derived 구분, 결정적 출력.
-3. P1-03 STEP primitive codec 및 Writer.
+1. P1-02 스키마 생성기: 상속된 직렬화 속성 순서, optional/derived 구분, 결정적 출력.
+2. P1-03 STEP primitive codec 및 Writer.
+3. Reader/Validator 단계에서 필요해지는 EXPRESS 식 분석 범위를 별도 결정한다.
 
 ## 재현 명령
 
