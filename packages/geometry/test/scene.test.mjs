@@ -224,6 +224,36 @@ test("circle profile extrusion creates a closed column mesh", async () => {
   assert.throws(() => createIfcRectangleExtrusion(entities, 21), /IfcRectangleProfileDef/);
 });
 
+test("CSG cylinder matches the circular profile extrusion", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/csg-cylinder-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 73);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "csg-cylinder-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 220);
+  const cylinder = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(cylinder?.itemId, 69);
+  assert.equal(cylinder?.sourceItemId, 73);
+  assert.equal(cylinder?.itemType, "IfcRightCircularCylinder");
+  assert.equal(cylinder?.closed, true);
+  assert.equal(cylinder?.points.length, 64);
+  assert.equal(cylinder?.triangles.length, 124);
+  const roundSource = await readFile(new URL("../../../fixtures/round-column-building.ifc", import.meta.url), "utf8");
+  const round = resolveIfcProductMeshes(readStepFile(roundSource, model).entities).find((mesh) => mesh.productId === 72);
+  assert.deepEqual(cylinder?.points, round?.points);
+  assert.deepEqual(cylinder?.triangles, round?.triangles);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const invalid = entities.map((item) => item.id === 73 ? {
+    ...item, attributes: { ...item.attributes, Radius: real(0) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /Invalid IfcRightCircularCylinder Radius/);
+});
+
 test("ellipse profile extrusion uses both radii and the profile placement", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

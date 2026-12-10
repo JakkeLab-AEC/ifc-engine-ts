@@ -3,9 +3,9 @@ import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import { transformTessellation, type Point3, type Triangle, type TriangleMesh } from "./index.js";
 import { resolveIfcAxis2Placement3D } from "./placement.js";
 
-function length(value: StepValue | undefined, label: string): number {
+function length(value: StepValue | undefined, label: string, primitive: string): number {
   if ((value?.kind !== "real" && value?.kind !== "integer") || !Number.isFinite(value.value) || value.value <= 0) {
-    throw new Error(`Invalid IfcBlock ${label}`);
+    throw new Error(`Invalid ${primitive} ${label}`);
   }
   return value.value;
 }
@@ -14,15 +14,44 @@ function length(value: StepValue | undefined, label: string): number {
 export function createIfcBlock(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const block = entities.find((item) => item.id === itemId);
   if (block?.type.toUpperCase() !== "IFCBLOCK") throw new Error(`Expected IfcBlock #${itemId}`);
-  const x = length(block.attributes.XLength, "XLength");
-  const y = length(block.attributes.YLength, "YLength");
-  const z = length(block.attributes.ZLength, "ZLength");
+  const x = length(block.attributes.XLength, "XLength", "IfcBlock");
+  const y = length(block.attributes.YLength, "YLength", "IfcBlock");
+  const z = length(block.attributes.ZLength, "ZLength", "IfcBlock");
   const points: Point3[] = [[0, 0, 0], [x, 0, 0], [x, y, 0], [0, y, 0],
     [0, 0, z], [x, 0, z], [x, y, z], [0, y, z]];
   const triangles: Triangle[] = [[1, 3, 2], [1, 4, 3], [5, 6, 7], [5, 7, 8],
     [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 4, 8], [3, 8, 7], [4, 1, 5], [4, 5, 8]];
   const position = block.attributes.Position;
   if (position?.kind !== "reference") throw new Error("Expected IfcBlock Position reference");
+  return transformTessellation({ points, triangles }, {
+    matrix: resolveIfcAxis2Placement3D(entities, position.id),
+  });
+}
+
+/** IFC4 circular cylinder with its bottom cap centred at the primitive origin. */
+export function createIfcRightCircularCylinder(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const cylinder = entities.find((item) => item.id === itemId);
+  if (cylinder?.type.toUpperCase() !== "IFCRIGHTCIRCULARCYLINDER") {
+    throw new Error(`Expected IfcRightCircularCylinder #${itemId}`);
+  }
+  const height = length(cylinder.attributes.Height, "Height", "IfcRightCircularCylinder");
+  const radius = length(cylinder.attributes.Radius, "Radius", "IfcRightCircularCylinder");
+  const segments = 32;
+  const bottom: Point3[] = Array.from({ length: segments }, (_, index) => {
+    const angle = index * 2 * Math.PI / segments;
+    return [radius * Math.cos(angle), radius * Math.sin(angle), 0];
+  });
+  const points: Point3[] = [...bottom, ...bottom.map(([x, y]) => [x, y, height] as Point3)];
+  const triangles: Triangle[] = [];
+  for (let index = 1; index < segments - 1; index++) {
+    triangles.push([1, index + 2, index + 1], [segments + 1, segments + index + 1, segments + index + 2]);
+  }
+  for (let index = 0; index < segments; index++) {
+    const a = index + 1, b = (index + 1) % segments + 1;
+    triangles.push([a, b, b + segments], [a, b + segments, a + segments]);
+  }
+  const position = cylinder.attributes.Position;
+  if (position?.kind !== "reference") throw new Error("Expected IfcRightCircularCylinder Position reference");
   return transformTessellation({ points, triangles }, {
     matrix: resolveIfcAxis2Placement3D(entities, position.id),
   });
