@@ -122,6 +122,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcPortConnections(entities)`는 `IfcRelConnectsPorts`의 포트 간 연결 및 `IfcRelConnectsPortToElement`의 포트·설비 부재 연결을 읽는다. 연결을 실현하는 부재 ID도 반환한다. `npm run demo:port-connection`은 두 배관 세그먼트의 포트를 연결한 건물을 만든다. 테스터의 **설비 포트 연결** 샘플에서 포트 `#86`의 상대 포트 `#87`과 소속 배관 `#88`을 링크로 따라갈 수 있다. [실제 포트 연결 화면](docs/images/port-connection-building.jpg). 포트 자기 연결은 관계 진단에 표시한다.
 
+`readIfcStructuralConnections(entities)`는 `IfcRelConnectsStructuralMember` 및 편심 연결 하위 관계에서 구조 부재·접점 ID와 선택적 지지 길이·조건 좌표계·구속 형상을 읽는다. `npm run demo:structural-connection`은 구조 부재 두 개가 접점 하나에 연결된 97레코드 건물을 생성한다. 테스터의 **구조 부재 접점** 샘플에서 접점 `#95`를 선택하면 부재 `#93`, `#94`로 이동할 수 있다. [실제 접점 탐색 화면](docs/images/structural-connection-building.jpg).
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.

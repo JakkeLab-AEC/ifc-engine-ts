@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 구조 부재 접점: `readIfcStructuralConnections`가 일반·편심 구조 연결을 읽고 테스터에서 구조 부재와 접점을 양방향 링크로 보여 준다. 97 DATA 레코드 fixture에서 접점 `#95`에 연결된 부재 `#93`, `#94`를 실제 UI에서 확인했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/structural-connection-building.jpg). npm test 176/176, 테스터 타입 검사·빌드 통과.
+
 - P1-07 설비 포트 연결: `readIfcPortConnections`가 `IfcRelConnectsPorts`와 `IfcRelConnectsPortToElement`의 포트·배관 및 실현 부재를 읽는다. 92 DATA 레코드 건물을 테스터에서 10 메시·232 삼각형·구조 오류 0건으로 표시했고, 포트 `#86`에서 상대 포트 `#87`과 소속 배관 `#88`로 이동하는 링크를 확인했다. [실제 화면](docs/images/port-connection-building.jpg). 자기 연결 진단을 추가했다. npm test 174/174, 테스터 타입 검사·빌드 통과.
 
 - glTF 정적 morph target: primitive의 `POSITION` 변위에 메시 기본 가중치 또는 노드의 재정의 가중치를 적용한 뒤 세계 변환·IFC 기록을 수행한다. 가중치 수와 정점 수 불일치를 진단했다. 기본 가중치 0.5와 노드 재정의 1.0의 IFC 정점 좌표를 확인했다. npm test 171/171.
