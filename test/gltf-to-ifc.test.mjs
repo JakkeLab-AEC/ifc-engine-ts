@@ -84,6 +84,49 @@ test("glTF transfer rejects unresolved buffers and out-of-range indices", () => 
   assert.throws(() => extractGltfMeshes(broken), /bufferView/);
 });
 
+test("sparse glTF positions without a base view become IFC triangles", async () => {
+  const sparseBytes = Buffer.concat([Buffer.from([0, 1, 2, 0]), positions, indices]);
+  const sparse = structuredClone(fixture);
+  sparse.buffers = [{ byteLength: sparseBytes.length,
+    uri: `data:application/octet-stream;base64,${sparseBytes.toString("base64")}` }];
+  sparse.bufferViews = [
+    { buffer: 0, byteOffset: 0, byteLength: 3 },
+    { buffer: 0, byteOffset: 4, byteLength: 36 },
+    { buffer: 0, byteOffset: 40, byteLength: 6 },
+  ];
+  sparse.accessors = [
+    { componentType: 5126, count: 3, type: "VEC3", sparse: {
+      count: 3, indices: { bufferView: 0, componentType: 5121 }, values: { bufferView: 1 },
+    } },
+    { bufferView: 2, componentType: 5123, count: 3, type: "SCALAR" },
+  ];
+  assert.deepEqual(extractGltfMeshes(sparse, { scale: 0.001 }),
+    extractGltfMeshes(fixture, { scale: 0.001 }));
+  const schema = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const result = writeGltfIfc(sparse, compileSchema(parseSchema(schema)), { scale: 0.001 });
+  assert.deepEqual(inspectIfc(result.content).issues, []);
+  const invalid = structuredClone(sparse);
+  const badBytes = Buffer.from(sparseBytes);
+  badBytes[1] = 0;
+  invalid.buffers[0].uri = `data:application/octet-stream;base64,${badBytes.toString("base64")}`;
+  assert.throws(() => extractGltfMeshes(invalid), /Invalid sparse accessor indices/);
+});
+
+test("sparse glTF overrides one base position without changing the others", () => {
+  const replacement = Buffer.alloc(12);
+  replacement.writeFloatLE(2000, 0);
+  const bytes = Buffer.concat([data, Buffer.from([0, 0, 1, 0, 0, 0]), replacement]);
+  const sparse = structuredClone(fixture);
+  sparse.buffers[0] = { byteLength: bytes.length,
+    uri: `data:application/octet-stream;base64,${bytes.toString("base64")}` };
+  sparse.bufferViews.push({ buffer: 0, byteOffset: 44, byteLength: 1 },
+    { buffer: 0, byteOffset: 48, byteLength: 12 });
+  sparse.accessors[0].sparse = { count: 1,
+    indices: { bufferView: 2, componentType: 5121 }, values: { bufferView: 3 } };
+  assert.deepEqual(extractGltfMeshes(sparse, { scale: 0.001 })[0].points,
+    [[1, 2, 0], [3, 2, 0], [1, 3, 0]]);
+});
+
 test("glTF base color and blend alpha become IFC surface style", async () => {
   const styled = structuredClone(fixture);
   styled.meshes[0].primitives[0].material = 0;

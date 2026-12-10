@@ -103,8 +103,6 @@ export async function loadGltfInput(input) {
 
 function readAccessor(document, buffers, index, kind) {
   const accessor = requireIndex(document.accessors, index, "accessor");
-  const view = requireIndex(document.bufferViews, accessor.bufferView, "bufferView");
-  if (accessor.sparse) throw new Error("Sparse glTF accessors are unsupported");
   const components = kind === "POSITION" ? 3 : 1;
   if (accessor.type !== (components === 3 ? "VEC3" : "SCALAR")) throw new Error(`Invalid ${kind} accessor type`);
   const byteSize = accessor.componentType === 5126 || accessor.componentType === 5125 ? 4 :
@@ -112,22 +110,58 @@ function readAccessor(document, buffers, index, kind) {
   if (!byteSize || (kind === "POSITION" && accessor.componentType !== 5126) ||
       (kind === "INDEX" && accessor.componentType === 5126)) throw new Error(`Unsupported ${kind} component type`);
   if (!Number.isSafeInteger(accessor.count) || accessor.count < 0) throw new Error("Invalid accessor count");
-  const stride = view.byteStride ?? components * byteSize;
-  if (!Number.isSafeInteger(stride) || stride < components * byteSize) throw new Error("Invalid accessor stride");
-  const bytes = requireIndex(buffers, view.buffer, "buffer");
-  const start = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-  const end = (view.byteOffset ?? 0) + view.byteLength;
-  const values = [];
-  for (let i = 0; i < accessor.count; i++) {
-    const offset = start + i * stride;
-    if (offset < 0 || offset + components * byteSize > end || end > bytes.length) throw new Error("Accessor exceeds bufferView");
-    for (let c = 0; c < components; c++) {
-      const at = offset + c * byteSize;
-      const value = accessor.componentType === 5126 ? bytes.readFloatLE(at) :
-        accessor.componentType === 5125 ? bytes.readUInt32LE(at) :
-        accessor.componentType === 5123 ? bytes.readUInt16LE(at) : bytes.readUInt8(at);
+  const readValues = (viewIndex, offset, count, componentType, componentCount, sparse = false) => {
+    const view = requireIndex(document.bufferViews, viewIndex, "bufferView");
+    const size = componentType === 5126 || componentType === 5125 ? 4 : componentType === 5123 ? 2 : 1;
+    if (sparse && (view.byteStride !== undefined || view.target !== undefined)) {
+      throw new Error("Sparse bufferView must be tightly packed and have no target");
+    }
+    const stride = view.byteStride ?? componentCount * size;
+    if (!Number.isSafeInteger(stride) || stride < componentCount * size ||
+        !Number.isSafeInteger(offset) || offset < 0 ||
+        !Number.isSafeInteger(view.byteOffset ?? 0) || (view.byteOffset ?? 0) < 0 ||
+        !Number.isSafeInteger(view.byteLength) || view.byteLength < 0) {
+      throw new Error("Invalid accessor bufferView layout");
+    }
+    const bytes = requireIndex(buffers, view.buffer, "buffer");
+    const start = (view.byteOffset ?? 0) + offset;
+    const end = (view.byteOffset ?? 0) + view.byteLength;
+    if (end > bytes.length || start < (view.byteOffset ?? 0) ||
+        (count > 0 && start + (count - 1) * stride + componentCount * size > end)) {
+      throw new Error("Accessor exceeds bufferView");
+    }
+    const out = [];
+    for (let i = 0; i < count; i++) for (let c = 0; c < componentCount; c++) {
+      const at = start + i * stride + c * size;
+      const value = componentType === 5126 ? bytes.readFloatLE(at) :
+        componentType === 5125 ? bytes.readUInt32LE(at) :
+        componentType === 5123 ? bytes.readUInt16LE(at) : bytes.readUInt8(at);
       if (!Number.isFinite(value)) throw new Error("Non-finite glTF coordinate");
-      values.push(value);
+      out.push(value);
+    }
+    return out;
+  };
+  if (accessor.bufferView === undefined && !accessor.sparse) throw new Error("Missing accessor bufferView");
+  const values = accessor.bufferView === undefined ? Array(accessor.count * components).fill(0) :
+    readValues(accessor.bufferView, accessor.byteOffset ?? 0, accessor.count,
+      accessor.componentType, components);
+  if (accessor.sparse) {
+    const sparse = accessor.sparse;
+    if (!Number.isSafeInteger(sparse.count) || sparse.count < 1 || sparse.count > accessor.count ||
+        ![5121, 5123, 5125].includes(sparse.indices?.componentType)) {
+      throw new Error("Invalid sparse accessor count or index type");
+    }
+    const indices = readValues(sparse.indices.bufferView, sparse.indices.byteOffset ?? 0,
+      sparse.count, sparse.indices.componentType, 1, true);
+    const replacements = readValues(sparse.values?.bufferView, sparse.values?.byteOffset ?? 0,
+      sparse.count, accessor.componentType, components, true);
+    for (let i = 0; i < sparse.count; i++) {
+      if (indices[i] >= accessor.count || (i > 0 && indices[i] <= indices[i - 1])) {
+        throw new Error("Invalid sparse accessor indices");
+      }
+      for (let component = 0; component < components; component++) {
+        values[indices[i] * components + component] = replacements[i * components + component];
+      }
     }
   }
   return values;

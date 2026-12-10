@@ -6,6 +6,8 @@
 
 ## 완료
 
+- glTF sparse accessor: 기본 bufferView가 없는 0 초기화 정점과 기존 정점 배열의 일부 덮어쓰기를 지원한다. sparse 인덱스의 순서·범위, 버퍼 경계와 레이아웃을 검사한다. 희소 정점의 IFC 삼각 메시 변환 및 잘못된 인덱스 진단을 확인했다. npm test 159/159.
+
 - P1-05 이동된 테이퍼 끝 단면: 일반 `createIfcTaperedProfileExtrusion`은 서로 다른 2D 프로파일 배치를 허용한다. 끝 원형 단면을 평면에서 이동한 경사 원뿔대를 생성해 상단 좌표와 닫힌 모서리를 검증했다. 기존 직사각형 전용 API는 종전의 단면 배치 제약을 유지한다. npm test 157/157.
 
 - P1-05 사다리꼴·둥근 사각형 테이퍼 압출: 기존 단면 윤곽 생성기를 재사용해 `IfcTrapeziumProfileDef`와 `IfcRoundedRectangleProfileDef`의 위·아래 단면을 연결한다. 각각 닫힌 메시와 해석 체적 대비 1% 이내를 확인했다. npm test 156/156.
