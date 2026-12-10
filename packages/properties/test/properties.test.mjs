@@ -91,6 +91,33 @@ test("complex quantities retain nested measures and diagnose cycles", async () =
   assert.equal(partial.sets[0].entries[0].children[0].children[0].value, 3);
 });
 
+test("quantity builder writes nested complex quantities with consecutive ids", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/complex-quantity-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 67);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "complex-quantity-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.deepEqual(entities.slice(-7).map(({ id, type }) => [id, type]), [
+    [61, "IfcPhysicalComplexQuantity"], [62, "IfcPhysicalComplexQuantity"],
+    [63, "IfcQuantityLength"], [64, "IfcQuantityArea"], [65, "IfcQuantityCount"],
+    [66, "IfcElementQuantity"], [67, "IfcRelDefinesByProperties"],
+  ]);
+  const entry = readIfcProductProperties(entities, 24).sets[0].entries[0];
+  assert.deepEqual(entry.children[0].children.map(({ value }) => value), [3, 6]);
+  const options = { baseId: 61, name: "Qto_Nested", targetIds: [24],
+    setGlobalId: guid(66), relationGlobalId: guid(67) };
+  for (const [quantity, error] of [
+    [{ name: "A", kind: "complex", discrimination: " ", quantities: [{ name: "B", kind: "length", value: 1 }] }, /discrimination/],
+    [{ name: "A", kind: "complex", discrimination: "part", quantities: [] }, /at least one member/],
+    [{ name: "A", kind: "complex", discrimination: "part", quantities: [
+      { name: "B", kind: "length", value: 1 }, { name: "B", kind: "area", value: 2 },
+    ] }, /Duplicate quantity name/],
+  ]) assert.throws(() => createElementQuantityEntities({ ...options, quantities: [quantity] }), error);
+});
+
 test("document links retain reference metadata and type assignment", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

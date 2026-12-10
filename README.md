@@ -106,6 +106,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `IfcPhysicalComplexQuantity`도 중첩 Qto 그룹으로 읽어 `children` 계층과 구분·품질·용도 정보를 보존한다. `npm run demo:complex-quantity`와 테스터의 **중첩 수량** 샘플에서 [건물 실측 화면](docs/images/complex-quantity-building-tester.jpg)을 확인할 수 있다. [구현 기록](docs/ifc4-complex-quantity.md)에 범위가 정리되어 있다.
 
+`createElementQuantityEntities`는 `{ kind: "complex", discrimination, quantities }`와 선택적 품질·용도로 중첩 Qto를 작성한다. `npm run demo:complex-quantity-writer`와 테스터의 **중첩 수량 Writer** 샘플에서 [작성·왕복 기록](docs/ifc4-complex-quantity-writer.md)을 재현할 수 있다.
+
 `IfcPropertyBoundedValue`도 작성·조회한다. `kind: "bounded"` 명세는 같은 타입의 상한·하한·선택적 기준값을 받으며 Reader 결과의 `bounds`와 `value`에 보존한다. [범위 속성 개발 기록](docs/ifc4-bounded-properties.md)과 [테스터 화면](docs/images/bounded-property-building-tester.jpg)에 재현 방법이 있다.
 
 `IfcPropertyTableValue`는 `kind: "table"` 명세의 두 열을 값 쌍으로 저장하고 Reader의 `table.rows`로 반환한다. [표 속성 개발 기록](docs/ifc4-table-properties.md)과 [테스터 화면](docs/images/table-property-building-tester.jpg)을 참조할 수 있다.

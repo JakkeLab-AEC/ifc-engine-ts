@@ -31,14 +31,17 @@ export interface PropertySpec {
   description?: string;
 }
 
-export interface QuantitySpec {
+interface QuantityBase {
   name: string;
-  kind: "length" | "area" | "volume" | "count" | "weight" | "time";
-  value: number;
   description?: string;
-  /** Optional IfcNamedUnit; omit to use project units. */
-  unitId?: number;
 }
+
+export type QuantitySpec = QuantityBase & (
+  { kind: "length" | "area" | "volume" | "count" | "weight" | "time"; value: number;
+    /** Optional IfcNamedUnit; omit to use project units. */ unitId?: number }
+  | { kind: "complex"; discrimination: string; quality?: string; usage?: string;
+      quantities: readonly QuantitySpec[] }
+);
 
 interface SetOptions {
   baseId: number;
@@ -231,29 +234,52 @@ export function createPropertySetEntities(options: PropertySetOptions): StepEnti
   ];
 }
 
-/** Create supported IFC4 simple quantities, one IfcElementQuantity and its relation. */
+/** Create supported IFC4 quantities, one IfcElementQuantity and its relation. */
 export function createElementQuantityEntities(options: ElementQuantityOptions): StepEntity[] {
-  checkOptions(options, options.quantities.length);
-  const names = new Set<string>();
-  const quantities = options.quantities.map((spec, index): StepEntity => {
-    checkName(spec.name, "quantity");
-    if (names.has(spec.name)) throw new Error("Duplicate quantity name " + spec.name);
-    names.add(spec.name);
-    if (!Number.isFinite(spec.value) || spec.value < 0) throw new Error("Quantity must be a finite nonnegative number");
-    if (spec.unitId !== undefined) checkId(spec.unitId);
-    const type = { length: "IfcQuantityLength", area: "IfcQuantityArea", volume: "IfcQuantityVolume",
-      count: "IfcQuantityCount", weight: "IfcQuantityWeight", time: "IfcQuantityTime" }[spec.kind];
-    if (!type) throw new Error("Unsupported quantity kind");
-    const valueName = { length: "LengthValue", area: "AreaValue", volume: "VolumeValue",
-      count: "CountValue", weight: "WeightValue", time: "TimeValue" }[spec.kind];
-    const attributes: Record<string, StepValue> = { Name: str(spec.name), [valueName]: { kind: "real", value: spec.value } };
-    if (spec.description !== undefined) attributes.Description = str(spec.description);
-    if (spec.unitId !== undefined) attributes.Unit = ref(spec.unitId);
-    return { id: options.baseId + index, type, attributes };
-  });
+  function countQuantities(specs: readonly QuantitySpec[]): number {
+    return specs.reduce((count, spec) => count + 1 +
+      (spec.kind === "complex" ? countQuantities(spec.quantities) : 0), 0);
+  }
+  checkOptions(options, countQuantities(options.quantities));
+  const quantities: StepEntity[] = [];
+  function appendQuantities(specs: readonly QuantitySpec[]): number[] {
+    const names = new Set<string>();
+    const ids: number[] = [];
+    for (const spec of specs) {
+      checkName(spec.name, "quantity");
+      if (names.has(spec.name)) throw new Error("Duplicate quantity name " + spec.name);
+      names.add(spec.name);
+      const id = options.baseId + quantities.length;
+      ids.push(id);
+      const attributes: Record<string, StepValue> = { Name: str(spec.name) };
+      if (spec.description !== undefined) attributes.Description = str(spec.description);
+      if (spec.kind === "complex") {
+        checkName(spec.discrimination, "quantity discrimination");
+        if (!spec.quantities.length) throw new Error("Complex quantity needs at least one member");
+        attributes.Discrimination = str(spec.discrimination);
+        if (spec.quality !== undefined) { checkName(spec.quality, "quantity quality"); attributes.Quality = str(spec.quality); }
+        if (spec.usage !== undefined) { checkName(spec.usage, "quantity usage"); attributes.Usage = str(spec.usage); }
+        quantities.push({ id, type: "IfcPhysicalComplexQuantity", attributes });
+        attributes.HasQuantities = list(appendQuantities(spec.quantities).map(ref));
+      } else {
+        if (!Number.isFinite(spec.value) || spec.value < 0) throw new Error("Quantity must be a finite nonnegative number");
+        if (spec.unitId !== undefined) checkId(spec.unitId);
+        const type = { length: "IfcQuantityLength", area: "IfcQuantityArea", volume: "IfcQuantityVolume",
+          count: "IfcQuantityCount", weight: "IfcQuantityWeight", time: "IfcQuantityTime" }[spec.kind];
+        if (!type) throw new Error("Unsupported quantity kind");
+        const valueName = { length: "LengthValue", area: "AreaValue", volume: "VolumeValue",
+          count: "CountValue", weight: "WeightValue", time: "TimeValue" }[spec.kind];
+        attributes[valueName] = { kind: "real", value: spec.value };
+        if (spec.unitId !== undefined) attributes.Unit = ref(spec.unitId);
+        quantities.push({ id, type, attributes });
+      }
+    }
+    return ids;
+  }
+  const quantityIds = appendQuantities(options.quantities);
   const setId = options.baseId + quantities.length;
   const attributes: Record<string, StepValue> = {
-    GlobalId: str(options.setGlobalId), Name: str(options.name), Quantities: list(quantities.map((quantity) => ref(quantity.id))),
+    GlobalId: str(options.setGlobalId), Name: str(options.name), Quantities: list(quantityIds.map(ref)),
   };
   if (options.methodOfMeasurement !== undefined) attributes.MethodOfMeasurement = str(options.methodOfMeasurement);
   return [...quantities, { id: setId, type: "IfcElementQuantity", attributes },
