@@ -36,6 +36,8 @@ C형강은 U형의 열린 쪽 끝에서 립 두 개를 안쪽으로 접은 12점
 
 `IfcRightCircularCylinder`는 위치 원점의 원 중심에서 양의 로컬 Z축으로 높이를 적용하고 32분할 측면·상하 캡을 만든다. 같은 치수의 원형 프로파일 압출과 점·삼각형 결과를 비교해 CSG 경로의 방향과 좌표를 검증한다.
 
+`IfcRightCircularCone`은 위치 원점의 바닥 원 32점과 양의 로컬 Z축의 꼭짓점을 잇는다. 바닥을 30개 삼각형으로 채우고 측면에 32개 삼각형을 만든다. 원통과 같은 `IfcCsgSolid` 참조 경로를 사용한다.
+
 형상에 연결된 `IfcStyledItem`의 `IfcSurfaceStyleShading`/Rendering은 `IfcColourRgb`의 0~1 표면색과 `Transparency`를 Scene IR에 선택적으로 기록한다. 테스터는 이를 Three.js sRGB 재질색과 `1 - Transparency` 불투명도로 변환한다. 반사율과 텍스처 등은 아직 적용하지 않는다.
 
 packages/properties는 IFC4의 단일 속성값과 기본 길이·면적·체적 수량을 만들고 대상 IfcObjectDefinition에 관계를 연결한다. 측정값은 호출자가 프로젝트 단위에 맞춰 전달하며, 복잡한 속성·다른 물량 종류·공식 WHERE 규칙 평가는 아직 다루지 않는다.

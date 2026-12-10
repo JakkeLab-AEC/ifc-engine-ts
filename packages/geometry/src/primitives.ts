@@ -56,3 +56,29 @@ export function createIfcRightCircularCylinder(entities: readonly StepEntity[], 
     matrix: resolveIfcAxis2Placement3D(entities, position.id),
   });
 }
+
+/** IFC4 right circular cone with its base centred at the primitive origin. */
+export function createIfcRightCircularCone(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const cone = entities.find((item) => item.id === itemId);
+  if (cone?.type.toUpperCase() !== "IFCRIGHTCIRCULARCONE") {
+    throw new Error(`Expected IfcRightCircularCone #${itemId}`);
+  }
+  const height = length(cone.attributes.Height, "Height", "IfcRightCircularCone");
+  const radius = length(cone.attributes.BottomRadius, "BottomRadius", "IfcRightCircularCone");
+  const segments = 32;
+  const points: Point3[] = Array.from({ length: segments }, (_, index) => {
+    const angle = index * 2 * Math.PI / segments;
+    return [radius * Math.cos(angle), radius * Math.sin(angle), 0];
+  });
+  points.push([0, 0, height]);
+  const triangles: Triangle[] = [];
+  for (let index = 1; index < segments - 1; index++) triangles.push([1, index + 2, index + 1]);
+  for (let index = 0; index < segments; index++) {
+    triangles.push([index + 1, (index + 1) % segments + 1, segments + 1]);
+  }
+  const position = cone.attributes.Position;
+  if (position?.kind !== "reference") throw new Error("Expected IfcRightCircularCone Position reference");
+  return transformTessellation({ points, triangles }, {
+    matrix: resolveIfcAxis2Placement3D(entities, position.id),
+  });
+}
