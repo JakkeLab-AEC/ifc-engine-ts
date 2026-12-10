@@ -4,7 +4,8 @@ import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { createIfcRectangleExtrusion, resolveIfcProductMeshes, resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
+import { createIfcRectangleExtrusion, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
+  resolveIfcTessellatedProducts } from "@jakkelab-aec/ifc-geometry";
 import { validateStepEntityValues, writeStepFile } from "@jakkelab-aec/ifc-step-writer";
 
 const ref = (id) => ({ kind: "reference", id });
@@ -180,4 +181,27 @@ test("round column building fixture has a linked circular extrusion", async () =
   assert.deepEqual(column?.points[32], [4.2, -1, 3]);
   const containment = entities.find((entity) => entity.id === 60);
   assert.equal(containment?.attributes.RelatedElements.values.at(-1).id, 72);
+});
+
+test("scene report preserves valid building meshes when one product fails", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/round-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities.map((item) => item.id === 65 ? {
+    ...item, type: "IfcEllipseProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, SemiAxis1: real(0.4), SemiAxis2: real(0.2),
+    },
+  } : item);
+  const report = resolveIfcProductMeshesReport(entities);
+  assert.equal(report.meshes.length, 8);
+  assert.deepEqual(report.issues.map((issue) => [issue.productId, issue.itemId, issue.code]),
+    [[72, 69, "INVALID_ITEM"]]);
+  assert.match(report.issues[0].message, /Unsupported extrusion profile/);
+  assert.throws(() => resolveIfcProductMeshes(entities), /Unsupported extrusion profile/);
+
+  const missingPlacement = entities.map((item) => item.id === 72 ? {
+    ...item, attributes: { ...item.attributes, ObjectPlacement: ref(999) },
+  } : item);
+  assert.deepEqual(resolveIfcProductMeshesReport(missingPlacement).issues.map((issue) => issue.code),
+    ["INVALID_PRODUCT"]);
 });

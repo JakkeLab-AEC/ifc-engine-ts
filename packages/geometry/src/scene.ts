@@ -20,6 +20,18 @@ export interface IfcProductMesh extends Omit<TessellatedProduct, "faceSetId"> {
   itemType: string;
 }
 
+export interface IfcProductMeshIssue {
+  productId: number;
+  itemId?: number;
+  code: "INVALID_PRODUCT" | "INVALID_ITEM" | "UNSUPPORTED_ITEM";
+  message: string;
+}
+
+export interface IfcProductMeshReport {
+  meshes: IfcProductMesh[];
+  issues: IfcProductMeshIssue[];
+}
+
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 function referenced(byId: Map<number, StepEntity>, value: StepValue | undefined, label: string): StepEntity {
@@ -110,15 +122,15 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
   return result;
 }
 
-/** Resolve supported IFC4 direct face sets and rectangle extrusions referenced by products. */
-export function resolveIfcProductMeshes(entities: readonly StepEntity[]): IfcProductMesh[] {
+function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: boolean): IfcProductMeshReport {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const unitScale = resolveIfcLengthUnitScale(entities);
   const resolvePlacement = createIfcPlacementResolver(entities);
-  const result: IfcProductMesh[] = [];
+  const result: IfcProductMeshReport = { meshes: [], issues: [] };
   for (const product of entities) {
     const representation = product.attributes.Representation;
     if (representation?.kind !== "reference") continue;
+    try {
     const definition = referenced(byId, representation, "Representation");
     if (definition.type.toUpperCase() !== "IFCPRODUCTDEFINITIONSHAPE") continue;
     const placement = product.attributes.ObjectPlacement;
@@ -128,7 +140,15 @@ export function resolveIfcProductMeshes(entities: readonly StepEntity[]): IfcPro
       if (shape.type.toUpperCase() !== "IFCSHAPEREPRESENTATION") continue;
       for (const item of references(byId, shape.attributes.Items, "Items")) {
         const itemType = item.type.toUpperCase();
-        if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID"].includes(itemType)) continue;
+        if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID"].includes(itemType)) {
+          if (tolerant && shape.attributes.RepresentationIdentifier?.kind === "string" &&
+            shape.attributes.RepresentationIdentifier.value.toUpperCase() === "BODY") {
+            result.issues.push({ productId: product.id, itemId: item.id, code: "UNSUPPORTED_ITEM",
+              message: `Unsupported ${item.type} body item` });
+          }
+          continue;
+        }
+        try {
         let raw;
         if (itemType === "IFCEXTRUDEDAREASOLID") {
           raw = createIfcProfileExtrusion(entities, item.id);
@@ -143,14 +163,34 @@ export function resolveIfcProductMeshes(entities: readonly StepEntity[]): IfcPro
         const transformed = transformTessellation(raw, { matrix, unitScale });
         const closed = item.attributes.Closed;
         const name = product.attributes.Name;
-        result.push({ productId: product.id, productType: product.type,
+        result.meshes.push({ productId: product.id, productType: product.type,
           name: name?.kind === "string" ? name.value : null, itemId: item.id, itemType: item.type,
           ...transformed, closed: itemType === "IFCEXTRUDEDAREASOLID" ? true :
             closed?.kind === "enum" ? closed.value.toUpperCase() === "T" : null });
+        } catch (error) {
+          if (!tolerant) throw error;
+          result.issues.push({ productId: product.id, itemId: item.id, code: "INVALID_ITEM",
+            message: error instanceof Error ? error.message : String(error) });
+        }
       }
+    }
+    } catch (error) {
+      if (!tolerant) throw error;
+      result.issues.push({ productId: product.id, code: "INVALID_PRODUCT",
+        message: error instanceof Error ? error.message : String(error) });
     }
   }
   return result;
+}
+
+/** Resolve supported IFC4 direct face sets and profile extrusions; throw on malformed supported items. */
+export function resolveIfcProductMeshes(entities: readonly StepEntity[]): IfcProductMesh[] {
+  return collectIfcProductMeshes(entities, false).meshes;
+}
+
+/** Keep valid meshes when one product or Body item is unsupported or malformed. */
+export function resolveIfcProductMeshesReport(entities: readonly StepEntity[]): IfcProductMeshReport {
+  return collectIfcProductMeshes(entities, true);
 }
 
 /** Kept for the tessellation-only API; use resolveIfcProductMeshes for solids too. */

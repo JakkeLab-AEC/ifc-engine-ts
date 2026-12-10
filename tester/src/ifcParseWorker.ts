@@ -33,7 +33,12 @@ async function parseFile(request: ParseRequest): Promise<void> {
       try {
         const { buildWorldTessellationPreview } = await import("./worldPreview");
         preview = buildWorldTessellationPreview(source);
-        if (!preview.meshes.length) preview = buildRawTessellationPreview(inspection.records);
+        if (!preview.meshes.length) {
+          const raw = buildRawTessellationPreview(inspection.records);
+          raw.notes.unshift(...preview.notes);
+          raw.geometryIssues = preview.geometryIssues;
+          preview = raw;
+        }
       } catch (error) {
         preview = buildRawTessellationPreview(inspection.records);
         preview.notes.unshift("World placement preview unavailable: " + (error instanceof Error ? error.message : String(error)));

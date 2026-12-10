@@ -52,9 +52,11 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `resolveIfcTessellatedProducts(entities)`는 상품의 직접 `IfcTriangulatedFaceSet` 및 볼록·평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·face set ID와 세계 미터 좌표를 반환한다. PnIndex 간접 인덱스도 처리한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다. 오목·구멍이 있는 polygonal face, 다른 IFC 형상 종류와 mapped geometry는 아직 생략한다.
 
-`createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·SI 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다. 다른 프로파일·압출 종류는 후속 범위다.
+`createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·SI 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다.
 
 `createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다. 곡선 외곽선·임의 프로파일은 아직 처리하지 않는다.
+
+`resolveIfcProductMeshesReport(entities)`는 여러 형상이 섞인 모델에서 지원하지 않거나 잘못된 제품·Body item의 오류를 `issues`로 분리하고, 해석 가능한 메시는 계속 반환한다. 테스터의 **진단** 탭과 JSON 보고서, `scene:inspect`가 이 결과를 사용한다. [미지원 타원 프로파일을 건너뛰고 건물을 표시한 화면](docs/images/mixed-profile-tester.jpg)을 확인했다. 엄격한 `resolveIfcProductMeshes`는 잘못된 지원 형상에서 오류를 반환한다.
 
 테스터는 IFC4 파일에서 제품에 연결된 삼각·다각형 메시와 직사각형 압출을 이 Scene 해석기로 읽어 배치·SI 길이 단위를 적용한 세계 미터 좌표로 표시한다. 모델의 배치·단위 해석을 지원하지 않거나 독립 face set만 있는 경우 원시 좌표 미리보기로 돌아가고 화면에 이유를 표시한다. 미리보기는 메시 40개, 점 100,000개, 삼각형 60,000개로 제한한다.
 

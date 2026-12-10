@@ -12,6 +12,7 @@ export interface PreviewResult {
   skippedCount: number;
   notes: string[];
   coordinates: "raw" | "world-metres";
+  geometryIssues: Array<{ productId: number; itemId?: number; code: string; message: string }>;
 }
 
 export const MAX_MESHES = 40;
@@ -52,7 +53,8 @@ function integerList(value: string): number[] | null {
 export function buildRawTessellationPreview(records: StepRecord[]): PreviewResult {
   const byId = new Map(records.map((record) => [record.id, record]));
   const faces = records.filter((record) => record.type === "IFCTRIANGULATEDFACESET");
-  const result: PreviewResult = { meshes: [], triangleCount: 0, skippedCount: 0, notes: [], coordinates: "raw" };
+  const result: PreviewResult = { meshes: [], triangleCount: 0, skippedCount: 0,
+    notes: [], coordinates: "raw", geometryIssues: [] };
   let pointBudget = 0;
 
   for (const face of faces) {

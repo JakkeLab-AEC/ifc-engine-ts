@@ -111,6 +111,7 @@ function App() {
         triangleCount: preview?.triangleCount ?? 0,
         skippedCount: preview?.skippedCount ?? 0,
         notes: preview?.notes ?? [],
+        geometryIssues: preview?.geometryIssues ?? [],
       },
       note: "This report is a structural inspection, not IFC schema validation. Attach the original IFC separately for full analysis.",
     };
@@ -136,6 +137,7 @@ function App() {
   }, [inspection, query]);
   const visibleRecords = filtered.slice(0, 500);
   const errorCount = inspection?.issues.filter((issue) => issue.severity === "error").length ?? 0;
+  const diagnosticCount = (inspection?.issues.length ?? 0) + (preview?.geometryIssues.length ?? 0);
   const recordCount = inspection?.typeCounts.reduce((total, item) => total + item.count, 0) ?? 0;
   const status = busy ? "분석 중" : error ? "열기 실패" : inspection
     ? errorCount > 0 ? "구조 오류 발견" : "구조 검사 완료"
@@ -238,7 +240,7 @@ function App() {
           )}
           <div className="tabs" role="tablist" aria-label="Inspection sections">
             <button className={tab === "records" ? "selected" : ""} onClick={() => setTab("records")} role="tab" aria-selected={tab === "records"}>레코드</button>
-            <button className={tab === "issues" ? "selected" : ""} onClick={() => setTab("issues")} role="tab" aria-selected={tab === "issues"}>진단 <em>{inspection?.issues.length ?? 0}</em></button>
+            <button className={tab === "issues" ? "selected" : ""} onClick={() => setTab("issues")} role="tab" aria-selected={tab === "issues"}>진단 <em>{diagnosticCount}</em></button>
             <button className={tab === "header" ? "selected" : ""} onClick={() => setTab("header")} role="tab" aria-selected={tab === "header"}>헤더</button>
           </div>
           <div className="tab-content">
@@ -272,13 +274,19 @@ function App() {
             )}
             {tab === "issues" && (
               <div className="issue-list">
-                {inspection?.issues.length ? inspection.issues.map((issue, index) =>
+                {inspection?.issues.map((issue, index) =>
                   <div className={"issue-card " + issue.severity} key={index}>
                     <div><strong>{issue.code}</strong><span>{issue.severity.toUpperCase()}</span></div>
                     <p>{issue.message}</p>
                     {issue.line && <small>line {issue.line}{issue.recordId ? " · #" + issue.recordId : ""}</small>}
-                  </div>)
-                  : <p className="list-note">구조 검사에서 진단 항목이 없습니다. IFC 스키마 적합성 검증 결과는 아닙니다.</p>}
+                  </div>)}
+                {preview?.geometryIssues.map((issue, index) =>
+                  <div className="issue-card warning" key={"geometry-" + index}>
+                    <div><strong>{issue.code}</strong><span>GEOMETRY</span></div>
+                    <p>{issue.message}</p>
+                    <small>product #{issue.productId}{issue.itemId ? " · item #" + issue.itemId : ""}</small>
+                  </div>)}
+                {diagnosticCount === 0 && <p className="list-note">구조·지원 형상 검사에서 진단 항목이 없습니다. IFC 스키마 적합성 검증 결과는 아닙니다.</p>}
               </div>
             )}
             {tab === "header" && (

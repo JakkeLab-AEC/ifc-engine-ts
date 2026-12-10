@@ -1,5 +1,5 @@
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
-import { resolveIfcProductMeshes } from "@jakkelab-aec/ifc-geometry";
+import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
@@ -9,15 +9,19 @@ const model = compileSchema(parseSchema(schemaText));
 
 /** Resolve supported IFC4 products to world metres while respecting the tester's preview budget. */
 export function buildWorldTessellationPreview(source: string): PreviewResult {
-  const products = resolveIfcProductMeshes(readStepFile(source, model).entities);
+  const report = resolveIfcProductMeshesReport(readStepFile(source, model).entities);
+  const products = report.meshes;
   const result: PreviewResult = {
-    meshes: [], triangleCount: 0, skippedCount: 0, notes: [], coordinates: "world-metres",
+    meshes: [], triangleCount: 0, skippedCount: report.issues.length, notes: [], coordinates: "world-metres",
+    geometryIssues: report.issues,
   };
   let pointCount = 0;
+  let budgetSkipped = 0;
   for (const product of products) {
     if (result.meshes.length >= MAX_MESHES || pointCount + product.points.length > MAX_POINTS ||
       result.triangleCount + product.triangles.length > MAX_TRIANGLES) {
       result.skippedCount++;
+      budgetSkipped++;
       continue;
     }
     result.meshes.push({
@@ -28,8 +32,12 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
     pointCount += product.points.length;
     result.triangleCount += product.triangles.length;
   }
-  if (result.skippedCount) result.notes.push(`${result.skippedCount} product meshes exceeded the preview limit.`);
+  if (budgetSkipped) result.notes.push(`${budgetSkipped} product meshes exceeded the preview limit.`);
+  for (const issue of report.issues.slice(0, 5)) {
+    result.notes.push(`#${issue.productId}${issue.itemId ? ` / #${issue.itemId}` : ""}: ${issue.message}`);
+  }
+  if (report.issues.length > 5) result.notes.push(`${report.issues.length - 5} more product issues omitted.`);
   result.notes.push("Product placement and IFC SI length units were applied; coordinates are world metres.");
-  if (!result.meshes.length) result.notes.push("No supported product-linked tessellated geometry found.");
+  if (!result.meshes.length) result.notes.push("No supported product-linked geometry found.");
   return result;
 }
