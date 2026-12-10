@@ -54,7 +54,9 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·SI 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다.
 
-`createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다. 곡선 외곽선·임의 프로파일은 아직 처리하지 않는다.
+`createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다.
+
+볼록한 닫힌 `IfcPolyline`을 OuterCurve로 가진 `IfcArbitraryClosedProfileDef` 압출도 지원한다. `npm run demo:polygon`은 오각형 기둥 건물을 만들며, 테스터의 **다각형 샘플**에서 9개 메시·112개 삼각형을 표시한다. [테스터 화면](docs/images/polygon-column-building-tester.jpg)을 저장했다. 열린·오목한 폴리라인은 잘못된 캡 메시를 만들지 않도록 진단한다. 구멍·곡선 외곽선은 아직 처리하지 않는다.
 
 `resolveIfcProductMeshesReport(entities)`는 여러 형상이 섞인 모델에서 지원하지 않거나 잘못된 제품·Body item의 오류를 `issues`로 분리하고, 해석 가능한 메시는 계속 반환한다. 테스터의 **진단** 탭과 JSON 보고서, `scene:inspect`가 이 결과를 사용한다. [미지원 타원 프로파일을 건너뛰고 건물을 표시한 화면](docs/images/mixed-profile-tester.jpg)을 확인했다. 엄격한 `resolveIfcProductMeshes`는 잘못된 지원 형상에서 오류를 반환한다.
 

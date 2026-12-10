@@ -42,6 +42,7 @@
 - P1-05 원형 압출 확장: `IfcCircleProfileDef`를 32분할 단면으로 삼각화한다. 출입구 앞 `IfcColumn`을 더한 건물 fixture는 72 레코드·9 메시·220 삼각형이며, Scene 값 검사 189개 중 오류 0개다. 브라우저 화면에서 원형 기둥이 실제로 보이는 것을 확인하고 `docs/images/round-column-building-tester.jpg`를 저장했다. npm test 51/51 통과.
 - P1-05 부분 형상 해석: `resolveIfcProductMeshesReport`가 잘못된 제품·Body item을 메시별 진단으로 보고하고 정상 부재의 메시를 유지한다. 지원하지 않는 타원 프로파일을 기둥에 주입한 시험에서 건물 메시 8개와 기둥 진단 1개가 반환됐다. 테스터에서 8개 메시·96개 삼각형, 진단 탭 1건을 직접 확인하고 `docs/images/mixed-profile-tester.jpg`를 저장했다. 엄격 API는 오류를 유지한다. npm test 52/52 통과.
 - P1-05 매핑 표현 해석: 3D `IfcRepresentationMap`과 `IfcMappedItem`의 원점 역변환, 대상 회전·이동·비균일 배율·반사, 중첩 순환 감지를 Scene IR에 추가했다. 매핑된 기둥 건물 fixture는 79 DATA 레코드·9 메시·220 삼각형이며 값 검사 오류 0개다. 테스터 화면을 `docs/images/mapped-column-building-tester.jpg`에 저장했다. npm test 53/53 통과.
+- P1-05 임의 닫힌 단면 압출: 볼록한 2D `IfcPolyline`을 `IfcArbitraryClosedProfileDef`의 OuterCurve로 해석한다. 5각형 기둥 건물 fixture는 78 DATA 레코드·9 메시·112 삼각형이며 Reader/Writer 왕복과 값 검사를 통과했다. 브라우저 테스터에서 렌더링과 구조 오류 0개를 확인하고 `docs/images/polygon-column-building-tester.jpg`를 저장했다. 열린·오목 단면 진단 시험을 포함해 npm test 54/54 통과.
 
 ## 현재 범위
 

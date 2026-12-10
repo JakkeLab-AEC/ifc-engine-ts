@@ -183,6 +183,41 @@ test("round column building fixture has a linked circular extrusion", async () =
   assert.equal(containment?.attributes.RelatedElements.values.at(-1).id, 72);
 });
 
+test("convex closed polyline profile extrudes a five-sided building column", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/polygon-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 78);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  const products = resolveIfcProductMeshes(entities);
+  assert.equal(products.length, 9);
+  assert.equal(products.reduce((sum, item) => sum + item.triangles.length, 0), 112);
+  const column = products.find((item) => item.productId === 72);
+  assert.equal(column?.closed, true);
+  assert.equal(column?.points.length, 10);
+  assert.equal(column?.triangles.length, 16);
+  assert.deepEqual(column?.points[0], [3.5, -1.4, 0]);
+  assert.deepEqual(column?.points[5], [3.5, -1.4, 3]);
+  assert.equal(writeStepFile(model, entities, { fileName: "polygon-column-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+
+  const clockwise = entities.map((item) => item.id === 78 ? {
+    ...item, attributes: { Points: aggregate([ref(73), ref(77), ref(76), ref(75), ref(74), ref(73)]) },
+  } : item);
+  assert.deepEqual(resolveIfcProductMeshes(clockwise).find((item) => item.productId === 72)?.points[0],
+    [4.5, -1.4, 0]);
+  const open = entities.map((item) => item.id === 78 ? {
+    ...item, attributes: { Points: aggregate([ref(73), ref(74), ref(75), ref(76), ref(77)]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(open).issues[0].message, /must be closed/);
+  assert.equal(resolveIfcProductMeshesReport(open).meshes.length, 8);
+  const concave = entities.map((item) => item.id === 75 ? {
+    ...item, attributes: { Coordinates: aggregate([real(0), real(0)]) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(concave), /Non-convex/);
+});
+
 test("scene report preserves valid building meshes when one product fails", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

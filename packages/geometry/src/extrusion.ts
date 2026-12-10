@@ -24,31 +24,62 @@ function positive(value: StepValue | undefined, label: string): number {
   return value.value;
 }
 
-/** Tessellate IFC4 rectangle and circular profile extrusions in product-local coordinates. */
+function convexClosedPolyline(byId: Map<number, StepEntity>, curve: StepValue | undefined):
+  Array<readonly [number, number]> {
+  const polyline = record(byId, curve, "IfcPolyline");
+  const pointsValue = polyline.attributes.Points;
+  if (pointsValue?.kind !== "aggregate" || pointsValue.values.length < 4) {
+    throw new Error("Closed profile requires at least three polyline vertices");
+  }
+  const vertices = pointsValue.values.map((point) => components(
+    record(byId, point, "IfcCartesianPoint").attributes.Coordinates, 2, "polyline point"));
+  const first = vertices[0];
+  const last = vertices.at(-1)!;
+  if (Math.hypot(first[0] - last[0], first[1] - last[1]) > 1e-9) {
+    throw new Error("IfcPolyline profile must be closed");
+  }
+  vertices.pop();
+  const area2 = vertices.reduce((sum, [x, y], index) => {
+    const next = vertices[(index + 1) % vertices.length];
+    return sum + x * next[1] - next[0] * y;
+  }, 0);
+  if (Math.abs(area2) < 1e-12) throw new Error("Degenerate polyline profile");
+  if (area2 < 0) vertices.reverse();
+  for (let index = 0; index < vertices.length; index++) {
+    const a = vertices[index];
+    const b = vertices[(index + 1) % vertices.length];
+    const c = vertices[(index + 2) % vertices.length];
+    const turn = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (turn <= 1e-12) throw new Error("Non-convex or degenerate polyline profile");
+  }
+  return vertices as Array<[number, number]>;
+}
+
+/** Tessellate IFC4 rectangle, circle and convex polyline profile extrusions. */
 export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCEXTRUDEDAREASOLID") throw new Error(`Expected IfcExtrudedAreaSolid #${itemId}`);
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
-  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF"].includes(profile.type.toUpperCase())) {
+  const profileType = profile?.type.toUpperCase();
+  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF", "IFCARBITRARYCLOSEDPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
   }
   if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
     throw new Error("Extrusion requires AREA profile");
   }
-  const rectangle = profile.type.toUpperCase() === "IFCRECTANGLEPROFILEDEF";
-  const outline: Array<readonly [number, number]> = rectangle ? (() => {
+  const outline: Array<readonly [number, number]> = profileType === "IFCRECTANGLEPROFILEDEF" ? (() => {
     const width = positive(profile.attributes.XDim, "rectangle XDim");
     const height = positive(profile.attributes.YDim, "rectangle YDim");
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
-  })() : (() => {
+  })() : profileType === "IFCCIRCLEPROFILEDEF" ? (() => {
     const radius = positive(profile.attributes.Radius, "circle Radius");
     return Array.from({ length: 32 }, (_, index) => {
       const angle = index * 2 * Math.PI / 32;
       return [radius * Math.cos(angle), radius * Math.sin(angle)];
     });
-  })();
+  })() : convexClosedPolyline(byId, profile.attributes.OuterCurve);
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
     .attributes.DirectionRatios, 3, "extrusion direction");

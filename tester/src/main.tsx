@@ -78,7 +78,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -174,6 +174,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-column-building.ifc")} disabled={busy}>기둥 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("mapped-column-building.ifc")} disabled={busy}>맵핑 샘플</button>
+            <button type="button" className="button secondary" onClick={() => void openSample("polygon-column-building.ifc")} disabled={busy}>다각형 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
@@ -234,7 +235,7 @@ function App() {
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입은 이 화면의 구조 진단에 포함되지 않습니다. 지원되는 IFC4 메시·직사각형·원형 압출·3D 매핑의 배치와 SI 길이 단위를 미리보기에 적용합니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입은 이 화면의 구조 진단에 포함되지 않습니다. 지원되는 IFC4 메시·직사각형·원형·볼록 다각형 압출과 3D 매핑의 배치·SI 길이 단위를 미리보기에 적용합니다.</p>
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}
             </div>
