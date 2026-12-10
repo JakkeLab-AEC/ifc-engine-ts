@@ -1,4 +1,5 @@
 import { splitStepArguments, type StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
+import type { ValueValidationResult } from "@jakkelab-aec/ifc-step-writer";
 
 export interface PreviewMesh {
   recordId: number;
@@ -13,6 +14,7 @@ export interface PreviewResult {
   notes: string[];
   coordinates: "raw" | "world-metres";
   geometryIssues: Array<{ productId: number; itemId?: number; code: string; message: string }>;
+  valueValidation?: ValueValidationResult;
 }
 
 export const MAX_MESHES = 40;

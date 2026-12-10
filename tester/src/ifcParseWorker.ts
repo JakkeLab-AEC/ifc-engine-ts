@@ -37,6 +37,7 @@ async function parseFile(request: ParseRequest): Promise<void> {
           const raw = buildRawTessellationPreview(inspection.records);
           raw.notes.unshift(...preview.notes);
           raw.geometryIssues = preview.geometryIssues;
+          raw.valueValidation = preview.valueValidation;
           preview = raw;
         }
       } catch (error) {

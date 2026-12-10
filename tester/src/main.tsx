@@ -112,8 +112,9 @@ function App() {
         skippedCount: preview?.skippedCount ?? 0,
         notes: preview?.notes ?? [],
         geometryIssues: preview?.geometryIssues ?? [],
+        valueValidation: preview?.valueValidation ?? null,
       },
-      note: "This report is a structural inspection, not IFC schema validation. Attach the original IFC separately for full analysis.",
+      note: "This report includes partial IFC4 STEP value checks, not full IFC schema, WHERE/UNIQUE or relationship validation. Attach the original IFC separately for full analysis.",
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
@@ -137,10 +138,13 @@ function App() {
   }, [inspection, query]);
   const visibleRecords = filtered.slice(0, 500);
   const errorCount = inspection?.issues.filter((issue) => issue.severity === "error").length ?? 0;
-  const diagnosticCount = (inspection?.issues.length ?? 0) + (preview?.geometryIssues.length ?? 0);
+  const valueErrorCount = preview?.valueValidation?.issues.length ?? 0;
+  const diagnosticCount = (inspection?.issues.length ?? 0) + (preview?.geometryIssues.length ?? 0) +
+    (preview?.valueValidation?.issues.length ?? 0);
   const recordCount = inspection?.typeCounts.reduce((total, item) => total + item.count, 0) ?? 0;
   const status = busy ? "분석 중" : error ? "열기 실패" : inspection
-    ? errorCount > 0 ? "구조 오류 발견" : "구조 검사 완료"
+    ? errorCount > 0 ? "구조 오류 발견" : valueErrorCount > 0 ? "값 오류 발견" :
+      preview?.geometryIssues.length ? "형상 진단 있음" : "검사 완료"
     : "파일 대기";
 
   function selectRecord(id: number) {
@@ -165,7 +169,7 @@ function App() {
           <div><strong>ifc-engine-ts</strong><small>IFC FILE TESTER <span>·</span> DEVELOPMENT</small></div>
         </div>
         <div className="header-center">
-          <span className={"status-dot" + (busy ? " active" : errorCount || error ? " danger" : inspection ? " ready" : "")} />
+          <span className={"status-dot" + (busy ? " active" : errorCount || valueErrorCount || error ? " danger" : inspection ? " ready" : "")} />
           <span>{status}</span>
           {file && <span className="file-chip" title={file.name}>{file.name} · {formatBytes(file.size)}</span>}
         </div>
@@ -174,7 +178,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-column-building.ifc")} disabled={busy}>기둥 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("mapped-column-building.ifc")} disabled={busy}>맵핑 샘플</button>
-            <button type="button" className="button secondary" onClick={() => void openSample("polygon-column-building.ifc")} disabled={busy}>다각형 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("polygon-column-building.ifc")} disabled={busy}>다각형 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
@@ -230,12 +234,13 @@ function App() {
             <div><span>DATA 레코드</span><strong>{recordCount.toLocaleString()}</strong></div>
             <div><span>Entity 종류</span><strong>{inspection?.typeCounts.length ?? 0}</strong></div>
             <div><span>참조</span><strong>{inspection?.referenceCount.toLocaleString() ?? "0"}</strong></div>
-            <div><span>오류</span><strong className={errorCount ? "text-danger" : ""}>{errorCount}</strong></div>
+            <div><span>구조 오류</span><strong className={errorCount ? "text-danger" : ""}>{errorCount}</strong></div>
           </div>
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입은 이 화면의 구조 진단에 포함되지 않습니다. 지원되는 IFC4 메시·직사각형·원형·볼록 다각형 압출과 3D 매핑의 배치·SI 길이 단위를 미리보기에 적용합니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC4 파일은 기본 STEP 속성 값도 부분 검사합니다. WHERE·UNIQUE 규칙과 IFC 관계 적합성은 검사하지 않습니다. 지원되는 IFC4 형상의 배치·SI 길이 단위를 미리보기에 적용합니다.</p>
+              {preview?.valueValidation && <p>IFC4 값 검사: 속성 {preview.valueValidation.checkedAttributes.toLocaleString()}개 확인, 오류 {preview.valueValidation.issues.length}개, 미검사 {preview.valueValidation.uncheckedAttributes.length}개.</p>}
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}
             </div>
@@ -288,7 +293,13 @@ function App() {
                     <p>{issue.message}</p>
                     <small>product #{issue.productId}{issue.itemId ? " · item #" + issue.itemId : ""}</small>
                   </div>)}
-                {diagnosticCount === 0 && <p className="list-note">구조·지원 형상 검사에서 진단 항목이 없습니다. IFC 스키마 적합성 검증 결과는 아닙니다.</p>}
+                {preview?.valueValidation?.issues.map((issue, index) =>
+                  <div className="issue-card warning" key={"value-" + index}>
+                    <div><strong>{issue.code}</strong><span>IFC4 VALUE</span></div>
+                    <p>{issue.message}</p>
+                    <small>entity #{issue.entityId} · {issue.path}</small>
+                  </div>)}
+                {diagnosticCount === 0 && <p className="list-note">구조·지원 형상·기본 값 검사에서 진단 항목이 없습니다. IFC 전체 적합성 검증 결과는 아닙니다.</p>}
               </div>
             )}
             {tab === "header" && (

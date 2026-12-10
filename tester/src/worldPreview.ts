@@ -2,6 +2,7 @@ import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
+import { validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
 import { MAX_MESHES, MAX_POINTS, MAX_TRIANGLES, type PreviewResult } from "./preview";
 
@@ -9,11 +10,14 @@ const model = compileSchema(parseSchema(schemaText));
 
 /** Resolve supported IFC4 products to world metres while respecting the tester's preview budget. */
 export function buildWorldTessellationPreview(source: string): PreviewResult {
-  const report = resolveIfcProductMeshesReport(readStepFile(source, model).entities);
+  const entities = readStepFile(source, model).entities;
+  const validation = validateStepEntityValues(model, entities);
+  const report = resolveIfcProductMeshesReport(entities);
   const products = report.meshes;
   const result: PreviewResult = {
     meshes: [], triangleCount: 0, skippedCount: report.issues.length, notes: [], coordinates: "world-metres",
     geometryIssues: report.issues,
+    valueValidation: validation,
   };
   let pointCount = 0;
   let budgetSkipped = 0;
