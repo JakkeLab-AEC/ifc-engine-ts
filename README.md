@@ -114,6 +114,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductAssignments(entities)`는 `IfcRelAssignsToProduct`의 기준 제품과 할당 객체를 읽고 중복 관계를 보존한다. `npm run demo:product-assignment`은 두 출입구 기둥을 연결한 예제를 생성한다. 테스터의 **제품 할당 건물**에서 기준 제품과 할당 객체를 양방향 탐색할 수 있다. [실제 제품 할당 화면](docs/images/product-assignment-building.jpg). 제품의 자기 참조도 관계 진단에 표시한다.
 
+`readIfcElementConnections(entities)`는 `IfcRelConnectsElements`와 경로·실현 부재 하위 관계에서 연결된 두 부재를 읽는다. `npm run demo:element-connection`은 뒷벽과 지붕을 연결한 건물을 만든다. 테스터의 **부재 연결 건물**에서 벽과 지붕을 양방향으로 이동할 수 있다. [실제 부재 연결 화면](docs/images/element-connection-building.jpg). 자기 연결도 관계 진단에 표시한다.
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.

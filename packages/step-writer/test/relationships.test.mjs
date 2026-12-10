@@ -82,3 +82,12 @@ test("product assignment rejects a product assigning itself", () => {
     ["PRODUCT_SELF_REFERENCE", 1],
   ]);
 });
+
+test("element connection rejects a self connection", () => {
+  const entities = [{ id: 1, type: "IfcRelConnectsElements", attributes: {
+    RelatingElement: ref(2), RelatedElement: ref(2),
+  } }];
+  assert.deepEqual(validateIfcRelationships(entities).map(({ code, entityId }) => [code, entityId]), [
+    ["ELEMENT_SELF_CONNECTION", 1],
+  ]);
+});

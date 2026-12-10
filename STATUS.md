@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 부재 연결 관계 탐색: `readIfcElementConnections`가 `IfcRelConnectsElements` 및 경로·실현 부재 하위 관계의 두 부재를 읽는다. 84 DATA 레코드 건물에서 벽 `#29`에서 지붕 `#59`로 테스터 링크를 통해 이동했다. 10 메시·232 삼각형·구조 오류 0건, [실제 화면](docs/images/element-connection-building.jpg). 자기 연결 진단을 추가했다. npm test 166/166, 테스터 타입 검사·빌드 통과.
+
 - P1-07 제품 할당 관계 탐색: `readIfcProductAssignments`가 `IfcRelAssignsToProduct`의 기준 제품·할당 객체를 중복을 보존하며 읽는다. 83 DATA 레코드 건물을 테스터에서 10 메시·232 삼각형·구조 오류 0건으로 표시하고 `#82`에서 `#73`으로 이동했다. [실제 화면](docs/images/product-assignment-building.jpg). 자기 참조 진단을 추가했다. npm test 163/163, 테스터 타입 검사·빌드 통과.
 
 - glTF 닫힌 면 집합 판정: 좌표가 같은 중복 정점을 합쳐 모서리가 반대 방향으로 정확히 두 번 사용되는지 확인하고, 체적이 있는 경우만 `IfcTriangulatedFaceSet.Closed=.T.`로 기록한다. 사면체·열린 면·뒤집힌 면·중복 정점 경계를 검사했다. npm test 160/160.

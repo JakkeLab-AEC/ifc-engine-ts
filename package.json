@@ -35,6 +35,7 @@
     "demo:tapered-column": "npm run build && node scripts/write-tapered-column-demo-ifc.mjs fixtures/tapered-column-building.ifc",
     "demo:round-tapered-column": "npm run build && node scripts/write-round-tapered-column-demo-ifc.mjs fixtures/round-tapered-column-building.ifc",
     "demo:product-assignment": "npm run build && node scripts/write-product-assignment-demo-ifc.mjs fixtures/product-assignment-building.ifc",
+    "demo:element-connection": "npm run build && node scripts/write-element-connection-demo-ifc.mjs fixtures/element-connection-building.ifc",
     "demo:hollow-column": "npm run build && node scripts/write-hollow-column-demo-ifc.mjs",
     "demo:mapped": "npm run build && node scripts/write-mapped-column-demo-ifc.mjs",
     "demo:polygon": "npm run build && node scripts/write-polygon-column-demo-ifc.mjs",

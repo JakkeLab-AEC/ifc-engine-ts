@@ -5,7 +5,7 @@ import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
-import type { IfcGroupConnection, IfcOpeningConnection, IfcProductAssignment, IfcSpatialConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
+import type { IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcProductAssignment, IfcSpatialConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -171,6 +171,8 @@ function App() {
     connection.groupId === selectedProductId || connection.memberIds.includes(selectedProductId)) : undefined;
   const selectedAssignments = selectedProductId ? preview?.productAssignments?.filter((assignment) =>
     assignment.relatingProductId === selectedProductId || assignment.relatedObjectIds.includes(selectedProductId)) : undefined;
+  const selectedConnections = selectedProductId ? preview?.elementConnections?.filter((connection) =>
+    connection.relatingElementId === selectedProductId || connection.relatedElementId === selectedProductId) : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -237,6 +239,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("tapered-column-building.ifc")} disabled={busy}>테이퍼 기둥</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-tapered-column-building.ifc")} disabled={busy}>원형 테이퍼 기둥</button>
           <button type="button" className="button secondary" onClick={() => void openSample("product-assignment-building.ifc")} disabled={busy}>제품 할당 건물</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("element-connection-building.ifc")} disabled={busy}>부재 연결 건물</button>
           <button type="button" className="button secondary" onClick={() => void openSample("hollow-column-building.ifc")} disabled={busy}>중공 기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cylinder-building.ifc")} disabled={busy}>CSG 원기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cone-building.ifc")} disabled={busy}>CSG 원뿔</button>
@@ -395,6 +398,7 @@ function App() {
                   materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments}
                   openingConnections={selectedOpenings} spatialConnections={selectedSpatial} typeConnections={selectedTypes}
                   groupConnections={selectedGroups} productAssignments={selectedAssignments}
+                  elementConnections={selectedConnections}
                   focusId={selectedProductId ?? selected.id} />}
               </>
             )}
@@ -444,11 +448,11 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, productAssignments, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
+function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, productAssignments, elementConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
   documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[];
   typeConnections?: IfcTypeConnection[]; groupConnections?: IfcGroupConnection[];
-  productAssignments?: IfcProductAssignment[]; focusId: number }) {
+  productAssignments?: IfcProductAssignment[]; elementConnections?: IfcElementConnection[]; focusId: number }) {
   return (
     <section className="record-detail">
       <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
@@ -491,6 +495,18 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
             <span>할당 객체</span><button onClick={() => onSelect(id)}>#{id}</button>
           </div>)}
         </section>)}
+      </div>}
+      {!!elementConnections?.length && <div className="property-groups">
+        <section className="property-set">
+          <h4>부재 연결 <span>{elementConnections.length} links</span></h4>
+          {elementConnections.map((connection) => <div className="property-entry" key={connection.relationId}>
+            <span>{connection.connectionType === "path" ? "경로 연결" : connection.connectionType === "realizing" ? "실현 부재 연결" : "부재 연결"} <small>relation #{connection.relationId}</small></span>
+            <button onClick={() => onSelect(connection.relatingElementId === focusId ?
+              connection.relatedElementId : connection.relatingElementId)}>
+              #{connection.relatingElementId === focusId ? connection.relatedElementId : connection.relatingElementId}
+            </button>
+          </div>)}
+        </section>
       </div>}
       {!!spatialConnections?.length && <div className="property-groups">
         <section className="property-set">

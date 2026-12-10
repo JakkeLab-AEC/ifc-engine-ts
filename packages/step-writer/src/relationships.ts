@@ -4,7 +4,8 @@ import type { StepEntity } from "./index.js";
 export interface RelationshipIssue {
   entityId: number;
   code: "AGGREGATE_CYCLE" | "MULTIPLE_DECOMPOSITION" | "MULTIPLE_CONTAINMENT" | "MULTIPLE_TYPE"
-    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE";
+    | "MULTIPLE_VOIDING" | "MULTIPLE_FILLING" | "GROUP_SELF_REFERENCE" | "PRODUCT_SELF_REFERENCE"
+    | "ELEMENT_SELF_CONNECTION";
   message: string;
 }
 
@@ -62,6 +63,14 @@ export function validateIfcRelationships(entities: readonly StepEntity[]): Relat
       if (product !== undefined && references(entity.attributes.RelatedObjects).includes(product)) {
         issues.push({ entityId: entity.id, code: "PRODUCT_SELF_REFERENCE",
           message: `Product #${product} assigns itself in relation #${entity.id}` });
+      }
+    } else if (["IFCRELCONNECTSELEMENTS", "IFCRELCONNECTSPATHELEMENTS",
+      "IFCRELCONNECTSWITHREALIZINGELEMENTS"].includes(name)) {
+      const relating = reference(entity.attributes.RelatingElement);
+      const related = reference(entity.attributes.RelatedElement);
+      if (relating !== undefined && relating === related) {
+        issues.push({ entityId: entity.id, code: "ELEMENT_SELF_CONNECTION",
+          message: `Element #${relating} connects to itself in relation #${entity.id}` });
       }
     } else if (name === "IFCRELDEFINESBYTYPE") {
       const type = reference(entity.attributes.RelatingType);
