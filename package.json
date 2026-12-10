@@ -31,6 +31,7 @@
     "demo:l-column": "npm run build && node scripts/write-l-column-demo-ifc.mjs",
     "demo:u-column": "npm run build && node scripts/write-u-column-demo-ifc.mjs",
     "demo:trapezium": "npm run build && node scripts/write-trapezium-column-demo-ifc.mjs",
+    "demo:rounded-rectangle": "npm run build && node scripts/write-rounded-rectangle-demo-ifc.mjs",
     "demo:brep": "npm run build && node scripts/write-faceted-brep-demo-ifc.mjs",
     "demo:face-surface": "npm run build && node scripts/write-face-surface-demo-ifc.mjs",
     "demo:brep-void": "npm run build && node scripts/write-brep-void-demo-ifc.mjs",

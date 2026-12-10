@@ -58,6 +58,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
   const profileType = profile?.type.toUpperCase();
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCRECTANGLEHOLLOWPROFILEDEF",
+    "IFCROUNDEDRECTANGLEPROFILEDEF",
     "IFCCIRCLEPROFILEDEF", "IFCCIRCLEHOLLOWPROFILEDEF", "IFCELLIPSEPROFILEDEF",
     "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
     "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCZSHAPEPROFILEDEF", "IFCCSHAPEPROFILEDEF",
@@ -72,6 +73,28 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const height = positive(profile.attributes.YDim, "rectangle YDim");
     return [[-width / 2, -height / 2], [width / 2, -height / 2],
       [width / 2, height / 2], [-width / 2, height / 2]];
+  })() : profileType === "IFCROUNDEDRECTANGLEPROFILEDEF" ? (() => {
+    const width = positive(profile.attributes.XDim, "rounded rectangle XDim");
+    const height = positive(profile.attributes.YDim, "rounded rectangle YDim");
+    const radius = positive(profile.attributes.RoundingRadius, "rounded rectangle RoundingRadius");
+    if (2 * radius > Math.min(width, height)) throw new Error("Invalid rounded rectangle RoundingRadius");
+    const x = width / 2, y = height / 2;
+    const arcs = [[x - radius, y - radius], [-x + radius, y - radius],
+      [-x + radius, -y + radius], [x - radius, -y + radius]];
+    const vertices: Array<readonly [number, number]> = [];
+    for (let corner = 0; corner < 4; corner++) {
+      const [cx, cy] = arcs[corner];
+      for (let segment = 0; segment <= 8; segment++) {
+        const angle = (corner * 8 + segment) * Math.PI / 16;
+        const point: readonly [number, number] = [cx + radius * Math.cos(angle),
+          cy + radius * Math.sin(angle)];
+        if (!vertices.length || Math.hypot(point[0] - vertices.at(-1)![0],
+          point[1] - vertices.at(-1)![1]) > 1e-12) vertices.push(point);
+      }
+    }
+    if (Math.hypot(vertices[0][0] - vertices.at(-1)![0],
+      vertices[0][1] - vertices.at(-1)![1]) <= 1e-12) vertices.pop();
+    return vertices;
   })() : profileType === "IFCTRAPEZIUMPROFILEDEF" ? (() => {
     const bottom = positive(profile.attributes.BottomXDim, "trapezium BottomXDim");
     const top = positive(profile.attributes.TopXDim, "trapezium TopXDim");

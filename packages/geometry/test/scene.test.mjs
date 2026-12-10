@@ -1012,3 +1012,31 @@ test("circular and rectangular hollow profiles retain open cores and closed outw
   } : item);
   assert.throws(() => resolveIfcProductMeshes(rounded), /Unsupported hollow rectangle OuterFilletRadius/);
 });
+
+test("rounded rectangle profile approximates four circular corners without square fill", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/rounded-rectangle-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "rounded-rectangle-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 236);
+  const column = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(column?.triangles.length, 140);
+  assert.equal(column?.closed, true);
+  const bottom = column.points.slice(0, 36);
+  const area = Math.abs(bottom.reduce((sum, [x, y], index) => {
+    const next = bottom[(index + 1) % bottom.length];
+    return sum + x * next[1] - next[0] * y;
+  }, 0)) / 2;
+  const exact = 0.8 * 0.5 - (4 - Math.PI) * 0.12 ** 2;
+  assert.ok(Math.abs(area - exact) < 0.0005);
+  assert.ok(area < 0.8 * 0.5);
+  const invalid = entities.map((item) => item.id === 65 ? {
+    ...item, attributes: { ...item.attributes, RoundingRadius: real(0.26) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(invalid), /Invalid rounded rectangle RoundingRadius/);
+});
