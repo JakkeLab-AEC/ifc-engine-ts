@@ -141,6 +141,18 @@ function App() {
     () => inspection?.records.find((record) => record.id === selectedId) ?? null,
     [inspection, selectedId],
   );
+  const incomingById = useMemo(() => {
+    const index = new Map<number, StepRecord[]>();
+    for (const source of inspection?.records ?? []) {
+      for (const targetId of new Set(source.references)) {
+        const incoming = index.get(targetId) ?? [];
+        incoming.push(source);
+        index.set(targetId, incoming);
+      }
+    }
+    return index;
+  }, [inspection]);
+  const selectedIncoming = selectedId === null ? [] : incomingById.get(selectedId) ?? [];
   const selectedProductId = preview?.meshes.find((mesh) => mesh.recordId === selectedId)?.productId ?? selectedId;
   const selectedProperties = selectedProductId ? preview?.propertiesByProduct?.[selectedProductId] : undefined;
   const selectedMaterials = selectedProductId ? preview?.materialsByProduct?.[selectedProductId] : undefined;
@@ -367,7 +379,7 @@ function App() {
                   {inspection && filtered.length === 0 && <p className="list-note">일치하는 레코드가 없습니다.</p>}
                   {!inspection && <p className="list-note">파일을 열면 Entity 레코드가 여기에 나타납니다.</p>}
                 </div>
-                {selected && <RecordDetail record={selected} onSelect={selectRecord} properties={selectedProperties}
+                {selected && <RecordDetail record={selected} onSelect={selectRecord} incoming={selectedIncoming} properties={selectedProperties}
                   materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments}
                   openingConnections={selectedOpenings} spatialConnections={selectedSpatial} focusId={selectedProductId ?? selected.id} />}
               </>
@@ -418,7 +430,7 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, properties, materials, classifications, documents, openingConnections, spatialConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void;
+function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
   documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[]; focusId: number }) {
   return (
@@ -430,6 +442,12 @@ function RecordDetail({ record, onSelect, properties, materials, classifications
         {record.references.slice(0, 40).map((id, index) =>
           <button key={index} onClick={() => onSelect(id)}>#{id}</button>)}
         {record.references.length > 40 && <span>+{record.references.length - 40}</span>}
+      </div>
+      <div className="reference-list incoming-list">
+        <strong>이 레코드를 참조 {incoming.length}개</strong>
+        {incoming.slice(0, 40).map((source) =>
+          <button key={source.id} onClick={() => onSelect(source.id)} title={source.type}>#{source.id} {source.type}</button>)}
+        {incoming.length > 40 && <span>+{incoming.length - 40}</span>}
       </div>
       {!!spatialConnections?.length && <div className="property-groups">
         <section className="property-set">
