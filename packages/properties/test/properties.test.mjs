@@ -165,3 +165,26 @@ test("material profile set usage resolves a named section and material", async (
   assert.deepEqual(partial.assignments[0].parts, []);
   assert.match(partial.issues[0], /Invalid profile geometry at #87/);
 });
+
+test("material constituent set reads each material and fraction", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/material-constituent-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 96);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "material-constituent-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductMaterials(entities, 39);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments.map(({ kind, name }) => [kind, name]),
+    [["constituent-set", "Window assembly"]]);
+  assert.deepEqual(result.assignments[0].parts.map(({ name, materialId, fraction }) =>
+    [name, materialId, fraction]), [["Frame", 91, 0.3], ["Glazing", 92, 0.7]]);
+  const damaged = entities.map((item) => item.id === 94 ? {
+    ...item, attributes: { ...item.attributes, Fraction: { kind: "real", value: 1.2 } },
+  } : item);
+  const partial = readIfcProductMaterials(damaged, 39);
+  assert.deepEqual(partial.assignments[0].parts.map((part) => part.name), ["Frame"]);
+  assert.match(partial.issues[0], /Invalid material fraction at #94/);
+});

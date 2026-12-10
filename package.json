@@ -32,6 +32,7 @@
     "demo:typed-properties": "npm run build && node scripts/write-typed-properties-demo-ifc.mjs",
     "demo:materials": "npm run build && node scripts/write-material-building-demo-ifc.mjs",
     "demo:material-profiles": "npm run build && node scripts/write-material-profile-demo-ifc.mjs",
+    "demo:material-constituents": "npm run build && node scripts/write-material-constituent-demo-ifc.mjs",
     "demo:feet": "npm run build && node scripts/write-feet-building-demo-ifc.mjs",
     "demo:2d-placement": "npm run build && node scripts/write-2d-placement-demo-ifc.mjs",
     "convert:gltf": "npm run build && node scripts/gltf-to-ifc.mjs",

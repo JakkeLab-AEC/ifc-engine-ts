@@ -5,6 +5,8 @@ export interface IfcMaterialPart {
   id: number;
   materialId?: number;
   profileId?: number;
+  /** Fraction of the whole, when the part is a material constituent. */
+  fraction?: number;
   name: string;
   /** Stored IFC length units, when the part is a material layer. */
   thickness?: number;
@@ -15,7 +17,7 @@ export interface IfcMaterialAssignment {
   materialId: number;
   source: "direct" | "type";
   typeObjectId?: number;
-  kind: "material" | "layer-set" | "layer-set-usage" | "profile-set" | "profile-set-usage";
+  kind: "material" | "layer-set" | "layer-set-usage" | "profile-set" | "profile-set-usage" | "constituent-set";
   name: string;
   parts: IfcMaterialPart[];
 }
@@ -60,6 +62,34 @@ export function readIfcProductMaterials(entities: readonly StepEntity[], product
     if (materialType === "IFCMATERIAL") {
       result.assignments.push({ ...shared, kind: "material", name: name(material.attributes.Name) ?? `#${material.id}`,
         parts: [] });
+      continue;
+    }
+    if (materialType === "IFCMATERIALCONSTITUENTSET") {
+      const constituentIds = refs(material.attributes.MaterialConstituents);
+      if (!constituentIds?.length) { result.issues.push(`Invalid material constituents at #${material.id}`); continue; }
+      const parts: IfcMaterialPart[] = [];
+      for (const id of constituentIds) {
+        const part = byId.get(id);
+        if (part?.type.toUpperCase() !== "IFCMATERIALCONSTITUENT") {
+          result.issues.push(`Unsupported material constituent #${id}`); continue;
+        }
+        const value = part.attributes.Material;
+        const inner = value?.kind === "reference" ? byId.get(value.id) : undefined;
+        if (inner?.type.toUpperCase() !== "IFCMATERIAL") {
+          result.issues.push(`Invalid constituent material at #${id}`); continue;
+        }
+        const fraction = part.attributes.Fraction;
+        if (fraction && fraction.kind !== "null" &&
+          ((fraction.kind !== "real" && fraction.kind !== "integer") || !Number.isFinite(fraction.value) ||
+            fraction.value < 0 || fraction.value > 1)) {
+          result.issues.push(`Invalid material fraction at #${id}`); continue;
+        }
+        parts.push({ id, materialId: inner.id,
+          name: name(part.attributes.Name) ?? name(inner.attributes.Name) ?? `#${id}`,
+          ...((fraction?.kind === "real" || fraction?.kind === "integer") ? { fraction: fraction.value } : {}) });
+      }
+      result.assignments.push({ ...shared, kind: "constituent-set",
+        name: name(material.attributes.Name) ?? `#${material.id}`, parts });
       continue;
     }
     let profileSet: StepEntity | undefined = material;
