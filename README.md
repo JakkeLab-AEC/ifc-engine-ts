@@ -90,7 +90,7 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `resolveIfcProductMeshesReport(entities)`는 여러 형상이 섞인 모델에서 지원하지 않거나 잘못된 제품·Body item의 오류를 `issues`로 분리하고, 해석 가능한 메시는 계속 반환한다. 테스터의 **진단** 탭과 JSON 보고서, `scene:inspect`가 이 결과를 사용한다. [부분 해석을 처음 검증한 화면](docs/images/mixed-profile-tester.jpg)은 당시 미지원이던 타원 프로파일을 건너뛴 기록이다. 현재 미지원 프로파일 회귀 시험에는 I형강 단면을 사용한다. 엄격한 `resolveIfcProductMeshes`는 잘못된 지원 형상에서 오류를 반환한다.
 
-`resolveIfcMappedItem(entities, itemId)`은 IFC4의 3D `IfcRepresentationMap`과 `IfcCartesianTransformationOperator3D` 또는 `3DnonUniform`으로 매핑 행렬을 만든다. Scene 해석기는 제품 배치, 매핑 대상, 매핑 원점의 역변환을 합성하고 중첩 매핑의 순환을 검사한다. 결과의 `itemId`는 제품에 연결된 매핑 인스턴스 ID이고 `sourceItemId`는 실제 형상 ID다. `npm run demo:mapped`는 원형 기둥을 매핑하여 이동한 건물 fixture를 생성한다. **맵핑 샘플**의 [실제 테스터 화면](docs/images/mapped-column-building-tester.jpg)은 9개 메시·220개 삼각형이다. 2D·비직교 매핑은 아직 지원하지 않는다.
+`resolveIfcMappedItem(entities, itemId)`은 IFC4의 2D·3D `IfcRepresentationMap`과 차원이 맞는 `IfcCartesianTransformationOperator`의 균일·비균일 변환으로 매핑 행렬을 만든다. Scene 해석기는 제품 배치, 매핑 대상, 매핑 원점의 역변환을 합성하고 중첩 매핑의 순환을 검사한다. 결과의 `itemId`는 제품에 연결된 매핑 인스턴스 ID이고 `sourceItemId`는 실제 형상 ID다. `npm run demo:mapped`는 원형 기둥을 3D 매핑하여 이동한 건물 fixture를 생성한다. **맵핑 샘플**의 [실제 테스터 화면](docs/images/mapped-column-building-tester.jpg)은 9개 메시·220개 삼각형이다. 2D 곡선 렌더링과 비직교 매핑 축은 아직 지원하지 않는다.
 
 테스터는 IFC4 파일에서 제품에 연결된 삼각·다각형 메시, 지원되는 프로파일 압출과 3D 매핑을 Scene 해석기로 읽어 배치·프로젝트 길이 단위를 적용한 세계 미터 좌표로 표시한다. 모델의 배치·단위 해석을 지원하지 않거나 독립 face set만 있는 경우 원시 좌표 미리보기로 돌아가고 화면에 이유를 표시한다. 미리보기는 메시 40개, 점 100,000개, 삼각형 60,000개로 제한한다.
 

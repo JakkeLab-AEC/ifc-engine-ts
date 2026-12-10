@@ -1,6 +1,6 @@
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
-import { resolveIfcAxis2Placement3D, type Matrix4 } from "./placement.js";
+import { resolveIfcAxis2Placement2D, resolveIfcAxis2Placement3D, type Matrix4 } from "./placement.js";
 
 function reference(byId: Map<number, StepEntity>, value: StepValue | undefined, label: string): StepEntity {
   const entity = value?.kind === "reference" ? byId.get(value.id) : undefined;
@@ -10,6 +10,14 @@ function reference(byId: Map<number, StepEntity>, value: StepValue | undefined, 
 
 function triple(value: StepValue | undefined, label: string): number[] {
   if (value?.kind !== "aggregate" || value.values.length !== 3 || value.values.some((entry) =>
+    (entry.kind !== "integer" && entry.kind !== "real") || !Number.isFinite(entry.value))) {
+    throw new Error(`Invalid ${label}`);
+  }
+  return value.values.map((entry) => (entry as { value: number }).value);
+}
+
+function pair(value: StepValue | undefined, label: string): number[] {
+  if (value?.kind !== "aggregate" || value.values.length !== 2 || value.values.some((entry) =>
     (entry.kind !== "integer" && entry.kind !== "real") || !Number.isFinite(entry.value))) {
     throw new Error(`Invalid ${label}`);
   }
@@ -54,7 +62,7 @@ function inversePlacement(matrix: Matrix4): number[] {
   return out;
 }
 
-/** Return target × inverse(origin) for an IFC4 3D IfcMappedItem. */
+/** Return target × inverse(origin) for an IFC4 2D or 3D IfcMappedItem. */
 export function resolveIfcMappedItem(entities: readonly StepEntity[], itemId: number):
   { representationId: number; matrix: Matrix4 } {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
@@ -63,19 +71,54 @@ export function resolveIfcMappedItem(entities: readonly StepEntity[], itemId: nu
   const source = reference(byId, item.attributes.MappingSource, "MappingSource");
   if (source.type.toUpperCase() !== "IFCREPRESENTATIONMAP") throw new Error("Expected IfcRepresentationMap");
   const origin = reference(byId, source.attributes.MappingOrigin, "MappingOrigin");
-  if (origin.type.toUpperCase() !== "IFCAXIS2PLACEMENT3D") throw new Error("Only 3D MappingOrigin is supported");
+  const originType = origin.type.toUpperCase();
+  if (originType !== "IFCAXIS2PLACEMENT2D" && originType !== "IFCAXIS2PLACEMENT3D") {
+    throw new Error("Unsupported MappingOrigin");
+  }
   const representation = reference(byId, source.attributes.MappedRepresentation, "MappedRepresentation");
   if (representation.type.toUpperCase() !== "IFCSHAPEREPRESENTATION") {
     throw new Error("Only IfcShapeRepresentation mapping is supported");
   }
   const target = reference(byId, item.attributes.MappingTarget, "MappingTarget");
   const targetType = target.type.toUpperCase();
-  if (targetType !== "IFCCARTESIANTRANSFORMATIONOPERATOR3D" &&
+  const is2D = targetType === "IFCCARTESIANTRANSFORMATIONOPERATOR2D" ||
+    targetType === "IFCCARTESIANTRANSFORMATIONOPERATOR2DNONUNIFORM";
+  if (!is2D && targetType !== "IFCCARTESIANTRANSFORMATIONOPERATOR3D" &&
     targetType !== "IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM") {
-    throw new Error("Only 3D MappingTarget is supported");
+    throw new Error("Unsupported MappingTarget");
   }
+  if (is2D !== (originType === "IFCAXIS2PLACEMENT2D")) throw new Error("Mapping dimension mismatch");
   const location = reference(byId, target.attributes.LocalOrigin, "LocalOrigin");
   if (location.type.toUpperCase() !== "IFCCARTESIANPOINT") throw new Error("Expected target IfcCartesianPoint");
+  if (is2D) {
+    const originPoint = pair(location.attributes.Coordinates, "target LocalOrigin");
+    const axis = (value: StepValue | undefined, fallback: number[], label: string): number[] => {
+      if (!value || value.kind === "null") return fallback;
+      const direction = reference(byId, value, label);
+      if (direction.type.toUpperCase() !== "IFCDIRECTION") throw new Error(`Expected IfcDirection ${label}`);
+      const vector = pair(direction.attributes.DirectionRatios, label);
+      const length = Math.hypot(...vector);
+      if (length < 1e-12) throw new Error(`Degenerate ${label}`);
+      return vector.map((number) => number / length);
+    };
+    let x = axis(target.attributes.Axis1, [1, 0], "Axis1");
+    let y = axis(target.attributes.Axis2, [0, 1], "Axis2");
+    if (target.attributes.Axis1?.kind === "reference" && target.attributes.Axis2?.kind !== "reference") {
+      y = [-x[1], x[0]];
+    } else if (target.attributes.Axis2?.kind === "reference" && target.attributes.Axis1?.kind !== "reference") {
+      x = [y[1], -y[0]];
+    }
+    if (Math.abs(x[0] * y[0] + x[1] * y[1]) > 1e-6) throw new Error("MappingTarget axes must be orthogonal");
+    const first = scale(target.attributes.Scale, 1, "MappingTarget Scale");
+    const second = targetType.endsWith("NONUNIFORM") ?
+      scale(target.attributes.Scale2, first, "MappingTarget Scale2") : first;
+    const targetMatrix = [x[0] * first, x[1] * first, 0, 0,
+      y[0] * second, y[1] * second, 0, 0,
+      0, 0, 1, 0, originPoint[0], originPoint[1], 0, 1];
+    const sourceMatrix = resolveIfcAxis2Placement2D(entities, origin.id);
+    return { representationId: representation.id,
+      matrix: multiplyIfcMatrices(targetMatrix, inversePlacement(sourceMatrix)) };
+  }
   const originPoint = triple(location.attributes.Coordinates, "target LocalOrigin");
   const x = optionalDirection(byId, target.attributes.Axis1, [1, 0, 0], "Axis1");
   const y = optionalDirection(byId, target.attributes.Axis2, [0, 1, 0], "Axis2");

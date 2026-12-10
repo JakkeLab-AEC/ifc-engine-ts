@@ -78,6 +78,13 @@ export function resolveIfcAxis2Placement3D(entities: readonly StepEntity[], plac
   return axisPlacement(byId, placementId);
 }
 
+/** Embed an IFC4 2D axis placement in the XY plane of a 4x4 matrix. */
+export function resolveIfcAxis2Placement2D(entities: readonly StepEntity[], placementId: number): Matrix4 {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  lookup(byId, placementId, "IfcAxis2Placement2D");
+  return axisPlacement(byId, placementId);
+}
+
 function multiply(a: Matrix4, b: Matrix4): number[] {
   const out = Array(16).fill(0);
   for (let column = 0; column < 4; column++) for (let row = 0; row < 4; row++)

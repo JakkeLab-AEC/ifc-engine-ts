@@ -1040,3 +1040,39 @@ test("rounded rectangle profile approximates four circular corners without squar
   } : item);
   assert.throws(() => resolveIfcProductMeshes(invalid), /Invalid rounded rectangle RoundingRadius/);
 });
+
+test("2D mapped item composes nonuniform target and inverse source origin", () => {
+  const entities = [
+    { id: 1, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(1), real(2)]) } },
+    { id: 2, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(1)]) } },
+    { id: 3, type: "IfcAxis2Placement2D", attributes: { Location: ref(1), RefDirection: ref(2) } },
+    { id: 4, type: "IfcShapeRepresentation", attributes: {} },
+    { id: 5, type: "IfcRepresentationMap", attributes: { MappingOrigin: ref(3), MappedRepresentation: ref(4) } },
+    { id: 6, type: "IfcCartesianPoint", attributes: { Coordinates: aggregate([real(4), real(5)]) } },
+    { id: 7, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(0), real(-1)]) } },
+    { id: 8, type: "IfcDirection", attributes: { DirectionRatios: aggregate([real(1), real(0)]) } },
+    { id: 9, type: "IfcCartesianTransformationOperator2DnonUniform", attributes: {
+      LocalOrigin: ref(6), Axis1: ref(7), Axis2: ref(8), Scale: real(2), Scale2: real(0.5),
+    } },
+    { id: 10, type: "IfcMappedItem", attributes: { MappingSource: ref(5), MappingTarget: ref(9) } },
+  ];
+  const mapping = resolveIfcMappedItem(entities, 10);
+  assert.equal(mapping.representationId, 4);
+  const apply = ([x, y, z]) => [mapping.matrix[0] * x + mapping.matrix[4] * y + mapping.matrix[12],
+    mapping.matrix[1] * x + mapping.matrix[5] * y + mapping.matrix[13], z];
+  assert.deepEqual(apply([1, 2, 0]), [4, 5, 0]);
+  assert.deepEqual(apply([1, 3, 0]), [4, 3, 0]);
+  assert.deepEqual(apply([0, 2, 0]), [4.5, 5, 0]);
+  const inferredAxis = entities.map((item) => item.id === 9 ? {
+    ...item, attributes: { ...item.attributes, Axis2: { kind: "null" } },
+  } : item);
+  assert.deepEqual(resolveIfcMappedItem(inferredAxis, 10).matrix, mapping.matrix);
+  const mismatch = entities.map((item) => item.id === 3 ? {
+    ...item, type: "IfcAxis2Placement3D",
+  } : item);
+  assert.throws(() => resolveIfcMappedItem(mismatch, 10), /Mapping dimension mismatch/);
+  const nonorthogonal = entities.map((item) => item.id === 8 ? {
+    ...item, attributes: { DirectionRatios: aggregate([real(1), real(1)]) },
+  } : item);
+  assert.throws(() => resolveIfcMappedItem(nonorthogonal, 10), /axes must be orthogonal/);
+});
