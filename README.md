@@ -1,6 +1,6 @@
 # ifc-engine-ts
 
-공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 초기 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. 현재 EXPRESS Lexer·선언 AST Parser, STEP 속성 슬롯 생성기, 기본 값 codec, 파일 구조 검사기와 단순 Entity STEP Writer·Reader를 제공한다. 완전한 IFC 프로젝트 Writer·Reader와 일반 형상 해석은 아직 구현되지 않았다.
+공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 개발 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. EXPRESS 파서, STEP Reader·Writer·값 검사, 제품 속성·수량·재료 API, 렌더러 독립 형상 해석기를 제공한다. 지원 범위는 아래에 명시하며, IFC4 전체 형상·의미 제약을 포괄하지는 않는다.
 
 GitHub Packages 배포를 위해 `@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 8개를 `0.1.0`으로 준비했다. 현재 패키지 이름과 버전은 초기 배포 후보이며 실제 게시 상태는 GitHub Packages에서 확인한다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
 
@@ -48,9 +48,9 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `@jakkelab-aec/ifc-geometry`의 `transformTessellation`은 열 우선 4×4 아핀 행렬과 단위 배율을 적용한다. 반사 변환이면 삼각형의 면 방향을 뒤집는다. `createTriangulatedRepresentation`은 점 목록, face set, shape representation, product definition shape Entity 4개를 연속 ID로 만든다. 입력 삼각형 인덱스는 IFC와 같은 1부터 시작한다. 건물 생성기와 glTF 변환기가 이 API를 사용한다.
 
-같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 접두사와 `IfcConversionBasedUnit` 길이 단위를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. 2D 로컬 배치는 아직 지원하지 않는다. `npm run demo:feet`는 1피트=0.3048m 건물 fixture를 만들며 [테스터 화면](docs/images/feet-building-tester.jpg)에 적용 배율을 표시한다.
+같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 2D·3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 접두사와 `IfcConversionBasedUnit` 길이 단위를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. `npm run demo:feet`는 1피트=0.3048m 건물 fixture를 만들며 [테스터 화면](docs/images/feet-building-tester.jpg)에 적용 배율을 표시한다.
 
-`resolveIfcTessellatedProducts(entities)`는 상품의 `IfcTriangulatedFaceSet` 및 볼록·평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·원본 face set ID와 세계 미터 좌표를 반환한다. PnIndex 간접 인덱스와 지원되는 3D mapped representation도 처리한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다. 오목·구멍이 있는 polygonal face는 아직 생략한다.
+`resolveIfcTessellatedProducts(entities)`는 제품의 `IfcTriangulatedFaceSet` 및 평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·원본 face set ID와 세계 미터 좌표를 반환한다. 볼록·오목 외곽선을 처리하며 PnIndex 간접 인덱스와 지원되는 3D mapped representation도 적용한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다. 한 면에 내부 구멍이 있는 polygonal face는 아직 진단한다.
 
 `createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·프로젝트 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다.
 
@@ -73,6 +73,10 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 `IfcSphere`는 위치 원점을 구 중심으로 해석하고 경도 32·위도 16 분할의 닫힌 곡면 메시를 만든다. `npm run demo:csg-sphere`는 출입구 앞에 CSG 구를 둔 75 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **CSG 구** 버튼에서 9개 메시·1,056개 삼각형을 확인할 수 있으며 [실제 화면](docs/images/csg-sphere-building-tester.jpg)을 저장했다.
 
 `IfcRectangularPyramid`는 바닥 직사각형의 중심에서 양의 Z축 꼭짓점으로 이어지는 닫힌 메시를 만든다. `npm run demo:csg-pyramid`는 작은 건물의 평평한 지붕을 직사각뿔 지붕으로 바꾼 63 DATA 레코드 IFC4 예제를 생성한다. 테스터의 **CSG 직사각뿔** 버튼에서 8개 메시·90개 삼각형을 확인할 수 있으며 [실제 화면](docs/images/csg-pyramid-building-tester.jpg)을 저장했다.
+
+`IfcBoundingBox`의 `Box` 표현은 제품에 상세 메시가 없을 때만 대체 형상으로 사용한다. `npm run demo:box`는 지붕에 Box만 두고 바닥에 Body와 Box를 함께 둔 건물을 만든다. [테스터 화면](docs/images/box-building-tester.jpg)에서 8개 메시·96개 삼각형과 중복 표시가 없는 지붕을 확인할 수 있다.
+
+`IfcCircleHollowProfileDef` 및 모서리 반경 0의 `IfcRectangleHollowProfileDef` 압출은 안팎 측벽과 고리형 캡을 닫힌 메시로 생성한다. `npm run demo:hollow-column`은 두 중공 기둥을 작은 건물 앞에 배치한다. [확대한 테스터 화면](docs/images/hollow-column-building-tester.jpg)에서 열린 상단을 확인할 수 있다.
 
 직선 모서리 `IfcZShapeProfileDef` 압출도 지원한다. `npm run demo:z-column`은 서로 반대 방향으로 뻗는 플랜지를 가진 Z형강 기둥 건물을 만들며 테스터의 **Z형강 샘플**에서 9개 메시·124개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/z-column-building-tester.jpg)을 저장했다. 양수 모서리 반경은 미지원 진단으로 보고한다.
 
@@ -153,7 +157,7 @@ npm run build:tester
 
 ## 개발 방향
 
-범용 SDK를 독립 패키지로 개발한다. 초기 실용 목표는 IFC4 Writer로 부재별 형상, 속성, 수량을 전달하는 것이다. 그 뒤 Reader, 의미 해석, 형상 처리, Three.js 어댑터와 독립 뷰어를 순서대로 개발한다. 회사 전용 매핑 및 산출 규칙은 이 저장소에 포함하지 않는다.
+범용 SDK를 독립 패키지로 개발한다. 현재 IFC4 Writer·Reader, 일부 의미 해석과 형상 Scene IR, Three.js 기반 독립 테스터를 함께 확장하고 있다. 다음 단계는 지원하는 IFC4 형상·속성 범위를 넓히고 실물 모델의 왕복 검증을 강화하는 것이다. 회사 전용 매핑 및 산출 규칙은 이 저장소에 포함하지 않는다.
 
 진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. 초기 GitHub Packages 범위와 이름은 정했으며 라이선스는 `UNLICENSED`다. 실제 게시 여부는 레지스트리에서 확인한다.
 
