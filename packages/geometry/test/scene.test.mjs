@@ -7,6 +7,27 @@ import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { createIfcRectangleExtrusion, resolveIfcMappedItem, resolveIfcProductMeshes, resolveIfcProductMeshesReport,
   resolveIfcTessellatedProducts, createIfcSweptDiskSolid } from "@jakkelab-aec/ifc-geometry";
 
+test("semantic small building writes slabs, walls and a colored door with spatial containment", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/semantic-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 74);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "semantic-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  assert.equal(entities.filter((entity) => entity.type.toUpperCase() === "IFCWALL").length, 6);
+  assert.equal(entities.filter((entity) => entity.type.toUpperCase() === "IFCSLAB").length, 2);
+  const door = entities.find((entity) => entity.type.toUpperCase() === "IFCDOOR");
+  assert.equal(door?.id, 73);
+  assert.equal(door.attributes.OverallHeight.value, 2.15);
+  assert.ok(entities.find((entity) => entity.id === 60).attributes.RelatedElements.values.some((value) => value.id === 73));
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 108);
+  assert.deepEqual(meshes.find((mesh) => mesh.productId === 73)?.color, [0.9, 0.64, 0.15]);
+});
+
 test("straight hollow IfcSweptDiskSolid fixture is closed and validates", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
