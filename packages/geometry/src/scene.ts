@@ -3,7 +3,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
-import { createIfcFacetedBrep } from "./brep.js";
+import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep } from "./brep.js";
 import { multiplyIfcMatrices, resolveIfcMappedItem } from "./mapping.js";
 import { triangulateSimplePolygon, type Point2 } from "./polygon.js";
 
@@ -193,7 +193,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       }
       return;
     }
-    if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP"].includes(itemType)) {
+    if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",
+      "IFCFACEBASEDSURFACEMODEL"].includes(itemType)) {
       if (tolerant && body) result.issues.push({ productId: product.id, itemId: displayItemId,
         code: "UNSUPPORTED_ITEM", message: `Unsupported ${item.type} body item` });
       return;
@@ -203,6 +204,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       raw = createIfcProfileExtrusion(entities, item.id);
     } else if (itemType === "IFCFACETEDBREP") {
       raw = createIfcFacetedBrep(entities, item.id);
+    } else if (itemType === "IFCFACEBASEDSURFACEMODEL") {
+      raw = createIfcFaceBasedSurfaceModel(entities, item.id);
     } else {
       const coordinateList = referenced(byId, item.attributes.Coordinates, "Coordinates");
       if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");
@@ -267,7 +270,8 @@ export function resolveIfcProductMeshesReport(entities: readonly StepEntity[]): 
 /** Kept for the tessellation-only API; use resolveIfcProductMeshes for solids too. */
 export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): TessellatedProduct[] {
   return resolveIfcProductMeshes(entities)
-    .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP"].includes(item.itemType.toUpperCase()))
+    .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP", "IFCFACEBASEDSURFACEMODEL"]
+      .includes(item.itemType.toUpperCase()))
     .map(({ itemId: _itemId, itemType: _itemType, sourceItemId, ...item }) =>
       ({ ...item, faceSetId: sourceItemId }));
 }

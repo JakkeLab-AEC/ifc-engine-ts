@@ -22,12 +22,7 @@ function point(value: StepValue | undefined): Point3 {
   return value.values.map((item) => (item as { value: number }).value) as [number, number, number];
 }
 
-/** Triangulate a closed IFC4 faceted BRep with one planar outer polyloop per face. */
-export function createIfcFacetedBrep(entities: readonly StepEntity[], itemId: number): TriangleMesh {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
-  const brep = byId.get(itemId);
-  if (brep?.type.toUpperCase() !== "IFCFACETEDBREP") throw new Error(`Expected IfcFacetedBrep #${itemId}`);
-  const shell = ref(byId, brep.attributes.Outer, "IfcClosedShell");
+function triangulateShell(byId: Map<number, StepEntity>, shell: StepEntity, requireClosed: boolean): TriangleMesh {
   const points: Point3[] = [];
   const indexByPointId = new Map<number, number>();
   const triangles: Triangle[] = [];
@@ -84,8 +79,39 @@ export function createIfcFacetedBrep(entities: readonly StepEntity[], itemId: nu
     });
     for (const triangle of localTriangles) triangles.push(triangle.map((index) => indices[index]) as [number, number, number]);
   }
-  if ([...edgeBalances.values()].some((edge) => edge.count !== 2 || edge.balance !== 0)) {
+  if ([...edgeBalances.values()].some((edge) => edge.count > 2 || (edge.count === 2 && edge.balance !== 0) ||
+    (requireClosed && edge.count !== 2))) {
     throw new Error(`Open or inconsistently oriented BRep shell #${shell.id}`);
+  }
+  return { points, triangles };
+}
+
+/** Triangulate a closed IFC4 faceted BRep with one planar outer polyloop per face. */
+export function createIfcFacetedBrep(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const brep = byId.get(itemId);
+  if (brep?.type.toUpperCase() !== "IFCFACETEDBREP") throw new Error(`Expected IfcFacetedBrep #${itemId}`);
+  return triangulateShell(byId, ref(byId, brep.attributes.Outer, "IfcClosedShell"), true);
+}
+
+/** Triangulate IFC4 face-based surface models with open or closed planar face sets. */
+export function createIfcFaceBasedSurfaceModel(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const model = byId.get(itemId);
+  if (model?.type.toUpperCase() !== "IFCFACEBASEDSURFACEMODEL") {
+    throw new Error(`Expected IfcFaceBasedSurfaceModel #${itemId}`);
+  }
+  const points: Point3[] = [], triangles: Triangle[] = [];
+  for (const value of list(model.attributes.FbsmFaces, "FbsmFaces")) {
+    const shell = value.kind === "reference" ? byId.get(value.id) : undefined;
+    const type = shell?.type.toUpperCase();
+    if (!shell || (type !== "IFCOPENSHELL" && type !== "IFCCLOSEDSHELL")) {
+      throw new Error("Expected IfcOpenShell or IfcClosedShell reference");
+    }
+    const mesh = triangulateShell(byId, shell, type === "IFCCLOSEDSHELL");
+    const offset = points.length;
+    points.push(...mesh.points);
+    triangles.push(...mesh.triangles.map((triangle) => triangle.map((index) => index + offset) as [number, number, number]));
   }
   return { points, triangles };
 }

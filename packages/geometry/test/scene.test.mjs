@@ -502,6 +502,35 @@ test("faceted BRep roof resolves a closed six-face shell", async () => {
   assert.match(resolveIfcProductMeshesReport(nonPlanar).issues[0].message, /Non-planar BRep face/);
 });
 
+test("face-based surface model keeps an open roof face", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/face-surface-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 87);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "face-surface-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 86);
+  const roof = meshes.find((mesh) => mesh.sourceItemId === 56);
+  assert.equal(roof?.itemType, "IfcFaceBasedSurfaceModel");
+  assert.equal(roof?.closed, null);
+  assert.equal(roof?.points.length, 4);
+  assert.equal(roof?.triangles.length, 2);
+  assert.equal(resolveIfcTessellatedProducts(entities).length, 7);
+  const wronglyClosed = entities.map((item) => item.id === 87 ? {
+    ...item, type: "IfcClosedShell",
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(wronglyClosed).issues[0].message,
+    /Open or inconsistently oriented BRep shell/);
+  const invalid = entities.map((item) => item.id === 82 ? {
+    ...item, attributes: { Bounds: aggregate([ref(76), ref(77)]) },
+  } : item);
+  assert.match(resolveIfcProductMeshesReport(invalid).issues[0].message, /inner bounds/);
+});
+
 test("styled items supply IFC surface colours without changing geometry", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));
