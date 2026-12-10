@@ -151,6 +151,21 @@ function primitiveAppearance(document, primitive) {
   return { color: factor.slice(0, 3).map(linearToSrgb),
     ...(alphaMode === "BLEND" && factor[3] < 1 ? { opacity: factor[3] } : {}) };
 }
+function triangulateIndices(indices, mode) {
+  if (mode === 4) {
+    if (indices.length % 3 !== 0) throw new Error("Invalid triangle indices");
+    return Array.from({ length: indices.length / 3 }, (_, i) => indices.slice(i * 3, i * 3 + 3));
+  }
+  const triangles = [];
+  for (let index = 2; index < indices.length; index++) {
+    const triangle = mode === 5 ? index % 2 === 0 ?
+      [indices[index - 2], indices[index - 1], indices[index]] :
+      [indices[index - 1], indices[index - 2], indices[index]] :
+      [indices[0], indices[index - 1], indices[index]];
+    if (new Set(triangle).size === 3) triangles.push(triangle);
+  }
+  return triangles;
+}
 function multiply(a, b) {
   const out = Array(16).fill(0);
   for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++)
@@ -189,18 +204,21 @@ export function extractGltfMeshes(document, { scale = 1, binChunk, externalBuffe
     if (node.mesh !== undefined) {
       const mesh = requireIndex(document.meshes, node.mesh, "mesh");
       for (const [primitiveIndex, primitive] of (mesh.primitives ?? []).entries()) {
-        if ((primitive.mode ?? 4) !== 4) continue;
+        const mode = primitive.mode ?? 4;
+        if (![4, 5, 6].includes(mode)) continue;
         const positionIndex = primitive.attributes?.POSITION;
         if (positionIndex === undefined) throw new Error("Triangle primitive has no POSITION");
         const positions = readAccessor(document, buffers, positionIndex, "POSITION");
         const indices = primitive.indices === undefined ? Array.from({ length: positions.length / 3 }, (_, i) => i) :
           readAccessor(document, buffers, primitive.indices, "INDEX");
-        if (indices.length % 3 !== 0 || indices.some((i) => i >= positions.length / 3))
+        if (indices.some((i) => i >= positions.length / 3))
           throw new Error("Invalid triangle indices");
+        const triangles = triangulateIndices(indices, mode);
+        if (triangles.length === 0) continue;
         const appearance = primitiveAppearance(document, primitive);
         const geometry = transformTessellation({
           points: Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3)),
-          triangles: Array.from({ length: indices.length / 3 }, (_, i) => indices.slice(i * 3, i * 3 + 3).map((v) => v + 1)),
+          triangles: triangles.map((triangle) => triangle.map((v) => v + 1)),
         }, { matrix: world, unitScale: scale });
         meshes.push({ name: node.name || mesh.name || `Mesh ${nodeIndex + 1}.${primitiveIndex + 1}`, ...geometry, ...appearance });
       }

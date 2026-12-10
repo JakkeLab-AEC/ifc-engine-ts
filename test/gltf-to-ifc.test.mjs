@@ -50,6 +50,19 @@ function glbFixture() {
   return bytes;
 }
 
+function fourPointFixture(mode) {
+  const document = structuredClone(fixture);
+  const points = Buffer.alloc(48);
+  [[0, 0, 0], [1000, 0, 0], [0, 1000, 0], [1000, 1000, 0]].flat()
+    .forEach((value, i) => points.writeFloatLE(value, i * 4));
+  document.buffers = [{ byteLength: points.length,
+    uri: `data:application/octet-stream;base64,${points.toString("base64")}` }];
+  document.bufferViews = [{ buffer: 0, byteOffset: 0, byteLength: points.length }];
+  document.accessors = [{ bufferView: 0, componentType: 5126, count: 4, type: "VEC3" }];
+  document.meshes[0].primitives[0] = { mode, attributes: { POSITION: 0 } };
+  return document;
+}
+
 test("glTF hierarchy and millimetres become IFC metre tessellation", async () => {
   const meshes = extractGltfMeshes(fixture, { scale: 0.001 });
   assert.deepEqual(meshes, [{ name: "RW object", points: [[1, 2, 0], [2, 2, 0], [1, 3, 0]], triangles: [[1, 2, 3]] }]);
@@ -162,4 +175,16 @@ test("JSON glTF command line resolves a percent-encoded sibling BIN file", async
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
+});
+
+test("glTF triangle strip and fan expand into consistently wound IFC triangles", async () => {
+  const strip = extractGltfMeshes(fourPointFixture(5), { scale: 0.001 });
+  const fan = extractGltfMeshes(fourPointFixture(6), { scale: 0.001 });
+  assert.deepEqual(strip[0].triangles, [[1, 2, 3], [3, 2, 4]]);
+  assert.deepEqual(fan[0].triangles, [[1, 2, 3], [1, 3, 4]]);
+  const source = await readFile(new URL("../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(source));
+  const result = writeGltfIfc(fourPointFixture(5), model, { scale: 0.001 });
+  assert.equal(result.triangles, 2);
+  assert.deepEqual(inspectIfc(result.content).issues, []);
 });
