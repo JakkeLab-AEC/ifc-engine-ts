@@ -6,6 +6,8 @@
 
 ## 완료
 
+- glTF 외부 BIN 입력: JSON glTF의 같은 폴더 상대 경로 버퍼를 읽는다. 퍼센트 인코딩 파일명을 처리하며 상위 폴더 이탈과 심볼릭 링크로 인한 이탈을 거부한다. 실제 CLI 실행으로 별도 `.bin`을 IFC로 변환하고 구조 오류 0건을 확인했다. npm test 146/146.
+
 - GLB 입력 경로: glTF 2.0 바이너리 컨테이너의 JSON·BIN 청크를 읽고 같은 IFC 삼각 메시 변환기를 사용한다. 헤더 길이·청크 순서·경계·버퍼 길이를 검사하며 CLI에서 `.glb`를 자동 판별한다. 실제 CLI 실행으로 IFC 파일 생성과 구조 검사를 확인했다. npm test 145/145.
 
 - RWDesigner glTF 재료색 전달: 삼각 메시별 `baseColorFactor`의 선형 RGB를 표시용 sRGB로 바꿔 IFC 표면 스타일로 기록하고 `BLEND` alpha는 투명도로 옮긴다. 기존 RWDesigner 보강빔 glTF로 만든 35 DATA 레코드 IFC를 테스터에서 빨간 2 메시·88 삼각형·진단 0건으로 확인했다. [실제 화면](docs/images/gltf-material-beams.jpg). npm test 142/142.

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSchema } from "../packages/express-parser/dist/index.js";
 import { compileSchema } from "../packages/schema-model/dist/index.js";
@@ -56,7 +56,7 @@ export function parseGlb(bytes) {
   return { document: json, binChunk };
 }
 
-function loadBuffers(document, binChunk) {
+function loadBuffers(document, binChunk, externalBuffers) {
   return (document.buffers ?? []).map((buffer, index) => {
     if (!Number.isSafeInteger(buffer.byteLength) || buffer.byteLength < 0) throw new Error("Invalid glTF buffer length");
     if (buffer.uri === undefined && index === 0 && binChunk) {
@@ -64,11 +64,41 @@ function loadBuffers(document, binChunk) {
       return binChunk;
     }
     const match = /^data:application\/(?:octet-stream|gltf-buffer);base64,([A-Za-z0-9+/=]+)$/.exec(buffer.uri ?? "");
-    if (!match) throw new Error("Only embedded base64 glTF buffers are supported");
-    const data = Buffer.from(match[1], "base64");
+    const data = match ? Buffer.from(match[1], "base64") : externalBuffers?.get(buffer.uri);
+    if (!data) throw new Error("Only embedded base64 or resolved local glTF buffers are supported");
     if (data.length < buffer.byteLength) throw new Error("Short glTF buffer");
     return data;
   });
+}
+
+/** Load a JSON glTF or GLB and resolve relative BIN files inside the input directory. */
+export async function loadGltfInput(input) {
+  const inputPath = resolve(input);
+  const bytes = await readFile(inputPath);
+  const { document, binChunk } = inputPath.toLowerCase().endsWith(".glb") ? parseGlb(bytes) :
+    { document: JSON.parse(bytes.toString("utf8")), binChunk: undefined };
+  const externalBuffers = new Map();
+  const base = await realpath(dirname(inputPath));
+  for (const buffer of document.buffers ?? []) {
+    const uri = buffer.uri;
+    if (typeof uri !== "string" || uri.startsWith("data:")) continue;
+    if (!uri || /[?#]/.test(uri) || /^[a-z][a-z0-9+.-]*:/i.test(uri)) throw new Error("Unsupported glTF buffer URI");
+    let decoded;
+    try { decoded = decodeURIComponent(uri); } catch { throw new Error("Invalid glTF buffer URI encoding"); }
+    if (isAbsolute(decoded) || decoded.startsWith("\\")) throw new Error("glTF buffer path escapes input directory");
+    const candidate = resolve(base, decoded);
+    const candidateRelative = relative(base, candidate);
+    if (candidateRelative === ".." || candidateRelative.startsWith(".." + sep) || isAbsolute(candidateRelative)) {
+      throw new Error("glTF buffer path escapes input directory");
+    }
+    const resolvedFile = await realpath(candidate);
+    const resolvedRelative = relative(base, resolvedFile);
+    if (resolvedRelative === ".." || resolvedRelative.startsWith(".." + sep) || isAbsolute(resolvedRelative)) {
+      throw new Error("glTF buffer path escapes input directory");
+    }
+    externalBuffers.set(uri, await readFile(resolvedFile));
+  }
+  return { document, binChunk, externalBuffers };
 }
 
 function readAccessor(document, buffers, index, kind) {
@@ -144,10 +174,10 @@ function nodeMatrix(node) {
   ];
 }
 /** Static triangle meshes only. World transforms are baked into metre coordinates. */
-export function extractGltfMeshes(document, { scale = 1, binChunk } = {}) {
+export function extractGltfMeshes(document, { scale = 1, binChunk, externalBuffers } = {}) {
   if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");
   if (document.asset?.version !== "2.0") throw new Error("glTF 2.0 is required");
-  const buffers = loadBuffers(document, binChunk);
+  const buffers = loadBuffers(document, binChunk, externalBuffers);
   const scene = requireIndex(document.scenes, document.scene ?? 0, "scene");
   const meshes = [];
   const visiting = new Set();
@@ -241,11 +271,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const source = await readFile(resolve(root, manifest.localPath), "utf8");
   if (createHash("sha256").update(source).digest("hex") !== manifest.sha256) throw new Error("Pinned schema hash mismatch");
   const model = compileSchema(parseSchema(source));
-  const inputBytes = await readFile(resolve(input));
-  const { document, binChunk } = input.toLowerCase().endsWith(".glb") ? parseGlb(inputBytes) :
-    { document: JSON.parse(inputBytes.toString("utf8")), binChunk: undefined };
+  const { document, binChunk, externalBuffers } = await loadGltfInput(input);
   const result = writeGltfIfc(document, model, { scale: scaleArgument === undefined ? 0.001 : Number(scaleArgument),
-    fileName: output.split(/[\\/]/).at(-1), binChunk });
+    fileName: output.split(/[\\/]/).at(-1), binChunk, externalBuffers });
   await mkdir(dirname(resolve(output)), { recursive: true });
   await writeFile(resolve(output), result.content, "utf8");
   console.log(JSON.stringify({ output: resolve(output), meshes: result.meshes, triangles: result.triangles,

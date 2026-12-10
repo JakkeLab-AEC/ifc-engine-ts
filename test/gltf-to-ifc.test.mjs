@@ -11,7 +11,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
-import { extractGltfMeshes, parseGlb, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
+import { extractGltfMeshes, loadGltfInput, parseGlb, writeGltfIfc } from "../scripts/gltf-to-ifc.mjs";
 
 const positions = Buffer.alloc(36);
 [[0, 0, 0], [1000, 0, 0], [0, 1000, 0]].flat().forEach((value, i) => positions.writeFloatLE(value, i * 4));
@@ -135,6 +135,30 @@ test("GLB command line conversion writes a readable IFC", async () => {
     const inspected = inspectIfc(await readFile(output, "utf8"));
     assert.deepEqual(inspected.issues, []);
     assert.equal(inspected.records.filter((record) => record.type === "IFCTRIANGULATEDFACESET").length, 1);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+test("JSON glTF command line resolves a percent-encoded sibling BIN file", async () => {
+  const temporary = await mkdtemp(join(tmpdir(), "ifc-gltf-bin-"));
+  try {
+    const document = structuredClone(fixture);
+    document.buffers[0].uri = "mesh%20data.bin";
+    const input = join(temporary, "mesh.gltf");
+    const output = join(temporary, "mesh.ifc");
+    await writeFile(input, JSON.stringify(document));
+    await writeFile(join(temporary, "mesh data.bin"), data);
+    const loaded = await loadGltfInput(input);
+    assert.deepEqual(extractGltfMeshes(loaded.document, { scale: 0.001, externalBuffers: loaded.externalBuffers }),
+      extractGltfMeshes(fixture, { scale: 0.001 }));
+    await promisify(execFile)(process.execPath, [fileURLToPath(new URL("../scripts/gltf-to-ifc.mjs", import.meta.url)),
+      input, output, "0.001"]);
+    assert.deepEqual(inspectIfc(await readFile(output, "utf8")).issues, []);
+
+    document.buffers[0].uri = "../outside.bin";
+    await writeFile(input, JSON.stringify(document));
+    await assert.rejects(() => loadGltfInput(input), /escapes input directory/);
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }
