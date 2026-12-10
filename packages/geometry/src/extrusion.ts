@@ -1,5 +1,6 @@
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
+import earcut, { deviation } from "earcut";
 import { transformTessellation, type Point3, type TriangleMesh } from "./index.js";
 import { resolveIfcAxis2Placement3D } from "./placement.js";
 import { triangulateSimplePolygon } from "./polygon.js";
@@ -50,6 +51,34 @@ function closedPolyline(byId: Map<number, StepEntity>, curve: StepValue | undefi
   return vertices as Array<[number, number]>;
 }
 
+function cross2(a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): number {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+
+function insideContour(point: readonly [number, number], loop: readonly (readonly [number, number])[]): boolean {
+  let inside = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const a = loop[j], b = loop[i];
+    if (Math.abs(cross2(a, b, point)) < 1e-10 &&
+      point[0] >= Math.min(a[0], b[0]) - 1e-10 && point[0] <= Math.max(a[0], b[0]) + 1e-10 &&
+      point[1] >= Math.min(a[1], b[1]) - 1e-10 && point[1] <= Math.max(a[1], b[1]) + 1e-10) return false;
+    if ((a[1] > point[1]) !== (b[1] > point[1]) &&
+      point[0] < a[0] + (point[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) inside = !inside;
+  }
+  return inside;
+}
+
+function contoursIntersect(a: readonly (readonly [number, number])[],
+  b: readonly (readonly [number, number])[]): boolean {
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) {
+    const p = a[i], q = a[(i + 1) % a.length], r = b[j], s = b[(j + 1) % b.length];
+    if (cross2(p, q, r) * cross2(p, q, s) <= 0 && cross2(r, s, p) * cross2(r, s, q) <= 0 &&
+      Math.max(Math.min(p[0], q[0]), Math.min(r[0], s[0])) <= Math.min(Math.max(p[0], q[0]), Math.max(r[0], s[0])) &&
+      Math.max(Math.min(p[1], q[1]), Math.min(r[1], s[1])) <= Math.min(Math.max(p[1], q[1]), Math.max(r[1], s[1]))) return true;
+  }
+  return false;
+}
+
 /** Tessellate supported IFC4 closed profile extrusions. */
 export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
@@ -60,7 +89,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCRECTANGLEHOLLOWPROFILEDEF",
     "IFCROUNDEDRECTANGLEPROFILEDEF",
     "IFCCIRCLEPROFILEDEF", "IFCCIRCLEHOLLOWPROFILEDEF", "IFCELLIPSEPROFILEDEF",
-    "IFCARBITRARYCLOSEDPROFILEDEF", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
+    "IFCARBITRARYCLOSEDPROFILEDEF", "IFCARBITRARYPROFILEDEFWITHVOIDS", "IFCISHAPEPROFILEDEF", "IFCTSHAPEPROFILEDEF",
     "IFCLSHAPEPROFILEDEF", "IFCUSHAPEPROFILEDEF", "IFCZSHAPEPROFILEDEF", "IFCCSHAPEPROFILEDEF",
     "IFCTRAPEZIUMPROFILEDEF"].includes(profileType!)) {
     throw new Error("Unsupported extrusion profile");
@@ -232,6 +261,62 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
       if (magnitude < 1e-12) throw new Error("Invalid profile direction");
       xAxis = axis.map((component) => component / magnitude);
     }
+  }
+  if (profileType === "IFCARBITRARYPROFILEDEFWITHVOIDS") {
+    const innerCurves = profile.attributes.InnerCurves;
+    if (innerCurves?.kind !== "aggregate" || !innerCurves.values.length) {
+      throw new Error("Arbitrary profile requires at least one inner curve");
+    }
+    const holes = innerCurves.values.map((curve) => closedPolyline(byId, curve));
+    if (holes.reduce((count, hole) => count + hole.length, outline.length) > 2048) {
+      throw new Error("Too many profile vertices");
+    }
+    for (const hole of holes) {
+      if (hole.some((point) => !insideContour(point, outline)) || contoursIntersect(outline, hole)) {
+        throw new Error("Inner curve must lie inside outer curve");
+      }
+    }
+    for (let i = 0; i < holes.length; i++) for (let j = i + 1; j < holes.length; j++) {
+      if (contoursIntersect(holes[i], holes[j]) || insideContour(holes[i][0], holes[j]) ||
+        insideContour(holes[j][0], holes[i])) throw new Error("Inner curves must not overlap");
+    }
+    const loops = [outline, ...holes];
+    const planar = loops.flat();
+    const holeIndices = holes.map((_, index) => loops.slice(0, index + 1).reduce((sum, loop) => sum + loop.length, 0));
+    const flat = planar.flatMap(([x, y]) => [x, y]);
+    const capIndices = earcut(flat, holeIndices, 2);
+    if (!capIndices.length || deviation(flat, holeIndices, 2, capIndices) > 1e-8) {
+      throw new Error("Cannot triangulate arbitrary profile voids");
+    }
+    const place = ([x, y]: readonly [number, number]): Point3 =>
+      [origin[0] + xAxis[0] * x - xAxis[1] * y, origin[1] + xAxis[1] * x + xAxis[0] * y, 0];
+    const bottom = planar.map(place);
+    const count = bottom.length;
+    const points: Point3[] = [...bottom, ...bottom.map(([x, y, z]) =>
+      [x + displacement[0], y + displacement[1], z + displacement[2]] as Point3)];
+    const triangles: Array<readonly [number, number, number]> = [];
+    for (let index = 0; index < capIndices.length; index += 3) {
+      const [a, b, c] = capIndices.slice(index, index + 3);
+      if (Math.abs(cross2(planar[a], planar[b], planar[c])) < 1e-12) continue;
+      const oriented = cross2(planar[a], planar[b], planar[c]) > 0 ? [a, b, c] : [a, c, b];
+      triangles.push([oriented[0] + 1, oriented[2] + 1, oriented[1] + 1],
+        [oriented[0] + count + 1, oriented[1] + count + 1, oriented[2] + count + 1]);
+    }
+    let offset = 0;
+    for (const [loopIndex, loop] of loops.entries()) {
+      for (let index = 0; index < loop.length; index++) {
+        const a = offset + index + 1, b = offset + (index + 1) % loop.length + 1;
+        if (loopIndex === 0) triangles.push([a, b, b + count], [a, b + count, a + count]);
+        else triangles.push([a, b + count, b], [a, a + count, b + count]);
+      }
+      offset += loop.length;
+    }
+    const mesh: TriangleMesh = { points, triangles: direction[2] > 0 ? triangles :
+      triangles.map(([a, b, c]) => [a, c, b]) };
+    const position = item.attributes.Position;
+    if (!position || position.kind === "null") return mesh;
+    if (position.kind !== "reference") throw new Error("Invalid extrusion Position");
+    return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id) });
   }
   const hollow = profileType === "IFCCIRCLEHOLLOWPROFILEDEF" || profileType === "IFCRECTANGLEHOLLOWPROFILEDEF";
   if (hollow) {

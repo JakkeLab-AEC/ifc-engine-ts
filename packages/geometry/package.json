@@ -13,6 +13,7 @@
   "sideEffects": false,
   "dependencies": {
     "@jakkelab-aec/ifc-step-codec": "0.1.0",
-    "@jakkelab-aec/ifc-step-writer": "0.1.0"
+    "@jakkelab-aec/ifc-step-writer": "0.1.0",
+    "earcut": "^3.2.4"
   }
 }

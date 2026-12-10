@@ -1013,6 +1013,41 @@ test("circular and rectangular hollow profiles retain open cores and closed outw
   assert.throws(() => resolveIfcProductMeshes(rounded), /Unsupported hollow rectangle OuterFilletRadius/);
 });
 
+test("arbitrary profile with two voids keeps both holes open and a closed shell", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/void-profile-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "void-profile-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 9);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 140);
+  const column = meshes.find((mesh) => mesh.productId === 72);
+  assert.equal(column?.closed, true);
+  assert.equal(column?.triangles.length, 44);
+  const volume = column.triangles.reduce((sum, [a, b, c]) => {
+    const p = column.points[a - 1], q = column.points[b - 1], r = column.points[c - 1];
+    return sum + (p[0] * (q[1] * r[2] - q[2] * r[1]) +
+      p[1] * (q[2] * r[0] - q[0] * r[2]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+  }, 0);
+  assert.ok(Math.abs(volume - 11.7) < 1e-9);
+  const top = column.triangles.filter(([a, b, c]) =>
+    [a, b, c].every((id) => Math.abs(column.points[id - 1][2] - 3) < 1e-9));
+  assert.ok(top.length > 0);
+  assert.ok(top.every(([a, b, c]) => {
+    const x = (column.points[a - 1][0] + column.points[b - 1][0] + column.points[c - 1][0]) / 3 - 4;
+    const y = (column.points[a - 1][1] + column.points[b - 1][1] + column.points[c - 1][1]) / 3 - 3;
+    return !((x > -0.75 && x < -0.25 || x > 0.25 && x < 0.75) && y > -0.3 && y < 0.3 &&
+      y < 0.3 - Math.abs(x < 0 ? x + 0.5 : x - 0.5) * 2.4);
+  }));
+  const outside = entities.map((item) => item.id === 79 ? {
+    ...item, attributes: { Coordinates: aggregate([real(2), real(2)]) },
+  } : item);
+  assert.throws(() => resolveIfcProductMeshes(outside), /inside outer curve/);
+});
+
 test("rounded rectangle profile approximates four circular corners without square fill", async () => {
   const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
   const model = compileSchema(parseSchema(schema));

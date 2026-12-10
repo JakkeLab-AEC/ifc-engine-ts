@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 임의 중공 프로필: `IfcArbitraryProfileDefWithVoids`의 닫힌 polyline 외곽과 복수 내부 곡선을 압출한다. 구멍 윤곽을 검증하고 캡·내벽을 삼각화했다. 86 DATA 레코드 fixture의 두 구멍 기둥 체적 11.7 m³, 9 메시·140 삼각형, IFC4 값 오류 0개를 확인하고 `docs/images/void-profile-building-tester.jpg`를 저장했다. npm test 96/96 및 테스터 타입 검사·빌드 통과.
+
 - P1-06 표 속성: `IfcPropertyTableValue` Writer/Reader에 동일 길이의 정의·결과 열, 같은 열의 IFC 타입 일치, 정의값 중복 검사를 추가했다. 표현식·단위 참조·보간 enum을 보존하며 테스터에서 `LoadCurve`의 세 값 쌍을 표시한다. 63 DATA 레코드·8 메시·96 삼각형 fixture의 IFC4 값 오류 0개, `docs/images/table-property-building-tester.jpg` 저장, npm test 95/95 및 테스터 타입 검사·빌드 통과.
 
 - P1-06 범위 속성: `IfcPropertyBoundedValue` Writer/Reader를 구현했다. 같은 IFC 값 타입과 숫자 경계·기준값 검사를 적용하고 저장 단위의 상한·하한·기준값을 테스터에 표시한다. `bounded-property-building.ifc`의 64 DATA 레코드·8 메시·96 삼각형, IFC4 값 오류 0개를 확인하고 `docs/images/bounded-property-building-tester.jpg`를 저장했다. npm test 94/94 및 테스터 타입 검사·빌드 통과.
