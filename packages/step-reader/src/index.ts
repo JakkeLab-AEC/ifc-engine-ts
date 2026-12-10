@@ -3,6 +3,7 @@ import { decodeStepValue, type StepValue } from "@jakkelab-aec/ifc-step-codec";
 import { inspectIfc, splitStepArguments, type HeaderStatement, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 export { readIfcOpeningConnections, type IfcOpeningConnection } from "./openings.js";
+export { readIfcSpatialConnections, type IfcSpatialConnection } from "./spatial.js";
 
 export interface ReadStepResult {
   schemaIdentifiers: string[];

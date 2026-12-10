@@ -100,6 +100,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `validateIfcRelationships(entities)`는 공간 분해의 순환·중복 부모, 공간 포함·타입 할당 중복을 검사한다. 테스터 진단 탭과 JSON 보고서에 포함되며 [의도적으로 잘못된 건물 샘플과 실제 화면](docs/ifc4-relationship-validation.md)으로 확인할 수 있다.
 
+`readIfcSpatialConnections(entities)`는 `IfcRelAggregates`, `IfcRelNests`, `IfcRelContainedInSpatialStructure`의 부모·자식 관계를 읽고 잘못된 파일의 중복 연결도 보존한다. 테스터의 선택 레코드에서 층·건물·부재를 링크로 따라갈 수 있다. [창에서 층으로 이동하는 실제 화면](docs/images/spatial-navigation-window.jpg).
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.
