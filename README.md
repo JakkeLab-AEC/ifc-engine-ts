@@ -126,6 +126,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcSystemServices(entities)`는 `IfcRelServicesBuildings`의 설비 시스템과 서비스 대상 건물·층 등 공간 요소를 읽는다. `npm run demo:system-service`는 급수 시스템 `#110`이 건물 `#13`과 지상층 `#15`을 서비스하는 111레코드 건물을 생성한다. 테스터의 **설비 서비스 공간**에서 시스템과 공간을 탐색할 수 있다. [실제 서비스 화면](docs/images/system-service-building.jpg). 한 시스템의 중복 서비스 관계는 진단한다.
 
+`readIfcSystemNetworks(entities)`는 시스템의 서비스 공간, 그룹에 할당된 설비 부재, 부재에 소속된 포트, 그 포트 사이의 연결 관계를 합쳐 반환한다. `npm run demo:system-network`는 급수 시스템 `#110`과 배관 `#88`, `#89`, 포트 `#86`, `#87`, 포트 연결 `#92`를 갖는 112레코드 건물을 만든다. 테스터의 **급수 네트워크**에서 이 링크를 한 카드에서 따라갈 수 있다. [실제 네트워크 화면](docs/images/system-network-building.jpg).
+
 `readIfcElementConnections(entities)`는 `IfcRelConnectsElements`와 경로·실현 부재 하위 관계에서 연결된 두 부재를 읽는다. `npm run demo:element-connection`은 뒷벽과 지붕을 연결한 건물을 만든다. 테스터의 **부재 연결 건물**에서 벽과 지붕을 양방향으로 이동할 수 있다. [실제 부재 연결 화면](docs/images/element-connection-building.jpg). 자기 연결도 관계 진단에 표시한다.
 
 `IfcRelConnectsWithRealizingElements`의 `RealizingElements` 목록과 연결 종류 문자열도 이 API가 반환한다. 테스터는 실현 부재를 별도 링크로 보여 준다.

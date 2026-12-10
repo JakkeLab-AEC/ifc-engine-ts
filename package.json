@@ -46,6 +46,7 @@
     "demo:resource-assignment": "npm run build && node scripts/write-resource-assignment-demo-ifc.mjs fixtures/resource-assignment-building.ifc",
     "demo:task-schedule": "npm run build && node scripts/write-task-schedule-demo-ifc.mjs fixtures/task-schedule-building.ifc",
     "demo:system-service": "npm run build && node scripts/write-system-service-demo-ifc.mjs fixtures/system-service-building.ifc",
+    "demo:system-network": "npm run build && node scripts/write-system-network-demo-ifc.mjs fixtures/system-network-building.ifc",
     "demo:hollow-column": "npm run build && node scripts/write-hollow-column-demo-ifc.mjs",
     "demo:mapped": "npm run build && node scripts/write-mapped-column-demo-ifc.mjs",
     "demo:polygon": "npm run build && node scripts/write-polygon-column-demo-ifc.mjs",

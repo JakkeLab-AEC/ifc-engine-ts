@@ -11,7 +11,7 @@ export { readIfcControlAssignments, type IfcControlAssignment } from "./controls
 export { readIfcProcessAssignments, readIfcProcessSequences, readIfcTaskSchedules,
   type IfcProcessAssignment, type IfcProcessSequence, type IfcTaskSchedule } from "./processes.js";
 export { readIfcResourceAssignments, type IfcResourceAssignment } from "./resources.js";
-export { readIfcSystemServices, type IfcSystemService } from "./services.js";
+export { readIfcSystemNetworks, readIfcSystemServices, type IfcSystemNetwork, type IfcSystemService } from "./services.js";
 export { readIfcElementConnections, type IfcElementConnection } from "./connections.js";
 export { readIfcPortConnections, type IfcPortConnection } from "./ports.js";
 export { readIfcStructuralActivities, readIfcStructuralConnections, type IfcStructuralActivityConnection, type IfcStructuralConnection } from "./structuralConnections.js";

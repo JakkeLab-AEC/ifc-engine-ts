@@ -5,7 +5,7 @@ import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
-import type { IfcControlAssignment, IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcPortConnection, IfcProcessAssignment, IfcProcessSequence, IfcProductAssignment, IfcResourceAssignment, IfcSpatialConnection, IfcStructuralActivityConnection, IfcStructuralConnection, IfcSystemService, IfcTaskSchedule, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
+import type { IfcControlAssignment, IfcElementConnection, IfcGroupConnection, IfcOpeningConnection, IfcPortConnection, IfcProcessAssignment, IfcProcessSequence, IfcProductAssignment, IfcResourceAssignment, IfcSpatialConnection, IfcStructuralActivityConnection, IfcStructuralConnection, IfcSystemNetwork, IfcSystemService, IfcTaskSchedule, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -185,6 +185,9 @@ function App() {
     schedule.taskId === selectedProductId || schedule.timeId === selectedProductId) : undefined;
   const selectedServices = selectedProductId ? preview?.systemServices?.filter((service) =>
     service.systemId === selectedProductId || service.spatialElementIds.includes(selectedProductId)) : undefined;
+  const selectedNetworks = selectedProductId ? preview?.systemNetworks?.filter((network) =>
+    network.systemId === selectedProductId || network.memberIds.includes(selectedProductId) ||
+    network.portIds.includes(selectedProductId) || network.portConnectionIds.includes(selectedProductId)) : undefined;
   const selectedConnections = selectedProductId ? preview?.elementConnections?.filter((connection) =>
     connection.relatingElementId === selectedProductId || connection.relatedElementId === selectedProductId ||
     connection.realizingElementIds?.includes(selectedProductId)) : undefined;
@@ -273,6 +276,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("resource-assignment-building.ifc")} disabled={busy}>작업 자원 할당</button>
           <button type="button" className="button secondary" onClick={() => void openSample("task-schedule-building.ifc")} disabled={busy}>작업 일정</button>
           <button type="button" className="button secondary" onClick={() => void openSample("system-service-building.ifc")} disabled={busy}>설비 서비스 공간</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("system-network-building.ifc")} disabled={busy}>급수 네트워크</button>
           <button type="button" className="button secondary" onClick={() => void openSample("hollow-column-building.ifc")} disabled={busy}>중공 기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cylinder-building.ifc")} disabled={busy}>CSG 원기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cone-building.ifc")} disabled={busy}>CSG 원뿔</button>
@@ -433,6 +437,7 @@ function App() {
                   groupConnections={selectedGroups} productAssignments={selectedAssignments}
                   controlAssignments={selectedControls} processAssignments={selectedProcesses} processSequences={selectedSequences}
                   resourceAssignments={selectedResources} taskSchedules={selectedSchedules} systemServices={selectedServices}
+                  systemNetworks={selectedNetworks}
                   elementConnections={selectedConnections} portConnections={selectedPorts} structuralConnections={selectedStructural}
                   structuralActivities={selectedStructuralActivities}
                   focusId={selectedProductId ?? selected.id} />}
@@ -484,7 +489,7 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, productAssignments, controlAssignments, processAssignments, processSequences, resourceAssignments, taskSchedules, systemServices, elementConnections, portConnections, structuralConnections, structuralActivities, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
+function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, groupConnections, productAssignments, controlAssignments, processAssignments, processSequences, resourceAssignments, taskSchedules, systemServices, systemNetworks, elementConnections, portConnections, structuralConnections, structuralActivities, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
   documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[];
   typeConnections?: IfcTypeConnection[]; groupConnections?: IfcGroupConnection[];
@@ -494,6 +499,7 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
   resourceAssignments?: IfcResourceAssignment[];
   taskSchedules?: IfcTaskSchedule[];
   systemServices?: IfcSystemService[];
+  systemNetworks?: IfcSystemNetwork[];
   elementConnections?: IfcElementConnection[];
   portConnections?: IfcPortConnection[]; structuralConnections?: IfcStructuralConnection[];
   structuralActivities?: IfcStructuralActivityConnection[]; focusId: number }) {
@@ -595,6 +601,17 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
           {service.spatialElementIds.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
             <span>서비스 공간</span><button onClick={() => onSelect(id)}>#{id}</button>
           </div>)}
+        </section>)}
+      </div>}
+      {!!systemNetworks?.length && <div className="property-groups">
+        {systemNetworks.map((network) => <section className="property-set" key={network.systemId}>
+          <h4>설비 네트워크 <span>system #{network.systemId}</span></h4>
+          {([["시스템", [network.systemId]], ["서비스 공간", network.spatialElementIds],
+            ["구성 부재", network.memberIds], ["포트", network.portIds],
+            ["포트 연결 관계", network.portConnectionIds]] as Array<[string, number[]]>).flatMap(([label, ids]) =>
+            ids.map((id, index) => <div className="property-entry" key={`${label}-${id}-${index}`}>
+              <span>{label}</span><button onClick={() => onSelect(id)}>#{id}</button>
+            </div>))}
         </section>)}
       </div>}
       {!!elementConnections?.length && <div className="property-groups">

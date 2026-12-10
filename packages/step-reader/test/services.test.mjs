@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { parseSchema } from "@jakkelab-aec/ifc-express-parser";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
-import { readIfcSystemServices, readStepFile } from "@jakkelab-aec/ifc-step-reader";
+import { readIfcSystemNetworks, readIfcSystemServices, readStepFile } from "@jakkelab-aec/ifc-step-reader";
 
 test("cold water system services a building and storey after IFC4 round-trip", async () => {
   const schema = compileSchema(parseSchema(await readFile("references/ifc4/IFC4_ADD2_TC1.exp", "utf8")));
@@ -23,4 +23,11 @@ test("system service reader skips invalid system and retains multiple spaces", (
       RelatingSystem: { kind: "null" }, RelatedBuildings: { kind: "aggregate", values: [ref(3)] },
     } },
   ]), [{ relationId: 1, systemId: 2, spatialElementIds: [3, 4] }]);
+});
+
+test("system network joins serviced spaces, member pipes and connected ports", async () => {
+  const schema = compileSchema(parseSchema(await readFile("references/ifc4/IFC4_ADD2_TC1.exp", "utf8")));
+  const entities = readStepFile(await readFile("fixtures/system-network-building.ifc", "utf8"), schema).entities;
+  assert.deepEqual(readIfcSystemNetworks(entities), [{ systemId: 110,
+    spatialElementIds: [13, 15], memberIds: [88, 89], portIds: [86, 87], portConnectionIds: [92] }]);
 });
