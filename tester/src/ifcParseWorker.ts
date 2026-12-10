@@ -28,7 +28,19 @@ async function parseFile(request: ParseRequest): Promise<void> {
     send({ id: request.id, type: "progress", progress: 45, message: "Inspecting STEP sections and references" });
     const inspection = inspectIfc(source, { maxRecords: 50_000 });
     send({ id: request.id, type: "progress", progress: 80, message: "Preparing tessellation preview" });
-    const preview = buildRawTessellationPreview(inspection.records);
+    let preview: PreviewResult;
+    if (!inspection.truncated && inspection.schemaIdentifiers.includes("IFC4")) {
+      try {
+        const { buildWorldTessellationPreview } = await import("./worldPreview");
+        preview = buildWorldTessellationPreview(source);
+        if (!preview.meshes.length) preview = buildRawTessellationPreview(inspection.records);
+      } catch (error) {
+        preview = buildRawTessellationPreview(inspection.records);
+        preview.notes.unshift("World placement preview unavailable: " + (error instanceof Error ? error.message : String(error)));
+      }
+    } else {
+      preview = buildRawTessellationPreview(inspection.records);
+    }
     send({ id: request.id, type: "result", inspection, preview });
   } catch (error) {
     send({

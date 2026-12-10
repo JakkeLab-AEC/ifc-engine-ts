@@ -106,6 +106,7 @@ function App() {
       issues: inspection.issues,
       truncated: inspection.truncated || inspection.records.length > 2000,
       preview: {
+        coordinates: preview?.coordinates ?? null,
         meshCount: preview?.meshes.length ?? 0,
         triangleCount: preview?.triangleCount ?? 0,
         skippedCount: preview?.skippedCount ?? 0,
@@ -185,7 +186,7 @@ function App() {
         <section className="scene-panel" aria-label="IFC tessellation preview">
           <IfcViewport meshes={preview?.meshes ?? []} selectedRecordId={selectedId} onSelectRecord={selectRecord} />
           <div className="scene-top">
-            <span className="eyebrow">PREVIEW / RAW TESSELLATION</span>
+            <span className="eyebrow">PREVIEW / {preview?.coordinates === "world-metres" ? "WORLD METRES" : "RAW TESSELLATION"}</span>
             <strong>{preview?.meshes.length ? preview.meshes.length + " face set · " + preview.triangleCount.toLocaleString() + " triangles" : "형상 미리보기"}</strong>
           </div>
           {!preview?.meshes.length && (
@@ -203,7 +204,7 @@ function App() {
           )}
           <div className="scene-bottom">
             <span>IFC Z-UP · 회전: 드래그 · 확대: 휠</span>
-            <span>배치·단위 변환 미적용</span>
+            <span>{preview?.coordinates === "world-metres" ? "배치·SI 길이 단위 적용" : "배치·단위 변환 미적용"}</span>
           </div>
         </section>
 
@@ -228,7 +229,7 @@ function App() {
           {inspection && (
             <div className="coverage-note">
               <strong>검사 범위</strong>
-              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입·형상 배치는 아직 검증하지 않습니다.</p>
+              <p>파일 경계, HEADER, DATA 레코드와 참조를 확인합니다. IFC 스키마 적합성·속성 타입은 이 화면의 구조 진단에 포함되지 않습니다. 지원되는 IFC4 삼각 메시의 배치와 SI 길이 단위는 미리보기에 적용합니다.</p>
               {inspection.truncated && <p className="text-danger">레코드 목록은 50,000개에서 제한되었습니다.</p>}
               {preview?.notes.map((note) => <p key={note}>{note}</p>)}
             </div>

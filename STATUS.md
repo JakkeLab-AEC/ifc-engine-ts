@@ -36,6 +36,7 @@
 - IFC GlobalId의 UUID↔22자리 압축 변환을 Writer 패키지에 추가했다. buildingSMART 공개 예시와 경계 UUID를 확인했고 npm test 43/43 통과했다. 실제 모델의 ID는 호출자가 새 UUID로 생성한다.
 - P3-02 초기 해석: 제품의 직접 `IfcTriangulatedFaceSet`과 좌표 목록을 Reader Entity 관계로 찾아 배치·SI 단위를 적용한 세계 미터 메시를 반환한다. PnIndex 간접 인덱스도 처리한다. `scene:inspect` CLI로 건물 8개 메시·96개 삼각형과 RWDesigner 보강빔 2개 메시·88개 삼각형의 경계 상자를 확인했다. npm test 45/45 통과.
 - P1-07 초기 검증: 컴파일된 IFC4 슬롯의 기본 값·열거·SELECT·Entity 참조·중첩 집합 형식을 검사하는 API를 추가했다. 건물 fixture에서 163개 속성을 검사해 오류 0개·미검사 0개, Pset/Qto 포함 파일도 오류 0개·미검사 0개를 확인했다. 잘못된 값 5건의 진단 시험을 포함해 npm test 47/47 통과. WHERE/UNIQUE 및 정의형 수치 제약은 아직 평가하지 않는다.
+- 테스터 세계 좌표 미리보기: IFC4 제품 메시를 Reader·Geometry Scene IR로 해석해 배치와 SI 길이 단위를 적용한다. 브라우저에서 건물 샘플 60 레코드·8 face set·96 삼각형·구조 오류 0개와 `WORLD METRES` 화면을 확인했다. 미지원 파일은 이유를 표시하며 원시 미리보기로 돌아간다.
 
 ## 현재 범위
 

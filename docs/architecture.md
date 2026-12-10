@@ -4,7 +4,7 @@ IFC4 EXPRESS → 선언 AST → 생성 스키마 → Core Entity Graph → STEP 
 
 현재 EXPRESS 선언 AST와 생성 스키마 단계까지 구현했다. EXPRESS 원본의 정확한 버전과 해시는 manifest에 고정한다. packages/schema-model은 상속된 명시적 속성의 STEP 순서 및 파생 재선언 슬롯을 계산한다. `schema:generate`는 원본 해시를 확인한 뒤 결정적 JSON을 만들며 결과는 Git에서 제외한다.
 
-개발용 tester/는 라이브러리와 분리된 Vite·React·Three.js 앱이다. packages/step-inspect는 STEP Physical File의 파일 경계, HEADER, DATA 레코드와 참조를 구조적으로 검사한다. 테스터의 워커가 파일을 읽고 이 패키지를 호출한다. 현재 메시 미리보기는 tester/ 내부에만 있으며 IfcTriangulatedFaceSet의 좌표를 원시 상태로 표시한다. 후속 Reader/Geometry 구현 시 이 개발 전용 경로를 교체한다.
+개발용 tester/는 라이브러리와 분리된 Vite·React·Three.js 앱이다. packages/step-inspect는 STEP Physical File의 파일 경계, HEADER, DATA 레코드와 참조를 구조적으로 검사한다. 테스터의 워커가 파일을 읽고 이 패키지를 호출한다. IFC4 제품의 직접 IfcTriangulatedFaceSet은 Reader와 Geometry Scene 해석기를 통해 세계 미터 좌표로 표시한다. 미지원 표현·배치나 독립 face set은 개발용 원시 좌표 미리보기를 사용한다.
 
 Core는 원본 Entity와 참조를 유지하여 아직 해석하지 못한 데이터도 재출력할 수 있게 설계한다. Geometry는 Core와 분리하고, Scene IR에서 원본 Entity ID를 역추적할 수 있게 한다. Node.js 환경에서 Three.js 없이 데이터 처리와 Writer가 작동해야 한다.
 
@@ -18,8 +18,8 @@ packages/step-reader는 구조 검사 결과의 위치별 값을 생성 스키�
 
 packages/geometry는 Three.js 없이 좌표·삼각 인덱스·아핀 행렬을 검증하고 세계 좌표로 변환한다. 반사 행렬에서는 winding을 뒤집고 IFC4 삼각 메시 표현을 구성한다. 예제 Writer와 glTF CLI가 이 공통 함수를 사용한다. 형상 표면의 닫힘 여부는 아직 계산하지 않는다.
 
-초기 Reader 연계로 3D `IfcLocalPlacement`와 `IfcAxis2Placement3D`의 부모 변환을 합성하고 `IfcProject`의 SI 길이 단위를 미터 배율로 읽는다. 이 함수는 아직 테스터의 원시 삼각 미리보기 경로에 연결하지 않았다. 2D 배치, 변환 기반 단위, mapped representation은 후속 구현이 필요하다.
+초기 Reader 연계로 3D `IfcLocalPlacement`와 `IfcAxis2Placement3D`의 부모 변환을 합성하고 `IfcProject`의 SI 길이 단위를 미터 배율로 읽는다. 테스터는 제품 연결 메시에서 이 결과를 사용한다. 2D 배치, 변환 기반 단위, mapped representation은 후속 구현이 필요하다.
 
-직접 제품 표현의 IfcTriangulatedFaceSet은 제품 ID와 face set ID를 가진 메시 목록으로 해석하고 배치·단위 변환을 적용한다. Node CLI가 이 결과의 삼각형 수와 경계 상자를 확인한다. 일반 IFC 형상 해석과 테스터의 실제 배치 적용은 후속 작업이다.
+직접 제품 표현의 IfcTriangulatedFaceSet은 제품 ID와 face set ID를 가진 메시 목록으로 해석하고 배치·단위 변환을 적용한다. Node CLI가 이 결과의 삼각형 수와 경계 상자를 확인한다. 테스터도 같은 Scene 해석기를 사용한다. 일반 IFC 형상 종류의 해석은 후속 작업이다.
 
 packages/properties는 IFC4의 단일 속성값과 기본 길이·면적·체적 수량을 만들고 대상 IfcObjectDefinition에 관계를 연결한다. 측정값은 호출자가 프로젝트 단위에 맞춰 전달하며, 복잡한 속성·다른 물량 종류·공식 WHERE 규칙 평가는 아직 다루지 않는다.
