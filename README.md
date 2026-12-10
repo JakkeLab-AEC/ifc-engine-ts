@@ -126,6 +126,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcProductClassifications`는 제품과 타입 객체의 IFC4 분류 관계를 따라 코드 계층을 읽는다. [분류 조회 구현 기록](docs/ifc4-classification.md)과 [바닥 분류 테스터 화면](docs/images/classification-building-tester.jpg)을 참조할 수 있다.
 
+`createClassificationEntities`는 분류 체계, 상위에서 하위로 이어지는 코드 참조, 제품·타입 할당 관계를 연속 ID로 생성한다. `npm run demo:classification-writer`와 테스터의 **분류 Writer** 샘플에서 [Writer 구현 기록](docs/ifc4-classification-writer.md)을 재현할 수 있다.
+
 `readIfcProductDocuments`는 제품과 타입 객체의 `IfcRelAssociatesDocument`를 읽어 식별자·이름·개정·위치를 반환한다. [문서 관계 구현 기록](docs/ifc4-documents.md)과 [테스터 화면](docs/images/document-building-tester.jpg)을 참조할 수 있다.
 
 `IfcPropertyReferenceValue`는 Pset에서 재료·분류·문서 등 IFC 객체를 가리키는 속성으로 읽는다. [참조 속성 구현 기록](docs/ifc4-reference-properties.md)과 [테스터 화면](docs/images/reference-property-building-tester.jpg)을 참조할 수 있다.

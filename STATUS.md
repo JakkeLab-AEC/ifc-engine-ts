@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-06 분류 관계 Writer: `createClassificationEntities`로 `IfcClassification`·상위→하위 `IfcClassificationReference`·`IfcRelAssociatesClassification`을 연속 ID로 만든다. 중복 코드·대상·잘못된 GlobalId를 거부한다. 64 DATA 레코드 건물에서 `A / A-01`을 Reader와 왕복하고 테스터에서 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 저장, npm test 112/112를 확인했다.
+
 - P1-06 중첩 수량 Writer: `createElementQuantityEntities`에 재귀적 `complex` 수량 명세를 추가했다. `Discrimination`, 선택적 `Quality`·`Usage`와 하위 참조를 연속 ID로 작성하고 빈 그룹·중복 이름·잘못된 수치를 거부한다. 67 DATA 레코드 건물에서 Reader 왕복, 테스터 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 2장, npm test 111/111을 확인했다.
 
 - P1-06 중첩 수량 Reader: `IfcPhysicalComplexQuantity`의 하위 수량, `Discrimination`·`Quality`·`Usage`를 재귀적으로 보존하고 순환 참조를 진단한다. 67 DATA 레코드 건물에서 `Assembly → PanelGeometry → PanelLength/PanelArea`와 `PanelCount`를 테스터에 표시했다. 8 메시·96 삼각형, IFC4 값 오류 0개, 사진 2장 저장, npm test 110/110 통과.

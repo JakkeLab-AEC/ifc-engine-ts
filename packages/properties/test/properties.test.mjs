@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, readIfcProductProperties,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -220,6 +220,30 @@ test("classification references retain hierarchy and direct or type assignment",
   assert.equal(damaged.assignments.length, 1);
   assert.match(damaged.issues[0], /Cyclic classification/);
   assert.match(damaged.issues[1], /no valid classification system/);
+});
+
+test("classification builder writes a code chain and product relation", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/classification-writer-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 64);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "classification-writer-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const result = readIfcProductClassifications(entities, 24);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(result.assignments[0].codePath, ["A", "A-01"]);
+  assert.equal(result.assignments[0].name, "Floor slab");
+  const options = { baseId: 61, systemName: "Lab Classification", targetIds: [24],
+    relationGlobalId: guid(64) };
+  assert.deepEqual(createClassificationEntities({ ...options, codePath: [{ code: "A", name: "Elements" }] })
+    .map(({ type }) => type), ["IfcClassification", "IfcClassificationReference", "IfcRelAssociatesClassification"]);
+  for (const [override, error] of [
+    [{ codePath: [] }, /at least one code/],
+    [{ targetIds: [24, 24], codePath: [{ code: "A", name: "Elements" }] }, /nonempty and unique/],
+    [{ codePath: [{ code: "A", name: "Elements" }, { code: "A", name: "Duplicate" }] }, /Duplicate classification code/],
+  ]) assert.throws(() => createClassificationEntities({ ...options, ...override }), error);
 });
 
 const guid = (id) => id.toString(36).padStart(22, "0");
