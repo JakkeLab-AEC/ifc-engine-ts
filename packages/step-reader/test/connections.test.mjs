@@ -20,10 +20,15 @@ test("element connection reader retains path and realizing subtypes", () => {
   const ref = (id) => ({ kind: "reference", id });
   const entities = [
     { id: 1, type: "IfcRelConnectsPathElements", attributes: { RelatingElement: ref(4), RelatedElement: ref(5) } },
-    { id: 2, type: "IfcRelConnectsWithRealizingElements", attributes: { RelatingElement: ref(4), RelatedElement: ref(5) } },
+    { id: 2, type: "IfcRelConnectsWithRealizingElements", attributes: {
+      RelatingElement: ref(4), RelatedElement: ref(5),
+      RealizingElements: { kind: "aggregate", values: [ref(6), ref(7)] },
+      ConnectionType: { kind: "string", value: "bolted" },
+    } },
   ];
   assert.deepEqual(readIfcElementConnections(entities), [
     { relationId: 1, relatingElementId: 4, relatedElementId: 5, connectionType: "path" },
-    { relationId: 2, relatingElementId: 4, relatedElementId: 5, connectionType: "realizing" },
+    { relationId: 2, relatingElementId: 4, relatedElementId: 5, connectionType: "realizing",
+      realizingElementIds: [6, 7], connectionLabel: "bolted" },
   ]);
 });

@@ -172,7 +172,8 @@ function App() {
   const selectedAssignments = selectedProductId ? preview?.productAssignments?.filter((assignment) =>
     assignment.relatingProductId === selectedProductId || assignment.relatedObjectIds.includes(selectedProductId)) : undefined;
   const selectedConnections = selectedProductId ? preview?.elementConnections?.filter((connection) =>
-    connection.relatingElementId === selectedProductId || connection.relatedElementId === selectedProductId) : undefined;
+    connection.relatingElementId === selectedProductId || connection.relatedElementId === selectedProductId ||
+    connection.realizingElementIds?.includes(selectedProductId)) : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -497,16 +498,15 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
         </section>)}
       </div>}
       {!!elementConnections?.length && <div className="property-groups">
-        <section className="property-set">
-          <h4>부재 연결 <span>{elementConnections.length} links</span></h4>
-          {elementConnections.map((connection) => <div className="property-entry" key={connection.relationId}>
-            <span>{connection.connectionType === "path" ? "경로 연결" : connection.connectionType === "realizing" ? "실현 부재 연결" : "부재 연결"} <small>relation #{connection.relationId}</small></span>
-            <button onClick={() => onSelect(connection.relatingElementId === focusId ?
-              connection.relatedElementId : connection.relatingElementId)}>
-              #{connection.relatingElementId === focusId ? connection.relatedElementId : connection.relatingElementId}
-            </button>
+        {elementConnections.map((connection) => <section className="property-set" key={connection.relationId}>
+          <h4>{connection.connectionType === "path" ? "경로 연결" : connection.connectionType === "realizing" ? "실현 부재 연결" : "부재 연결"}
+            <span>relation #{connection.relationId}{connection.connectionLabel ? ` · ${connection.connectionLabel}` : ""}</span></h4>
+          <div className="property-entry"><span>기준 부재</span><button onClick={() => onSelect(connection.relatingElementId)}>#{connection.relatingElementId}</button></div>
+          <div className="property-entry"><span>연결 부재</span><button onClick={() => onSelect(connection.relatedElementId)}>#{connection.relatedElementId}</button></div>
+          {connection.realizingElementIds?.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
+            <span>실현 부재</span><button onClick={() => onSelect(id)}>#{id}</button>
           </div>)}
-        </section>
+        </section>)}
       </div>}
       {!!spatialConnections?.length && <div className="property-groups">
         <section className="property-set">

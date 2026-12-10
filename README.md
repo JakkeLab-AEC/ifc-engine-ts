@@ -116,6 +116,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `readIfcElementConnections(entities)`는 `IfcRelConnectsElements`와 경로·실현 부재 하위 관계에서 연결된 두 부재를 읽는다. `npm run demo:element-connection`은 뒷벽과 지붕을 연결한 건물을 만든다. 테스터의 **부재 연결 건물**에서 벽과 지붕을 양방향으로 이동할 수 있다. [실제 부재 연결 화면](docs/images/element-connection-building.jpg). 자기 연결도 관계 진단에 표시한다.
 
+`IfcRelConnectsWithRealizingElements`의 `RealizingElements` 목록과 연결 종류 문자열도 이 API가 반환한다. 테스터는 실현 부재를 별도 링크로 보여 준다.
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.
