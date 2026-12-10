@@ -61,7 +61,50 @@ function triangles(value: StepValue | undefined, pnIndex: StepValue | undefined,
   });
 }
 
-/** Resolve IFC4 direct IfcTriangulatedFaceSet items referenced by products. */
+function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | undefined,
+  pnIndex: StepValue | undefined, coordinates: readonly Point3[]): Triangle[] {
+  const mapped = pnIndex && pnIndex.kind !== "null" ? integers(pnIndex, "PnIndex") : null;
+  const result: Triangle[] = [];
+  for (const face of references(byId, value, "Faces")) {
+    if (face.type.toUpperCase() !== "IFCINDEXEDPOLYGONALFACE") {
+      throw new Error(`Unsupported polygonal face #${face.id}`);
+    }
+    const row = integers(face.attributes.CoordIndex, `Face #${face.id} CoordIndex`);
+    const indices = row.map((index) => mapped ? mapped[index - 1] : index);
+    if (indices.length < 3 || indices.some((index) => !index || index > coordinates.length) ||
+      new Set(indices).size !== indices.length) {
+      throw new Error(`Invalid polygonal face #${face.id} index`);
+    }
+    const [origin, second, third] = indices.slice(0, 3).map((index) => coordinates[index - 1]);
+    const edge = [second[0] - origin[0], second[1] - origin[1], second[2] - origin[2]];
+    const next = [third[0] - second[0], third[1] - second[1], third[2] - second[2]];
+    const normal = [edge[1] * next[2] - edge[2] * next[1],
+      edge[2] * next[0] - edge[0] * next[2], edge[0] * next[1] - edge[1] * next[0]];
+    const size = Math.hypot(...normal);
+    if (size < 1e-12) throw new Error(`Degenerate polygonal face #${face.id}`);
+    const scale = Math.max(1, ...indices.map((index) => Math.hypot(...coordinates[index - 1])));
+    for (let index = 0; index < indices.length; index++) {
+      const a = coordinates[indices[index] - 1];
+      const b = coordinates[indices[(index + 1) % indices.length] - 1];
+      const c = coordinates[indices[(index + 2) % indices.length] - 1];
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const bc = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
+      const turn = normal[0] * (ab[1] * bc[2] - ab[2] * bc[1]) +
+        normal[1] * (ab[2] * bc[0] - ab[0] * bc[2]) +
+        normal[2] * (ab[0] * bc[1] - ab[1] * bc[0]);
+      const plane = normal[0] * (a[0] - origin[0]) + normal[1] * (a[1] - origin[1]) + normal[2] * (a[2] - origin[2]);
+      if (turn <= 1e-12 * size * scale || Math.abs(plane) > 1e-9 * size * scale) {
+        throw new Error(`Non-convex or non-planar polygonal face #${face.id}`);
+      }
+    }
+    for (let index = 1; index < indices.length - 1; index++) {
+      result.push([indices[0], indices[index], indices[index + 1]]);
+    }
+  }
+  return result;
+}
+
+/** Resolve IFC4 direct triangulated and convex polygonal face sets referenced by products. */
 export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): TessellatedProduct[] {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const unitScale = resolveIfcLengthUnitScale(entities);
@@ -78,11 +121,14 @@ export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): 
     for (const shape of references(byId, definition.attributes.Representations, "Representations")) {
       if (shape.type.toUpperCase() !== "IFCSHAPEREPRESENTATION") continue;
       for (const item of references(byId, shape.attributes.Items, "Items")) {
-        if (item.type.toUpperCase() !== "IFCTRIANGULATEDFACESET") continue;
+        const itemType = item.type.toUpperCase();
+        if (itemType !== "IFCTRIANGULATEDFACESET" && itemType !== "IFCPOLYGONALFACESET") continue;
         const coordinateList = referenced(byId, item.attributes.Coordinates, "Coordinates");
         if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");
         const rawPoints = points(coordinateList.attributes.CoordList);
-        const rawTriangles = triangles(item.attributes.CoordIndex, item.attributes.PnIndex, rawPoints.length);
+        const rawTriangles = itemType === "IFCPOLYGONALFACESET" ?
+          polygonTriangles(byId, item.attributes.Faces, item.attributes.PnIndex, rawPoints) :
+          triangles(item.attributes.CoordIndex, item.attributes.PnIndex, rawPoints.length);
         const transformed = transformTessellation({ points: rawPoints, triangles: rawTriangles }, { matrix, unitScale });
         const closed = item.attributes.Closed;
         const name = product.attributes.Name;

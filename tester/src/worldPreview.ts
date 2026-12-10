@@ -30,6 +30,6 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
   }
   if (result.skippedCount) result.notes.push(`${result.skippedCount} product meshes exceeded the preview limit.`);
   result.notes.push("Product placement and IFC SI length units were applied; coordinates are world metres.");
-  if (!result.meshes.length) result.notes.push("No supported product-linked IfcTriangulatedFaceSet geometry found.");
+  if (!result.meshes.length) result.notes.push("No supported product-linked tessellated geometry found.");
   return result;
 }

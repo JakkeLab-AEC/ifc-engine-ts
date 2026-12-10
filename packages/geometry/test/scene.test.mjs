@@ -44,3 +44,41 @@ test("scene resolver applies optional PnIndex indirection", async () => {
   } : item);
   assert.deepEqual(resolveIfcTessellatedProducts(entities)[0].triangles[0], [2, 3, 1]);
 });
+
+test("scene resolver triangulates convex IfcPolygonalFaceSet quads", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/small-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities.map((item) => item.id === 21 ? {
+    ...item, type: "IfcPolygonalFaceSet", attributes: {
+      Coordinates: ref(20), Closed: { kind: "enum", value: "T" },
+      Faces: aggregate([61, 62, 63, 64, 65, 66].map(ref)),
+    },
+  } : item);
+  const quads = [[1, 4, 3, 2], [5, 6, 7, 8], [1, 2, 6, 5],
+    [2, 3, 7, 6], [3, 4, 8, 7], [4, 1, 5, 8]];
+  for (const [index, quad] of quads.entries()) entities.push({
+    id: 61 + index, type: "IfcIndexedPolygonalFace",
+    attributes: { CoordIndex: aggregate(quad.map((value) => ({ kind: "integer", value }))) },
+  });
+  const products = resolveIfcTessellatedProducts(entities);
+  assert.equal(products.length, 8);
+  assert.equal(products[0].triangles.length, 12);
+  assert.deepEqual(products[0].triangles[0], [1, 4, 3]);
+  assert.equal(products[0].closed, true);
+
+  const indirect = entities.map((item) => item.id === 21 ? {
+    ...item, attributes: { ...item.attributes,
+      PnIndex: aggregate([2, 1, 3, 4, 5, 6, 7, 8].map((value) => ({ kind: "integer", value }))) },
+  } : item.type === "IfcIndexedPolygonalFace" ? {
+    ...item, attributes: { CoordIndex: aggregate(item.attributes.CoordIndex.values.map((entry) => ({
+      kind: "integer", value: entry.value === 1 ? 2 : entry.value === 2 ? 1 : entry.value,
+    }))) },
+  } : item);
+  assert.deepEqual(resolveIfcTessellatedProducts(indirect)[0].triangles[0], [1, 4, 3]);
+
+  const invalid = entities.map((item) => item.id === 61 ? {
+    ...item, attributes: { CoordIndex: aggregate([1, 3, 4, 2].map((value) => ({ kind: "integer", value }))) },
+  } : item);
+  assert.throws(() => resolveIfcTessellatedProducts(invalid), /Non-convex or non-planar/);
+});
