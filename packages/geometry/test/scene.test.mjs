@@ -66,7 +66,7 @@ test("scene resolver triangulates convex IfcPolygonalFaceSet quads", async () =>
   const products = resolveIfcTessellatedProducts(entities);
   assert.equal(products.length, 8);
   assert.equal(products[0].triangles.length, 12);
-  assert.deepEqual(products[0].triangles[0], [1, 4, 3]);
+  assert.equal(products[0].triangles.slice(0, 2).flat().every((index) => [1, 2, 3, 4].includes(index)), true);
   assert.equal(products[0].closed, true);
 
   const indirect = entities.map((item) => item.id === 21 ? {
@@ -77,12 +77,44 @@ test("scene resolver triangulates convex IfcPolygonalFaceSet quads", async () =>
       kind: "integer", value: entry.value === 1 ? 2 : entry.value === 2 ? 1 : entry.value,
     }))) },
   } : item);
-  assert.deepEqual(resolveIfcTessellatedProducts(indirect)[0].triangles[0], [1, 4, 3]);
+  assert.deepEqual(resolveIfcTessellatedProducts(indirect)[0].triangles, products[0].triangles);
 
   const invalid = entities.map((item) => item.id === 61 ? {
     ...item, attributes: { CoordIndex: aggregate([1, 3, 4, 2].map((value) => ({ kind: "integer", value }))) },
   } : item);
-  assert.throws(() => resolveIfcTessellatedProducts(invalid), /Non-convex or non-planar/);
+  assert.throws(() => resolveIfcTessellatedProducts(invalid), /polygon/);
+});
+
+test("concave IfcIndexedPolygonalFace fixture retains its notch", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/concave-face-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 61);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "concave-face-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const meshes = resolveIfcProductMeshes(entities);
+  assert.equal(meshes.length, 8);
+  assert.equal(meshes.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 87);
+  const roof = meshes.find((mesh) => mesh.productId === 59);
+  assert.equal(roof?.itemType, "IfcPolygonalFaceSet");
+  assert.equal(roof?.closed, false);
+  assert.equal(roof?.triangles.length, 3);
+  const area = roof.triangles.reduce((sum, [a, b, c]) => {
+    const p = roof.points[a - 1];
+    const q = roof.points[b - 1];
+    const r = roof.points[c - 1];
+    return sum + Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
+  }, 0);
+  assert.equal(area, 36);
+  const nonPlanar = entities.map((item) => item.id === 55 ? {
+    ...item, attributes: { CoordList: aggregate(item.attributes.CoordList.values.map((point, index) =>
+      index === 3 ? aggregate([real(4), real(3), real(3.4)]) : point)) },
+  } : item);
+  const report = resolveIfcProductMeshesReport(nonPlanar);
+  assert.equal(report.meshes.length, 7);
+  assert.match(report.issues[0].message, /Non-planar polygonal face/);
 });
 
 test("rectangle extrusion uses profile, solid and product placements in world metres", async () => {

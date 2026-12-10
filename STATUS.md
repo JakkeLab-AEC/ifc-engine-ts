@@ -47,6 +47,7 @@
 - P1-05 타원 단면 압출: `IfcEllipseProfileDef`의 두 반지름과 2D 프로파일 회전을 적용한다. 타원 기둥 건물 fixture는 72 DATA 레코드·9 메시·220 삼각형이고, 값 검사 190개 중 오류 0개다. 브라우저에서 렌더링을 확인해 `docs/images/ellipse-column-building-tester.jpg`를 저장했다. 미지원 프로파일 회귀 시험은 I형강 단면으로 변경했다. npm test 56/56, 테스터 타입 검사·빌드 통과.
 - 테스터 상단 레이아웃을 두 줄 그리드로 정리해 샘플 버튼이 늘어나도 파일 열기와 상태 표시가 겹치지 않게 했다. 1280px 브라우저에서 모든 샘플 버튼이 보이는 것을 확인했다.
 - P1-05 오목 단면 압출: 단순 2D 폴리라인을 귀 절단으로 삼각화하고 자기교차·중복·일직선 점과 512점 초과 입력을 거부한다. 오목한 기둥 건물 fixture는 78 DATA 레코드·9 메시·112 삼각형이며 Reader/Writer 왕복·값 검사 오류 0개다. 브라우저에서 파인 기둥이 포함된 건물을 표시하고 `docs/images/concave-column-building-tester.jpg`에 저장했다. npm test 59/59 통과.
+- P1-05 오목 다각형 면: `IfcPolygonalFaceSet`의 평면 `IfcIndexedPolygonalFace`를 Newell 법선·주축 투영 후 귀 절단으로 삼각화한다. 61 DATA 레코드의 오목 지붕 fixture는 8 메시·87 삼각형, 값 오류 0개이며 지붕 면적은 36㎡다. 테스터에서 실제 지붕 파임을 표시하고 `docs/images/concave-face-building-tester.jpg`를 저장했다. npm test 60/60, 테스터 타입 검사 통과.
 
 ## 현재 범위
 

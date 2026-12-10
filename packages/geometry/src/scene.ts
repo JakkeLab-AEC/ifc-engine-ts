@@ -4,6 +4,7 @@ import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
 import { multiplyIfcMatrices, resolveIfcMappedItem } from "./mapping.js";
+import { triangulateSimplePolygon, type Point2 } from "./polygon.js";
 
 export interface TessellatedProduct {
   productId: number;
@@ -92,34 +93,33 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
     }
     const row = integers(face.attributes.CoordIndex, `Face #${face.id} CoordIndex`);
     const indices = row.map((index) => mapped ? mapped[index - 1] : index);
-    if (indices.length < 3 || indices.some((index) => !index || index > coordinates.length) ||
+    if (indices.length < 3 || indices.length > 512 || indices.some((index) => !index || index > coordinates.length) ||
       new Set(indices).size !== indices.length) {
       throw new Error(`Invalid polygonal face #${face.id} index`);
     }
-    const [origin, second, third] = indices.slice(0, 3).map((index) => coordinates[index - 1]);
-    const edge = [second[0] - origin[0], second[1] - origin[1], second[2] - origin[2]];
-    const next = [third[0] - second[0], third[1] - second[1], third[2] - second[2]];
-    const normal = [edge[1] * next[2] - edge[2] * next[1],
-      edge[2] * next[0] - edge[0] * next[2], edge[0] * next[1] - edge[1] * next[0]];
+    const vertices = indices.map((index) => coordinates[index - 1]);
+    const normal = [0, 0, 0];
+    for (let index = 0; index < vertices.length; index++) {
+      const a = vertices[index];
+      const b = vertices[(index + 1) % vertices.length];
+      normal[0] += (a[1] - b[1]) * (a[2] + b[2]);
+      normal[1] += (a[2] - b[2]) * (a[0] + b[0]);
+      normal[2] += (a[0] - b[0]) * (a[1] + b[1]);
+    }
     const size = Math.hypot(...normal);
     if (size < 1e-12) throw new Error(`Degenerate polygonal face #${face.id}`);
-    const scale = Math.max(1, ...indices.map((index) => Math.hypot(...coordinates[index - 1])));
-    for (let index = 0; index < indices.length; index++) {
-      const a = coordinates[indices[index] - 1];
-      const b = coordinates[indices[(index + 1) % indices.length] - 1];
-      const c = coordinates[indices[(index + 2) % indices.length] - 1];
-      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const bc = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
-      const turn = normal[0] * (ab[1] * bc[2] - ab[2] * bc[1]) +
-        normal[1] * (ab[2] * bc[0] - ab[0] * bc[2]) +
-        normal[2] * (ab[0] * bc[1] - ab[1] * bc[0]);
-      const plane = normal[0] * (a[0] - origin[0]) + normal[1] * (a[1] - origin[1]) + normal[2] * (a[2] - origin[2]);
-      if (turn <= 1e-12 * size * scale || Math.abs(plane) > 1e-9 * size * scale) {
-        throw new Error(`Non-convex or non-planar polygonal face #${face.id}`);
-      }
+    const bounds = [0, 1, 2].map((axis) => vertices.map((point) => point[axis]));
+    const scale = Math.max(1, ...bounds.map((values) => Math.max(...values) - Math.min(...values)));
+    for (const point of vertices) {
+      const plane = normal[0] * (point[0] - vertices[0][0]) +
+        normal[1] * (point[1] - vertices[0][1]) + normal[2] * (point[2] - vertices[0][2]);
+      if (Math.abs(plane) > 1e-9 * size * scale) throw new Error(`Non-planar polygonal face #${face.id}`);
     }
-    for (let index = 1; index < indices.length - 1; index++) {
-      result.push([indices[0], indices[index], indices[index + 1]]);
+    const axis = normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs)));
+    const projected: Point2[] = vertices.map((point) => axis === 0 ? [point[1], point[2]] :
+      axis === 1 ? [point[2], point[0]] : [point[0], point[1]]);
+    for (const triangle of triangulateSimplePolygon(projected)) {
+      result.push(triangle.map((index) => indices[index]) as [number, number, number]);
     }
   }
   return result;

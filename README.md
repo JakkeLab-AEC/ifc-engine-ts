@@ -56,6 +56,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다.
 
+`IfcPolygonalFaceSet`의 평면 `IfcIndexedPolygonalFace`는 볼록·오목 외곽선을 모두 삼각화한다. `npm run demo:concave-face`는 오목한 지붕 면이 보이는 건물 fixture를 만들며 테스터의 **오목 면 샘플**에서 8개 메시·87개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/concave-face-building-tester.jpg)을 저장했다. 비평면·자기교차 면과 구멍 면은 진단한다.
+
 닫힌 2D `IfcPolyline`을 OuterCurve로 가진 `IfcArbitraryClosedProfileDef` 압출도 지원한다. 볼록·오목 단면은 귀 절단 방식으로 삼각화하며 자기교차·중복·일직선 점은 진단한다. `npm run demo:polygon`은 오각형 기둥 건물을, `npm run demo:concave`는 파인 단면의 기둥 건물을 만든다. [볼록 단면 테스터 화면](docs/images/polygon-column-building-tester.jpg)과 [오목 단면 테스터 화면](docs/images/concave-column-building-tester.jpg)을 저장했다. 구멍·곡선 외곽선은 아직 처리하지 않는다.
 
 `resolveIfcProductMeshesReport(entities)`는 여러 형상이 섞인 모델에서 지원하지 않거나 잘못된 제품·Body item의 오류를 `issues`로 분리하고, 해석 가능한 메시는 계속 반환한다. 테스터의 **진단** 탭과 JSON 보고서, `scene:inspect`가 이 결과를 사용한다. [부분 해석을 처음 검증한 화면](docs/images/mixed-profile-tester.jpg)은 당시 미지원이던 타원 프로파일을 건너뛴 기록이다. 현재 미지원 프로파일 회귀 시험에는 I형강 단면을 사용한다. 엄격한 `resolveIfcProductMeshes`는 잘못된 지원 형상에서 오류를 반환한다.

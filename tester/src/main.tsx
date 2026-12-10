@@ -78,7 +78,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -180,6 +180,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("mapped-column-building.ifc")} disabled={busy}>맵핑 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("polygon-column-building.ifc")} disabled={busy}>다각형 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("ellipse-column-building.ifc")} disabled={busy}>타원 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("concave-face-building.ifc")} disabled={busy}>오목 면 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
