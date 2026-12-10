@@ -78,6 +78,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 타입 객체의 `HasPropertySets`도 `IfcRelDefinesByType` 관계로 따라간다. 각 세트에 `source`와 `typeObjectId`를 표시하며 직접 값과 타입 값을 별도로 보존한다. `npm run demo:typed-properties`는 `FireRating=120min` 타입 Pset을 가진 건물을 만들고, 테스터의 **타입속성 샘플**에서 [실제 화면](docs/images/typed-property-building-tester.jpg)을 확인할 수 있다.
 
+`readIfcProductMaterials(entities, productId)`는 직접·타입 재료 관계에서 단일 `IfcMaterial`과 `IfcMaterialLayerSet`/Usage 층을 읽는다. 층 두께는 IFC에 저장된 길이 단위 그대로 반환한다. `npm run demo:materials`와 테스터의 **재료 샘플**에서 바닥 콘크리트와 벽돌·단열 벽 구성을 확인할 수 있다. [벽 재료 테스터 화면](docs/images/material-layer-building-tester.jpg)을 저장했다.
+
 `compressIfcGuid(crypto.randomUUID())`는 표준 UUID를 22자리 IFC GlobalId로 변환한다. `expandIfcGuid`는 역변환한다. 데모 fixture의 고정 ID는 재현성 확보용이므로 서로 다른 실제 모델에서는 새 UUID를 생성해야 한다.
 
 RWDesigner의 glTF JSON 내보내기 파일은 정적 삼각 메시 변환기로 IFC4 형상 테스트에 사용할 수 있다. 원본 좌표가 밀리미터인 경우 기본 배율 `0.001`을 적용하여 IFC의 미터 좌표로 기록한다.

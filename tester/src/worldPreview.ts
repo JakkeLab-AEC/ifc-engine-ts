@@ -3,7 +3,7 @@ import { resolveIfcProductMeshesReport } from "@jakkelab-aec/ifc-geometry";
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import { readIfcProductMaterials, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
 import { MAX_MESHES, MAX_POINTS, MAX_TRIANGLES, type PreviewResult } from "./preview";
 
@@ -20,6 +20,7 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
     geometryIssues: report.issues,
     valueValidation: validation,
     propertiesByProduct: {},
+    materialsByProduct: {},
   };
   let pointCount = 0;
   let budgetSkipped = 0;
@@ -43,6 +44,8 @@ export function buildWorldTessellationPreview(source: string): PreviewResult {
   for (const productId of new Set(result.meshes.map((mesh) => mesh.productId).filter((id): id is number => id !== undefined))) {
     const properties = readIfcProductProperties(entities, productId);
     if (properties.sets.length || properties.issues.length) result.propertiesByProduct![productId] = properties;
+    const materials = readIfcProductMaterials(entities, productId);
+    if (materials.assignments.length || materials.issues.length) result.materialsByProduct![productId] = materials;
   }
   for (const issue of report.issues.slice(0, 5)) {
     result.notes.push(`#${issue.productId}${issue.itemId ? ` / #${issue.itemId}` : ""}: ${issue.message}`);

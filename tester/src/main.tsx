@@ -4,7 +4,7 @@ import type { IfcInspection, StepRecord } from "@jakkelab-aec/ifc-step-inspect/s
 import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
-import type { IfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import type { IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -79,7 +79,7 @@ function App() {
     workerRef.current?.postMessage({ id, file: next });
   }
 
-  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc") {
+  async function openSample(name: "minimal-tessellation.ifc" | "project-tessellation.ifc" | "small-building.ifc" | "rectangle-extrusion.ifc" | "round-column-building.ifc" | "mapped-column-building.ifc" | "polygon-column-building.ifc" | "ellipse-column-building.ifc" | "concave-face-building.ifc" | "i-column-building.ifc" | "building-properties.ifc" | "typed-properties-building.ifc" | "material-building.ifc") {
     try {
       setError(null);
       const response = await fetch("/" + name);
@@ -115,6 +115,7 @@ function App() {
         geometryIssues: preview?.geometryIssues ?? [],
         valueValidation: preview?.valueValidation ?? null,
         propertiesByProduct: preview?.propertiesByProduct ?? {},
+        materialsByProduct: preview?.materialsByProduct ?? {},
       },
       note: "This report includes partial IFC4 STEP value checks, not full IFC schema, WHERE/UNIQUE or relationship validation. Attach the original IFC separately for full analysis.",
     };
@@ -132,6 +133,7 @@ function App() {
   );
   const selectedProductId = preview?.meshes.find((mesh) => mesh.recordId === selectedId)?.productId ?? selectedId;
   const selectedProperties = selectedProductId ? preview?.propertiesByProduct?.[selectedProductId] : undefined;
+  const selectedMaterials = selectedProductId ? preview?.materialsByProduct?.[selectedProductId] : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -178,6 +180,7 @@ function App() {
           {file && <span className="file-chip" title={file.name}>{file.name} · {formatBytes(file.size)}</span>}
         </div>
         <div className="header-actions">
+          <div className="sample-actions" aria-label="IFC 샘플 목록">
           <button type="button" className="button secondary" onClick={() => void openSample("small-building.ifc")} disabled={busy}>건물 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("rectangle-extrusion.ifc")} disabled={busy}>압출 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-column-building.ifc")} disabled={busy}>기둥 샘플</button>
@@ -188,8 +191,10 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("i-column-building.ifc")} disabled={busy}>I형강 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("building-properties.ifc")} disabled={busy}>속성 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("typed-properties-building.ifc")} disabled={busy}>타입속성 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("material-building.ifc")} disabled={busy}>재료 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("project-tessellation.ifc")} disabled={busy}>프로젝트 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("minimal-tessellation.ifc")} disabled={busy}>메시 샘플</button>
+          </div>
           <button type="button" className="button secondary" onClick={saveReport} disabled={!inspection || busy}>JSON 저장</button>
           <button type="button" className="button primary" onClick={() => fileInputRef.current?.click()} disabled={busy}>IFC 열기</button>
           <input ref={fileInputRef} className="visually-hidden" type="file" accept=".ifc,.stp,.step"
@@ -285,7 +290,8 @@ function App() {
                   {inspection && filtered.length === 0 && <p className="list-note">일치하는 레코드가 없습니다.</p>}
                   {!inspection && <p className="list-note">파일을 열면 Entity 레코드가 여기에 나타납니다.</p>}
                 </div>
-                {selected && <RecordDetail record={selected} onSelect={selectRecord} properties={selectedProperties} />}
+                {selected && <RecordDetail record={selected} onSelect={selectRecord} properties={selectedProperties}
+                  materials={selectedMaterials} />}
               </>
             )}
             {tab === "issues" && (
@@ -328,8 +334,8 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, properties }: { record: StepRecord; onSelect: (id: number) => void;
-  properties?: IfcProductProperties }) {
+function RecordDetail({ record, onSelect, properties, materials }: { record: StepRecord; onSelect: (id: number) => void;
+  properties?: IfcProductProperties; materials?: IfcProductMaterials }) {
   return (
     <section className="record-detail">
       <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
@@ -340,6 +346,16 @@ function RecordDetail({ record, onSelect, properties }: { record: StepRecord; on
           <button key={index} onClick={() => onSelect(id)}>#{id}</button>)}
         {record.references.length > 40 && <span>+{record.references.length - 40}</span>}
       </div>
+      {materials && <div className="property-groups">
+        {materials.assignments.map((assignment) => <section className="property-set" key={assignment.relationId}>
+          <h4>{assignment.name} <span>{assignment.kind} · {assignment.source === "type" ? `type #${assignment.typeObjectId}` : "direct"}</span></h4>
+          {assignment.parts.map((part) => <div className="property-entry" key={part.id}>
+            <span>{part.name}<small>{part.materialId ? `material #${part.materialId}` : `layer #${part.id}`}</small></span>
+            <strong>{part.thickness === undefined ? "" : part.thickness}</strong>
+          </div>)}
+        </section>)}
+        {materials.issues.map((issue, index) => <p className="property-issue" key={index}>{issue}</p>)}
+      </div>}
       {properties && <div className="property-groups">
         {properties.sets.map((set) => <section className="property-set" key={set.id}>
           <h4>{set.name} <span>#{set.id} · {set.kind === "property-set" ? "PSET" : "QTO"}{set.source === "type" ? ` · type #${set.typeObjectId}` : " · direct"}</span></h4>

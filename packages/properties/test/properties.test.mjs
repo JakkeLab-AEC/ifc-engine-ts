@@ -6,7 +6,8 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import { createPropertySetEntities, createElementQuantityEntities, readIfcProductProperties,
+  readIfcProductMaterials } from "@jakkelab-aec/ifc-properties";
 
 const guid = (id) => id.toString(36).padStart(22, "0");
 
@@ -108,4 +109,32 @@ test("type relationship contributes an inherited Pset beside direct Pset and Qto
   ]);
   assert.deepEqual(result.sets[2].entries.map((entry) => [entry.name, entry.value]), [["FireRating", "120min"]]);
   assert.deepEqual(readIfcProductProperties(entities, 29).sets, []);
+});
+
+test("material reader resolves direct, type and layer-set usage assignments", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/material-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 84);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  assert.equal(writeStepFile(model, entities, { fileName: "material-building.ifc",
+    timestamp: "2026-12-11T00:00:00" }), source);
+  const slab = readIfcProductMaterials(entities, 24);
+  assert.deepEqual(slab.issues, []);
+  assert.deepEqual(slab.assignments.map(({ name, source, typeObjectId }) =>
+    [name, source, typeObjectId ?? null]), [["Concrete", "direct", null], ["Concrete", "type", 73]]);
+  const wall = readIfcProductMaterials(entities, 29);
+  assert.deepEqual(wall.issues, []);
+  assert.equal(wall.assignments[0].kind, "layer-set-usage");
+  assert.equal(wall.assignments[0].name, "External wall");
+  assert.deepEqual(wall.assignments[0].parts.map(({ name, thickness }) => [name, thickness]),
+    [["Brick outer", 0.12], ["Thermal layer", 0.08]]);
+  assert.deepEqual(readIfcProductMaterials(entities, 34).assignments, []);
+  const damaged = entities.map((item) => item.id === 80 ? {
+    ...item, attributes: { ...item.attributes, LayerThickness: { kind: "real", value: -0.1 } },
+  } : item);
+  const partial = readIfcProductMaterials(damaged, 29);
+  assert.deepEqual(partial.assignments[0].parts.map((part) => part.name), ["Brick outer"]);
+  assert.match(partial.issues[0], /Invalid material layer thickness #80/);
 });

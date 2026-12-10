@@ -1,6 +1,6 @@
 import { splitStepArguments, type StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
 import type { ValueValidationResult } from "@jakkelab-aec/ifc-step-writer";
-import type { IfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import type { IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
 
 export interface PreviewMesh {
   recordId: number;
@@ -18,6 +18,7 @@ export interface PreviewResult {
   geometryIssues: Array<{ productId: number; itemId?: number; code: string; message: string }>;
   valueValidation?: ValueValidationResult;
   propertiesByProduct?: Record<number, IfcProductProperties>;
+  materialsByProduct?: Record<number, IfcProductMaterials>;
 }
 
 export const MAX_MESHES = 40;
