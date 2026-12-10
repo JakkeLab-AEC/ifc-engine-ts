@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 다각형 면색: `IfcPolygonalFaceSet`의 다각형 면 색 인덱스를 삼각화된 각 조각에 복제한다. 6개 사각형 면·12개 지붕 삼각형 fixture의 68 DATA 레코드, 8 메시·96 삼각형을 테스터에서 확인했다. 색상 연속 화면 `docs/images/polygon-colour-building-tester.jpg` 저장, IFC4 값 오류 0개, npm test 99/99 및 테스터 타입 검사·빌드 통과.
+
 - P1-05 면별 색상: `IfcIndexedColourMap`과 `IfcColourRgbList`를 삼각형별 RGB·불투명도로 해석한다. 테스터는 정점을 면마다 분리해 지붕의 파랑·빨강·노랑을 표시한다. 62 DATA 레코드·8 메시·96 삼각형 fixture의 IFC4 값 오류 0개와 실제 색상 화면을 확인해 `docs/images/indexed-colour-building-tester.jpg`로 저장했다. npm test 98/98 및 테스터 타입 검사·빌드 통과.
 
 - P1-06 재료 목록 Reader: `IfcMaterialList` 직접·타입 할당의 재료 순서·ID·이름을 반환하고 부적합 항목만 진단한다. 64 DATA 레코드 fixture에서 바닥의 Concrete·Steel을 테스터에 표시하고 `docs/images/material-list-building-tester.jpg`로 저장했다. 8 메시·96 삼각형, IFC4 값 오류 0개, npm test 97/97 및 테스터 타입 검사·빌드 통과.

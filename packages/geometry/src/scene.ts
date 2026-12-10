@@ -94,10 +94,10 @@ function triangles(value: StepValue | undefined, pnIndex: StepValue | undefined,
 }
 
 function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | undefined,
-  pnIndex: StepValue | undefined, coordinates: readonly Point3[]): Triangle[] {
+  pnIndex: StepValue | undefined, coordinates: readonly Point3[], faceIndices?: number[]): Triangle[] {
   const mapped = pnIndex && pnIndex.kind !== "null" ? integers(pnIndex, "PnIndex") : null;
   const result: Triangle[] = [];
-  for (const face of references(byId, value, "Faces")) {
+  for (const [faceIndex, face] of references(byId, value, "Faces").entries()) {
     if (face.type.toUpperCase() !== "IFCINDEXEDPOLYGONALFACE") {
       throw new Error(`Unsupported polygonal face #${face.id}`);
     }
@@ -130,6 +130,7 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
       axis === 1 ? [point[2], point[0]] : [point[0], point[1]]);
     for (const triangle of triangulateSimplePolygon(projected)) {
       result.push(triangle.map((index) => indices[index]) as [number, number, number]);
+      faceIndices?.push(faceIndex);
     }
   }
   return result;
@@ -138,7 +139,8 @@ function polygonTriangles(byId: Map<number, StepEntity>, value: StepValue | unde
 interface SurfaceAppearance { color: readonly [number, number, number]; opacity: number }
 
 function indexedFaceColours(byId: Map<number, StepEntity>, map: StepEntity,
-  triangleCount: number): { colors: Array<readonly [number, number, number]>; opacity?: number } {
+  triangleCount: number, faceIndices?: readonly number[]):
+  { colors: Array<readonly [number, number, number]>; opacity?: number } {
   const palette = referenced(byId, map.attributes.Colours, "Colours");
   if (palette.type.toUpperCase() !== "IFCCOLOURRGBLIST" || palette.attributes.ColourList?.kind !== "aggregate") {
     throw new Error("Invalid indexed colour palette");
@@ -149,14 +151,16 @@ function indexedFaceColours(byId: Map<number, StepEntity>, map: StepEntity,
     return components;
   });
   const indices = integers(map.attributes.ColourIndex, "ColourIndex");
-  if (indices.length !== triangleCount || indices.some((index) => index > colors.length)) {
+  const faceCount = faceIndices ? Math.max(...faceIndices) + 1 : triangleCount;
+  if (indices.length !== faceCount || indices.some((index) => index > colors.length)) {
     throw new Error("Indexed colour count or index does not match triangles");
   }
   const opacity = map.attributes.Opacity;
   if (opacity && opacity.kind !== "null" &&
     ((opacity.kind !== "real" && opacity.kind !== "integer") || !Number.isFinite(opacity.value) ||
       opacity.value < 0 || opacity.value > 1)) throw new Error("Invalid indexed colour opacity");
-  return { colors: indices.map((index) => colors[index - 1]),
+  return { colors: (faceIndices ? faceIndices.map((index) => indices[index]) : indices)
+    .map((index) => colors[index - 1]),
     ...((opacity?.kind === "real" || opacity?.kind === "integer") ? { opacity: opacity.value } : {}) };
 }
 
@@ -239,6 +243,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       return;
     }
     let raw;
+    const polygonFaceIndices: number[] = [];
     if (itemType === "IFCEXTRUDEDAREASOLID") {
       raw = createIfcProfileExtrusion(entities, item.id);
     } else if (itemType === "IFCFACETEDBREP") {
@@ -266,15 +271,16 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");
       const rawPoints = points(coordinateList.attributes.CoordList);
       raw = { points: rawPoints, triangles: itemType === "IFCPOLYGONALFACESET" ?
-        polygonTriangles(byId, item.attributes.Faces, item.attributes.PnIndex, rawPoints) :
+        polygonTriangles(byId, item.attributes.Faces, item.attributes.PnIndex, rawPoints, polygonFaceIndices) :
         triangles(item.attributes.CoordIndex, item.attributes.PnIndex, rawPoints.length) };
     }
     const transformed = transformTessellation(raw, { matrix, unitScale });
     const closed = item.attributes.Closed;
     const name = product.attributes.Name;
     const appearance = appearances.get(item.id) ?? appearances.get(displayItemId);
-    const indexed = itemType === "IFCTRIANGULATEDFACESET" && colourMaps.has(item.id) ?
-      indexedFaceColours(byId, colourMaps.get(item.id)!, transformed.triangles.length) : undefined;
+    const indexed = ["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET"].includes(itemType) && colourMaps.has(item.id) ?
+      indexedFaceColours(byId, colourMaps.get(item.id)!, transformed.triangles.length,
+        itemType === "IFCPOLYGONALFACESET" ? polygonFaceIndices : undefined) : undefined;
     result.meshes.push({ productId: product.id, productType: product.type,
       name: name?.kind === "string" ? name.value : null, itemId: displayItemId, itemType: item.type,
       sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCFACETEDBREP",

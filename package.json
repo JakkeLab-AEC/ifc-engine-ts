@@ -57,6 +57,7 @@
     "demo:material-constituents": "npm run build && node scripts/write-material-constituent-demo-ifc.mjs",
     "demo:styled": "npm run build && node scripts/write-styled-building-demo-ifc.mjs",
     "demo:indexed-colour": "npm run build && node scripts/write-indexed-colour-demo-ifc.mjs",
+    "demo:polygon-colour": "npm run build && node scripts/write-polygon-colour-demo-ifc.mjs",
     "demo:transparent": "npm run build && node scripts/write-transparent-building-demo-ifc.mjs",
     "demo:feet": "npm run build && node scripts/write-feet-building-demo-ifc.mjs",
     "demo:2d-placement": "npm run build && node scripts/write-2d-placement-demo-ifc.mjs",
