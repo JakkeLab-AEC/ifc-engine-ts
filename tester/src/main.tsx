@@ -232,6 +232,7 @@ function App() {
           <button type="button" className="button secondary" onClick={() => void openSample("arc-revolved-building.ifc")} disabled={busy}>호 단면 회전체</button>
             <button type="button" className="button secondary" onClick={() => void openSample("block-building.ifc")} disabled={busy}>Block 샘플</button>
           <button type="button" className="button secondary" onClick={() => void openSample("round-column-building.ifc")} disabled={busy}>기둥 샘플</button>
+          <button type="button" className="button secondary" onClick={() => void openSample("tapered-column-building.ifc")} disabled={busy}>테이퍼 기둥</button>
           <button type="button" className="button secondary" onClick={() => void openSample("hollow-column-building.ifc")} disabled={busy}>중공 기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cylinder-building.ifc")} disabled={busy}>CSG 원기둥</button>
             <button type="button" className="button secondary" onClick={() => void openSample("csg-cone-building.ifc")} disabled={busy}>CSG 원뿔</button>

@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-05 직사각 테이퍼 압출: `IfcExtrudedAreaSolidTapered`의 축이 같은 두 `IfcRectangleProfileDef`를 닫힌 12개 삼각형으로 잇는다. 프러스텀 체적·공유 모서리와 미지원 단면 위치 진단을 검사했다. 73 DATA 레코드 건물을 테스터에서 9 메시·108 삼각형·진단 0건으로 표시하고 [실제 사진](docs/images/tapered-column-building.jpg)을 저장했다. npm test 153/153, 테스터 타입 검사·빌드 통과.
+
 - P1-07 그룹 관계 탐색: `readIfcGroupConnections`가 `IfcRelAssignsToGroup`과 factor형 관계의 그룹·구성원·계수를 읽고 중복을 보존한다. 외피 벽·지붕·창 8개를 그룹 `#92`로 묶은 93 DATA 레코드 건물을 테스터에서 10 메시·140 삼각형·진단 0건으로 표시했다. 그룹에서 벽 `#29`로 이동했고 [실제 화면](docs/images/group-building-navigation.jpg)을 저장했다. 그룹 자기 참조 진단을 추가했다. npm test 150/150, 테스터 타입 검사·빌드 통과.
 
 - glTF strip·fan 삼각화: `TRIANGLE_STRIP`과 `TRIANGLE_FAN` primitive를 방향이 일관된 IFC 삼각형으로 펼치고 연결용 퇴화 삼각형을 건너뛴다. 두 방식의 4점 메시와 STEP 결과를 검사했다. npm test 147/147.

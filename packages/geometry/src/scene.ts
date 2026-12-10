@@ -3,6 +3,7 @@ import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
+import { createIfcTaperedRectangleExtrusion } from "./tapered.js";
 import { createIfcSweptDiskSolid } from "./swept-disk.js";
 import { createIfcProfileRevolution } from "./revolved.js";
 import { createIfcFaceBasedSurfaceModel, createIfcFacetedBrep, createIfcFacetedBrepWithVoids,
@@ -248,7 +249,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       }
       return;
     }
-    if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID", "IFCREVOLVEDAREASOLID", "IFCFACETEDBREP",
+    if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID", "IFCEXTRUDEDAREASOLIDTAPERED", "IFCREVOLVEDAREASOLID", "IFCFACETEDBREP",
       "IFCFACETEDBREPWITHVOIDS",
       "IFCFACEBASEDSURFACEMODEL", "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK",
       "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE", "IFCRECTANGULARPYRAMID",
@@ -261,6 +262,8 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     const polygonFaceIndices: number[] = [];
     if (itemType === "IFCEXTRUDEDAREASOLID") {
       raw = createIfcProfileExtrusion(entities, item.id);
+    } else if (itemType === "IFCEXTRUDEDAREASOLIDTAPERED") {
+      raw = createIfcTaperedRectangleExtrusion(entities, item.id);
     } else if (itemType === "IFCREVOLVEDAREASOLID") {
       raw = createIfcProfileRevolution(entities, item.id);
     } else if (itemType === "IFCSWEPTDISKSOLID") {
@@ -302,7 +305,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
         itemType === "IFCPOLYGONALFACESET" ? polygonFaceIndices : undefined) : undefined;
     result.meshes.push({ productId: product.id, productType: product.type,
       name: name?.kind === "string" ? name.value : null, itemId: displayItemId, itemType: item.type,
-      sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCREVOLVEDAREASOLID", "IFCFACETEDBREP",
+      sourceItemId: item.id, ...transformed, closed: ["IFCEXTRUDEDAREASOLID", "IFCEXTRUDEDAREASOLIDTAPERED", "IFCREVOLVEDAREASOLID", "IFCFACETEDBREP",
         "IFCFACETEDBREPWITHVOIDS", "IFCBLOCK",
         "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE", "IFCSPHERE",
         "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX", "IFCSWEPTDISKSOLID"].includes(itemType) ? true :
@@ -376,7 +379,7 @@ export function resolveIfcProductMeshesReport(entities: readonly StepEntity[]): 
 /** Kept for the tessellation-only API; use resolveIfcProductMeshes for solids too. */
 export function resolveIfcTessellatedProducts(entities: readonly StepEntity[]): TessellatedProduct[] {
   return resolveIfcProductMeshes(entities)
-    .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCREVOLVEDAREASOLID", "IFCFACETEDBREP", "IFCFACETEDBREPWITHVOIDS",
+    .filter((item) => !["IFCEXTRUDEDAREASOLID", "IFCEXTRUDEDAREASOLIDTAPERED", "IFCREVOLVEDAREASOLID", "IFCFACETEDBREP", "IFCFACETEDBREPWITHVOIDS",
       "IFCFACEBASEDSURFACEMODEL",
       "IFCSHELLBASEDSURFACEMODEL", "IFCBLOCK", "IFCRIGHTCIRCULARCYLINDER", "IFCRIGHTCIRCULARCONE",
       "IFCSPHERE", "IFCRECTANGULARPYRAMID", "IFCBOUNDINGBOX", "IFCSWEPTDISKSOLID"]

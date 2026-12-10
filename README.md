@@ -48,6 +48,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `@jakkelab-aec/ifc-geometry`의 `transformTessellation`은 열 우선 4×4 아핀 행렬과 단위 배율을 적용한다. 반사 변환이면 삼각형의 면 방향을 뒤집는다. `createTriangulatedRepresentation`은 점 목록, face set, shape representation, product definition shape Entity 4개를 연속 ID로 만든다. 입력 삼각형 인덱스는 IFC와 같은 1부터 시작한다. 건물 생성기와 glTF 변환기가 이 API를 사용한다.
 
+`createIfcTaperedRectangleExtrusion(entities, itemId)`는 축이 같은 직사각 시작·끝 단면의 `IfcExtrudedAreaSolidTapered`를 닫힌 메시로 만든다. 서로 다른 단면 종류와 단면 배치 변경은 진단한다. `npm run demo:tapered-column`은 이 형상의 기둥을 건물에 추가한다. [실제 테스터 화면](docs/images/tapered-column-building.jpg).
+
 같은 패키지의 `resolveIfcLocalPlacement(entities, placementId)`는 Reader가 만든 Entity 목록에서 2D·3D 로컬 배치의 부모 계층, 기준점, Axis·RefDirection을 세계 좌표 4×4 행렬로 계산한다. `resolveIfcLengthUnitScale(entities)`는 프로젝트의 SI 접두사와 `IfcConversionBasedUnit` 길이 단위를 미터 배율로 반환한다. 둘을 `transformTessellation`에 전달하면 로컬 메시를 세계 미터 좌표로 옮길 수 있다. `npm run demo:feet`는 1피트=0.3048m 건물 fixture를 만들며 [테스터 화면](docs/images/feet-building-tester.jpg)에 적용 배율을 표시한다.
 
 `resolveIfcTessellatedProducts(entities)`는 제품의 `IfcTriangulatedFaceSet` 및 평면 `IfcPolygonalFaceSet` 표현을 찾아 제품 ID·이름·원본 face set ID와 세계 미터 좌표를 반환한다. 볼록·오목 외곽선과 다각형 면의 내부 구멍을 처리하며 PnIndex 간접 인덱스와 지원되는 3D mapped representation도 적용한다. 로컬 CLI에서 `npm run scene:inspect -- path/to/model.ifc`로 지원 메시·삼각형 수와 부재별 경계 상자를 확인할 수 있다.
