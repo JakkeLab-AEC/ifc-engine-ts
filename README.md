@@ -257,6 +257,8 @@ npm run build:tester
 
 창 유리의 `IfcSurfaceStyleShading.Transparency=0.55`도 테스터 불투명도 0.45로 표시한다. [실제 화면](docs/ifc4-window-glazing.md)에 스타일 레코드와 건물을 함께 저장했다.
 
+`readIfcOpeningConnections`로 개구부별 절삭·채움 관계를 읽는다. 테스터에서 문이나 창을 선택하면 연결된 요소로 이동할 수 있고 JSON 검사 보고서에도 관계가 포함된다. [실제 테스터 화면](docs/ifc4-opening-navigation.md)을 저장했다.
+
 제품 형상의 `IfcStyledItem` → `IfcSurfaceStyle` → `IfcSurfaceStyleShading`/Rendering → `IfcColourRgb`를 읽어 테스터 재질에 표면색을 적용한다. `npm run demo:styled`는 붉은 지붕과 황금색 출입구 상부를 가진 건물을 만든다. [실제 렌더링 화면](docs/images/styled-building-tester.jpg)을 저장했다.
 
 같은 표면 스타일의 `Transparency`를 Three.js 불투명도로 변환한다. `npm run demo:transparent`는 지붕 투명도 0.45를 가진 건물을 만들며 [테스터 화면](docs/images/transparent-building-tester.jpg)에서 내부가 지붕을 통해 보인다.

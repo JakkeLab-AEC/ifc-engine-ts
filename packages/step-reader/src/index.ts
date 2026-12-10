@@ -2,6 +2,7 @@ import { entityModel, type SchemaModel } from "@jakkelab-aec/ifc-schema-model";
 import { decodeStepValue, type StepValue } from "@jakkelab-aec/ifc-step-codec";
 import { inspectIfc, splitStepArguments, type HeaderStatement, type StepRecord } from "@jakkelab-aec/ifc-step-inspect";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
+export { readIfcOpeningConnections, type IfcOpeningConnection } from "./openings.js";
 
 export interface ReadStepResult {
   schemaIdentifiers: string[];

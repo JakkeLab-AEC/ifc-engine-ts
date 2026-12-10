@@ -1,6 +1,7 @@
 import { splitStepArguments, type StepRecord } from "@jakkelab-aec/ifc-step-inspect/source";
 import type { RelationshipIssue, ValueValidationResult } from "@jakkelab-aec/ifc-step-writer";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import type { IfcOpeningConnection } from "@jakkelab-aec/ifc-step-reader";
 
 export interface PreviewMesh {
   recordId: number;
@@ -21,6 +22,7 @@ export interface PreviewResult {
   geometryIssues: Array<{ productId: number; itemId?: number; code: string; message: string }>;
   valueValidation?: ValueValidationResult;
   relationshipIssues?: RelationshipIssue[];
+  openingConnections?: IfcOpeningConnection[];
   propertiesByProduct?: Record<number, IfcProductProperties>;
   materialsByProduct?: Record<number, IfcProductMaterials>;
   classificationsByProduct?: Record<number, IfcProductClassifications>;

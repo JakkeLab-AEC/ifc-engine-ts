@@ -5,6 +5,7 @@ import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
+import type { IfcOpeningConnection } from "@jakkelab-aec/ifc-step-reader";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -119,6 +120,7 @@ function App() {
         geometryIssues: preview?.geometryIssues ?? [],
         valueValidation: preview?.valueValidation ?? null,
         relationshipIssues: preview?.relationshipIssues ?? [],
+        openingConnections: preview?.openingConnections ?? [],
         propertiesByProduct: preview?.propertiesByProduct ?? {},
         materialsByProduct: preview?.materialsByProduct ?? {},
         classificationsByProduct: preview?.classificationsByProduct ?? {},
@@ -143,6 +145,9 @@ function App() {
   const selectedMaterials = selectedProductId ? preview?.materialsByProduct?.[selectedProductId] : undefined;
   const selectedClassifications = selectedProductId ? preview?.classificationsByProduct?.[selectedProductId] : undefined;
   const selectedDocuments = selectedProductId ? preview?.documentsByProduct?.[selectedProductId] : undefined;
+  const selectedOpenings = selectedProductId ? preview?.openingConnections?.filter((connection) =>
+    connection.openingId === selectedProductId || connection.voids.some(({ elementId }) => elementId === selectedProductId) ||
+    connection.fills.some(({ elementId }) => elementId === selectedProductId)) : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -360,7 +365,8 @@ function App() {
                   {!inspection && <p className="list-note">파일을 열면 Entity 레코드가 여기에 나타납니다.</p>}
                 </div>
                 {selected && <RecordDetail record={selected} onSelect={selectRecord} properties={selectedProperties}
-                  materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments} />}
+                  materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments}
+                  openingConnections={selectedOpenings} />}
               </>
             )}
             {tab === "issues" && (
@@ -409,9 +415,9 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, properties, materials, classifications, documents }: { record: StepRecord; onSelect: (id: number) => void;
+function RecordDetail({ record, onSelect, properties, materials, classifications, documents, openingConnections }: { record: StepRecord; onSelect: (id: number) => void;
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
-  documents?: IfcProductDocuments }) {
+  documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[] }) {
   return (
     <section className="record-detail">
       <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
@@ -422,6 +428,20 @@ function RecordDetail({ record, onSelect, properties, materials, classifications
           <button key={index} onClick={() => onSelect(id)}>#{id}</button>)}
         {record.references.length > 40 && <span>+{record.references.length - 40}</span>}
       </div>
+      {!!openingConnections?.length && <div className="property-groups">
+        {openingConnections.map((connection) => <section className="property-set" key={connection.openingId}>
+          <h4>개구부 관계 <span>opening #{connection.openingId}</span></h4>
+          <div className="property-entry"><span>개구부</span><button onClick={() => onSelect(connection.openingId)}>#{connection.openingId}</button></div>
+          {connection.voids.map((link) => <div className="property-entry" key={`void-${link.relationId}`}>
+            <span>절삭 요소 <small>relation #{link.relationId}</small></span>
+            <button onClick={() => onSelect(link.elementId)}>#{link.elementId}</button>
+          </div>)}
+          {connection.fills.map((link) => <div className="property-entry" key={`fill-${link.relationId}`}>
+            <span>채움 요소 <small>relation #{link.relationId}</small></span>
+            <button onClick={() => onSelect(link.elementId)}>#{link.elementId}</button>
+          </div>)}
+        </section>)}
+      </div>}
       {classifications && <div className="property-groups">
         {classifications.assignments.map((assignment) => <section className="property-set" key={assignment.relationId}>
           <h4>{assignment.system} <span>{assignment.source === "type" ? `type #${assignment.typeObjectId}` : "direct"}</span></h4>
