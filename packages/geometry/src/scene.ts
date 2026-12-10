@@ -2,7 +2,7 @@ import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 import { transformTessellation, type Point3, type Triangle } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
-import { createIfcRectangleExtrusion } from "./extrusion.js";
+import { createIfcProfileExtrusion } from "./extrusion.js";
 
 export interface TessellatedProduct {
   productId: number;
@@ -131,7 +131,7 @@ export function resolveIfcProductMeshes(entities: readonly StepEntity[]): IfcPro
         if (!["IFCTRIANGULATEDFACESET", "IFCPOLYGONALFACESET", "IFCEXTRUDEDAREASOLID"].includes(itemType)) continue;
         let raw;
         if (itemType === "IFCEXTRUDEDAREASOLID") {
-          raw = createIfcRectangleExtrusion(entities, item.id);
+          raw = createIfcProfileExtrusion(entities, item.id);
         } else {
           const coordinateList = referenced(byId, item.attributes.Coordinates, "Coordinates");
           if (coordinateList.type.toUpperCase() !== "IFCCARTESIANPOINTLIST3D") throw new Error("Expected IfcCartesianPointList3D");

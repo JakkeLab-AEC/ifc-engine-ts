@@ -137,3 +137,47 @@ test("rectangle extrusion uses profile, solid and product placements in world me
   } : item);
   assert.throws(() => resolveIfcProductMeshes(invalidProfile), /AREA profile/);
 });
+
+test("circle profile extrusion creates a closed column mesh", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/rectangle-extrusion.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities.map((item) => item.id === 63 ? {
+    ...item, type: "IfcCircleProfileDef", attributes: {
+      ProfileType: { kind: "enum", value: "AREA" }, Radius: real(0.4),
+    },
+  } : item.id === 21 ? {
+    ...item, attributes: { ...item.attributes, Depth: real(3) },
+  } : item.id === 61 ? {
+    ...item, attributes: { Coordinates: aggregate([real(1), real(1), real(0)]) },
+  } : item);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  const mesh = resolveIfcProductMeshes(entities)[0];
+  assert.equal(mesh.points.length, 64);
+  assert.equal(mesh.triangles.length, 124);
+  assert.equal(mesh.closed, true);
+  assert.deepEqual(mesh.points[0], [1.4, 1, 0]);
+  assert.deepEqual(mesh.points[32], [1.4, 1, 3]);
+  assert.throws(() => createIfcRectangleExtrusion(entities, 21), /IfcRectangleProfileDef/);
+});
+
+test("round column building fixture has a linked circular extrusion", async () => {
+  const schema = await readFile(new URL("../../../references/ifc4/IFC4_ADD2_TC1.exp", import.meta.url), "utf8");
+  const model = compileSchema(parseSchema(schema));
+  const source = await readFile(new URL("../../../fixtures/round-column-building.ifc", import.meta.url), "utf8");
+  const entities = readStepFile(source, model).entities;
+  assert.equal(entities.length, 72);
+  assert.deepEqual(validateStepEntityValues(model, entities).issues, []);
+  const products = resolveIfcProductMeshes(entities);
+  assert.equal(products.length, 9);
+  assert.equal(products.reduce((sum, mesh) => sum + mesh.triangles.length, 0), 220);
+  const column = products.find((mesh) => mesh.productId === 72);
+  assert.equal(column?.name, "Entrance column");
+  assert.equal(column?.productType, "IfcColumn");
+  assert.equal(column?.itemId, 69);
+  assert.equal(column?.triangles.length, 124);
+  assert.deepEqual(column?.points[0], [4.2, -1, 0]);
+  assert.deepEqual(column?.points[32], [4.2, -1, 3]);
+  const containment = entities.find((entity) => entity.id === 60);
+  assert.equal(containment?.attributes.RelatedElements.values.at(-1).id, 72);
+});

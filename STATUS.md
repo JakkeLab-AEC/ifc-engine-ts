@@ -39,6 +39,7 @@
 - 테스터 세계 좌표 미리보기: IFC4 제품 메시를 Reader·Geometry Scene IR로 해석해 배치와 SI 길이 단위를 적용한다. 브라우저에서 건물 샘플 60 레코드·8 face set·96 삼각형·구조 오류 0개와 `WORLD METRES` 화면을 확인했다. 미지원 파일은 이유를 표시하며 원시 미리보기로 돌아간다.
 - P1-05 다각형 해석 확장: `IfcPolygonalFaceSet`의 볼록·평면 `IfcIndexedPolygonalFace`를 삼각화하고 PnIndex를 해석한다. 오목·비평면·구멍 face는 잘못 렌더링하지 않도록 명시적으로 거부한다. 건물 fixture의 바닥을 6개 사각 face로 치환해 12개 삼각형을 확인했다. npm test 48/48 통과.
 - P1-05 직사각형 압출 확장: `IfcRectangleProfileDef`+`IfcExtrudedAreaSolid`의 프로파일·솔리드·제품 배치를 적용한다. 바닥을 압출로 바꾼 64 레코드 건물 fixture의 8개 메시·96개 삼각형, 값 검사 170개 오류 0개를 확인했다. 브라우저 테스터에 `압출 샘플`을 열어 건물 형상과 구조 오류 0개를 확인했다. 2D 프로파일 회전·역방향 압출·Writer/Reader 왕복도 테스트했다.
+- P1-05 원형 압출 확장: `IfcCircleProfileDef`를 32분할 단면으로 삼각화한다. 출입구 앞 `IfcColumn`을 더한 건물 fixture는 72 레코드·9 메시·220 삼각형이며, Scene 값 검사 189개 중 오류 0개다. 브라우저 화면에서 원형 기둥이 실제로 보이는 것을 확인하고 `docs/images/round-column-building-tester.jpg`를 저장했다. npm test 51/51 통과.
 
 ## 현재 범위
 

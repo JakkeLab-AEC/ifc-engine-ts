@@ -24,17 +24,31 @@ function positive(value: StepValue | undefined, label: string): number {
   return value.value;
 }
 
-/** Tessellate an IFC4 rectangle profile extrusion in product-local coordinates. */
-export function createIfcRectangleExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+/** Tessellate IFC4 rectangle and circular profile extrusions in product-local coordinates. */
+export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCEXTRUDEDAREASOLID") throw new Error(`Expected IfcExtrudedAreaSolid #${itemId}`);
-  const profile = record(byId, item.attributes.SweptArea, "IfcRectangleProfileDef");
-  if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
-    throw new Error("Rectangle extrusion requires AREA profile");
+  const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
+  if (!profile || !["IFCRECTANGLEPROFILEDEF", "IFCCIRCLEPROFILEDEF"].includes(profile.type.toUpperCase())) {
+    throw new Error("Unsupported extrusion profile");
   }
-  const width = positive(profile.attributes.XDim, "rectangle XDim");
-  const height = positive(profile.attributes.YDim, "rectangle YDim");
+  if (profile.attributes.ProfileType?.kind !== "enum" || profile.attributes.ProfileType.value.toUpperCase() !== "AREA") {
+    throw new Error("Extrusion requires AREA profile");
+  }
+  const rectangle = profile.type.toUpperCase() === "IFCRECTANGLEPROFILEDEF";
+  const outline: Array<readonly [number, number]> = rectangle ? (() => {
+    const width = positive(profile.attributes.XDim, "rectangle XDim");
+    const height = positive(profile.attributes.YDim, "rectangle YDim");
+    return [[-width / 2, -height / 2], [width / 2, -height / 2],
+      [width / 2, height / 2], [-width / 2, height / 2]];
+  })() : (() => {
+    const radius = positive(profile.attributes.Radius, "circle Radius");
+    return Array.from({ length: 32 }, (_, index) => {
+      const angle = index * 2 * Math.PI / 32;
+      return [radius * Math.cos(angle), radius * Math.sin(angle)];
+    });
+  })();
   const depth = positive(item.attributes.Depth, "extrusion Depth");
   const direction = components(record(byId, item.attributes.ExtrudedDirection, "IfcDirection")
     .attributes.DirectionRatios, 3, "extrusion direction");
@@ -57,18 +71,34 @@ export function createIfcRectangleExtrusion(entities: readonly StepEntity[], ite
       xAxis = axis.map((component) => component / magnitude);
     }
   }
-  const corners: Point3[] = [[-width / 2, -height / 2, 0], [width / 2, -height / 2, 0],
-    [width / 2, height / 2, 0], [-width / 2, height / 2, 0]].map(([x, y]) =>
+  const corners: Point3[] = outline.map(([x, y]) =>
     [origin[0] + xAxis[0] * x - xAxis[1] * y, origin[1] + xAxis[1] * x + xAxis[0] * y, 0]);
   const points: Point3[] = [...corners, ...corners.map(([x, y, z]) =>
     [x + displacement[0], y + displacement[1], z + displacement[2]] as Point3)];
-  const triangles = [[1, 3, 2], [1, 4, 3], [5, 6, 7], [5, 7, 8],
-    [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6],
-    [3, 4, 8], [3, 8, 7], [4, 1, 5], [4, 5, 8]] as const;
+  const count = corners.length;
+  const triangles: Array<readonly [number, number, number]> = [];
+  for (let index = 2; index < count; index++) {
+    triangles.push([1, index + 1, index], [count + 1, count + index, count + index + 1]);
+  }
+  for (let index = 0; index < count; index++) {
+    const a = index + 1;
+    const b = (index + 1) % count + 1;
+    triangles.push([a, b, b + count], [a, b + count, a + count]);
+  }
   const mesh: TriangleMesh = { points, triangles: direction[2] > 0 ? triangles :
     triangles.map(([a, b, c]) => [a, c, b]) };
   const position = item.attributes.Position;
   if (!position || position.kind === "null") return mesh;
   if (position.kind !== "reference") throw new Error("Invalid extrusion Position");
   return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id) });
+}
+
+/** Compatibility helper restricted to IfcRectangleProfileDef. */
+export function createIfcRectangleExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
+  const item = entities.find((entity) => entity.id === itemId);
+  const sweptArea = item?.attributes.SweptArea;
+  const profile = sweptArea?.kind === "reference" ?
+    entities.find((entity) => entity.id === sweptArea.id) : undefined;
+  if (profile?.type.toUpperCase() !== "IFCRECTANGLEPROFILEDEF") throw new Error("Expected IfcRectangleProfileDef");
+  return createIfcProfileExtrusion(entities, itemId);
 }

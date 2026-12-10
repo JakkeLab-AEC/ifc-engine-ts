@@ -20,6 +20,6 @@ packages/geometry는 Three.js 없이 좌표·삼각 인덱스·아핀 행렬을 
 
 초기 Reader 연계로 3D `IfcLocalPlacement`와 `IfcAxis2Placement3D`의 부모 변환을 합성하고 `IfcProject`의 SI 길이 단위를 미터 배율로 읽는다. 테스터는 제품 연결 메시에서 이 결과를 사용한다. 2D 배치, 변환 기반 단위, mapped representation은 후속 구현이 필요하다.
 
-직접 제품 표현의 삼각·볼록 다각형 face set과 직사각형 프로파일 압출은 제품 ID와 원본 표현 item ID를 가진 메시 목록으로 해석하고 배치·단위 변환을 적용한다. Node CLI가 이 결과의 삼각형 수와 경계 상자를 확인한다. 테스터도 같은 Scene 해석기를 사용한다. 일반 IFC 형상 종류의 해석은 후속 작업이다.
+직접 제품 표현의 삼각·볼록 다각형 face set과 직사각형·원형 프로파일 압출은 제품 ID와 원본 표현 item ID를 가진 메시 목록으로 해석하고 배치·단위 변환을 적용한다. 원형 프로파일은 32분할로 근사한다. Node CLI가 이 결과의 삼각형 수와 경계 상자를 확인한다. 테스터도 같은 Scene 해석기를 사용한다. 일반 IFC 형상 종류의 해석은 후속 작업이다.
 
 packages/properties는 IFC4의 단일 속성값과 기본 길이·면적·체적 수량을 만들고 대상 IfcObjectDefinition에 관계를 연결한다. 측정값은 호출자가 프로젝트 단위에 맞춰 전달하며, 복잡한 속성·다른 물량 종류·공식 WHERE 규칙 평가는 아직 다루지 않는다.

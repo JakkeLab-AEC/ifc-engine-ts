@@ -54,6 +54,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 `createIfcRectangleExtrusion(entities, itemId)`은 `IfcRectangleProfileDef`의 2D 위치와 `IfcExtrudedAreaSolid`의 3D 위치·방향·깊이를 적용해 닫힌 12개 삼각형 메시를 만든다. `resolveIfcProductMeshes(entities)`는 이 압출과 위 face set을 함께 제품 배치·SI 길이 단위를 적용한 Scene IR로 반환한다. `npm run demo:extrusion`은 바닥을 압출 솔리드로 바꾼 건물 IFC를 생성한다. 테스터의 **압출 샘플** 버튼에서 같은 fixture를 열 수 있다. 다른 프로파일·압출 종류는 후속 범위다.
 
+`createIfcProfileExtrusion`은 원형 `IfcCircleProfileDef`도 32분할 단면으로 삼각화한다. `npm run demo:column`은 출입구 앞에 원형 기둥을 더한 건물 IFC를 만들며, 테스터의 **기둥 샘플** 버튼으로 9개 메시·220개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/round-column-building-tester.jpg)을 저장했다. 곡선 외곽선·임의 프로파일은 아직 처리하지 않는다.
+
 테스터는 IFC4 파일에서 제품에 연결된 삼각·다각형 메시와 직사각형 압출을 이 Scene 해석기로 읽어 배치·SI 길이 단위를 적용한 세계 미터 좌표로 표시한다. 모델의 배치·단위 해석을 지원하지 않거나 독립 face set만 있는 경우 원시 좌표 미리보기로 돌아가고 화면에 이유를 표시한다. 미리보기는 메시 40개, 점 100,000개, 삼각형 60,000개로 제한한다.
 
 `validateStepEntityValues(model, entities)`는 컴파일된 IFC4 스키마의 속성 슬롯에 대해 기본 문자열·숫자·BOOLEAN/LOGICAL, ENUM, SELECT, Entity 참조와 중첩 집합의 크기·값 형식을 검사한다. 결과는 `issues`, `checkedAttributes`, `uncheckedAttributes`로 나뉜다. `scene:inspect` 출력에도 검사 결과를 포함하며 값 오류가 있으면 종료 코드 1을 반환한다. EXPRESS WHERE/UNIQUE 규칙과 수치 범위 제약은 아직 평가하지 않는다.
