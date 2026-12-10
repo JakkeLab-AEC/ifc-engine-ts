@@ -4,6 +4,7 @@ import { inspectIfc, splitStepArguments, type HeaderStatement, type StepRecord }
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
 export { readIfcOpeningConnections, type IfcOpeningConnection } from "./openings.js";
 export { readIfcSpatialConnections, type IfcSpatialConnection } from "./spatial.js";
+export { readIfcTypeConnections, type IfcTypeConnection } from "./types.js";
 
 export interface ReadStepResult {
   schemaIdentifiers: string[];

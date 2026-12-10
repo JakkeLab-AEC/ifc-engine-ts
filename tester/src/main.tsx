@@ -5,7 +5,7 @@ import { IfcViewport } from "./IfcViewport";
 import type { ParseResponse } from "./ifcParseWorker";
 import type { PreviewResult } from "./preview";
 import type { IfcProductClassifications, IfcProductDocuments, IfcProductMaterials, IfcProductProperties, IfcPropertyEntry } from "@jakkelab-aec/ifc-properties";
-import type { IfcOpeningConnection, IfcSpatialConnection } from "@jakkelab-aec/ifc-step-reader";
+import type { IfcOpeningConnection, IfcSpatialConnection, IfcTypeConnection } from "@jakkelab-aec/ifc-step-reader";
 import "./styles.css";
 
 type Tab = "records" | "issues" | "header";
@@ -122,6 +122,7 @@ function App() {
         relationshipIssues: preview?.relationshipIssues ?? [],
         openingConnections: preview?.openingConnections ?? [],
         spatialConnections: preview?.spatialConnections ?? [],
+        typeConnections: preview?.typeConnections ?? [],
         propertiesByProduct: preview?.propertiesByProduct ?? {},
         materialsByProduct: preview?.materialsByProduct ?? {},
         classificationsByProduct: preview?.classificationsByProduct ?? {},
@@ -163,6 +164,8 @@ function App() {
     connection.fills.some(({ elementId }) => elementId === selectedProductId)) : undefined;
   const selectedSpatial = selectedProductId ? preview?.spatialConnections?.filter((connection) =>
     connection.parentId === selectedProductId || connection.childId === selectedProductId) : undefined;
+  const selectedTypes = selectedProductId ? preview?.typeConnections?.filter((connection) =>
+    connection.typeId === selectedProductId || connection.productIds.includes(selectedProductId)) : undefined;
   const filtered = useMemo(() => {
     if (!inspection) return [];
     const term = query.trim().toUpperCase();
@@ -381,7 +384,8 @@ function App() {
                 </div>
                 {selected && <RecordDetail record={selected} onSelect={selectRecord} incoming={selectedIncoming} properties={selectedProperties}
                   materials={selectedMaterials} classifications={selectedClassifications} documents={selectedDocuments}
-                  openingConnections={selectedOpenings} spatialConnections={selectedSpatial} focusId={selectedProductId ?? selected.id} />}
+                  openingConnections={selectedOpenings} spatialConnections={selectedSpatial} typeConnections={selectedTypes}
+                  focusId={selectedProductId ?? selected.id} />}
               </>
             )}
             {tab === "issues" && (
@@ -430,9 +434,10 @@ function App() {
   );
 }
 
-function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
+function RecordDetail({ record, onSelect, incoming, properties, materials, classifications, documents, openingConnections, spatialConnections, typeConnections, focusId }: { record: StepRecord; onSelect: (id: number) => void; incoming: StepRecord[];
   properties?: IfcProductProperties; materials?: IfcProductMaterials; classifications?: IfcProductClassifications;
-  documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[]; focusId: number }) {
+  documents?: IfcProductDocuments; openingConnections?: IfcOpeningConnection[]; spatialConnections?: IfcSpatialConnection[];
+  typeConnections?: IfcTypeConnection[]; focusId: number }) {
   return (
     <section className="record-detail">
       <div className="detail-title"><div><small>SELECTED ENTITY</small><h3>#{record.id} <span>{record.type}</span></h3></div><small>line {record.line}</small></div>
@@ -449,6 +454,15 @@ function RecordDetail({ record, onSelect, incoming, properties, materials, class
           <button key={source.id} onClick={() => onSelect(source.id)} title={source.type}>#{source.id} {source.type}</button>)}
         {incoming.length > 40 && <span>+{incoming.length - 40}</span>}
       </div>
+      {!!typeConnections?.length && <div className="property-groups">
+        {typeConnections.map((connection) => <section className="property-set" key={connection.relationId}>
+          <h4>타입 할당 <span>relation #{connection.relationId}</span></h4>
+          <div className="property-entry"><span>타입 객체</span><button onClick={() => onSelect(connection.typeId)}>#{connection.typeId}</button></div>
+          {connection.productIds.map((id, index) => <div className="property-entry" key={`${id}-${index}`}>
+            <span>할당 부재</span><button onClick={() => onSelect(id)}>#{id}</button>
+          </div>)}
+        </section>)}
+      </div>}
       {!!spatialConnections?.length && <div className="property-groups">
         <section className="property-set">
           <h4>공간·분해 계층 <span>{spatialConnections.length} links</span></h4>

@@ -6,6 +6,8 @@
 
 ## 완료
 
+- P1-07 타입 할당 탐색: `readIfcTypeConnections`가 `IfcRelDefinesByType`의 타입·할당 부재를 읽고 중복 관계를 보존한다. 테스터에서 부재 `#24`의 타입 객체 `#73`과 상속 Pset을 확인하고 타입 객체로 이동했다. [실제 화면](docs/images/type-connection-building.jpg)은 74 DATA 레코드·8 메시·96 삼각형·구조 오류 0건이다. npm test 140/140, 테스터 타입 검사·빌드 통과.
+
 - P1-07 테스터 역참조 탐색: 선택 레코드를 참조하는 다른 레코드를 타입과 함께 표시하고 클릭 이동한다. `IfcWindow #84`의 공간 포함 관계 `#60`과 채움 관계 `#87`을 실제 테스터에서 확인하고 `#87`로 이동했다. [실제 화면](docs/images/incoming-references-window.jpg). 테스터 타입 검사·빌드 통과.
 
 - P1-07 공간·분해 계층 탐색: `readIfcSpatialConnections`가 집합·중첩·공간 포함 관계의 부모·자식·관계 ID를 읽는다. 테스터에서 창 `#84`의 층 `#15` 링크를 누르면 층의 상위 건물 `#13`과 포함 부재를 표시한다. [실제 화면](docs/images/spatial-navigation-window.jpg)은 91 DATA 레코드 건물 10 메시·140 삼각형, 구조 오류 0건이다. npm test 138/138, 테스터 타입 검사·빌드 통과.

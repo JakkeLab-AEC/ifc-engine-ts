@@ -104,6 +104,8 @@ console.log(schema.name, schema.entities.length, schema.types.length);
 
 테스터의 선택 레코드는 자신이 참조하는 ID와 자신을 참조하는 레코드를 함께 표시한다. 역참조 목록에서 관계 레코드의 타입을 확인하고 바로 이동할 수 있다. [창의 역참조 실제 화면](docs/images/incoming-references-window.jpg).
 
+`readIfcTypeConnections(entities)`는 `IfcRelDefinesByType`의 관계 ID, 타입 객체 ID, 할당 부재 ID를 반환한다. 테스터에서 부재와 타입 객체 사이를 이동할 수 있다. [타입 속성 건물 실제 화면](docs/images/type-connection-building.jpg).
+
 개구부의 중복 절삭 관계와 부재의 중복 채움 관계도 검사한다. `npm run demo:invalid-opening-relations`는 건물 렌더링을 유지하면서 진단 2건을 표시한다. [테스터 화면과 검사 범위](docs/ifc4-opening-relationship-validation.md)에 기록했다.
 
 기본 값 검사에는 파일 전체 `GlobalId` 중복 진단도 포함된다. [중복 ID 건물과 테스터 화면](docs/ifc4-globalid-uniqueness.md)에서 건물 렌더링을 유지하며 오류를 확인했다.
