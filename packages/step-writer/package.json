@@ -1,6 +1,6 @@
 {
   "name": "@jakkelab-aec/ifc-step-writer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -11,9 +11,9 @@
     }
   },
   "dependencies": {
-    "@jakkelab-aec/ifc-schema-model": "0.1.0",
-    "@jakkelab-aec/ifc-step-codec": "0.1.0",
-    "@jakkelab-aec/ifc-step-inspect": "0.1.0"
+    "@jakkelab-aec/ifc-schema-model": "0.1.1",
+    "@jakkelab-aec/ifc-step-codec": "0.1.1",
+    "@jakkelab-aec/ifc-step-inspect": "0.1.1"
   },
   "description": "IFC4 STEP step-writer primitives for ifc-engine-ts",
   "license": "UNLICENSED",

@@ -1,6 +1,6 @@
 {
   "name": "@jakkelab-aec/ifc-properties",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "IFC4 property set and base quantity reader and writer helpers",
   "license": "UNLICENSED",
   "type": "module",
@@ -12,7 +12,7 @@
   "files": ["dist", "package.json"],
   "sideEffects": false,
   "dependencies": {
-    "@jakkelab-aec/ifc-step-codec": "0.1.0",
-    "@jakkelab-aec/ifc-step-writer": "0.1.0"
+    "@jakkelab-aec/ifc-step-codec": "0.1.1",
+    "@jakkelab-aec/ifc-step-writer": "0.1.1"
   }
 }
