@@ -2,7 +2,7 @@
 
 공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 개발 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. EXPRESS 파서, STEP Reader·Writer·값 검사, 제품 속성·수량·재료 API, 렌더러 독립 형상 해석기를 제공한다. 지원 범위는 아래에 명시하며, IFC4 전체 형상·의미 제약을 포괄하지는 않는다.
 
-`@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 8개의 `0.1.2` 배포를 준비했다. 개발용 Vite를 보안 수정 버전으로 올렸고 패키지 런타임 의존성은 유지했다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
+`@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 8개의 `0.1.2`를 GitHub Packages에 배포했다. 개발용 Vite를 보안 수정 버전으로 올렸고 패키지 런타임 의존성은 유지했다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
 
 ## 시작
 
