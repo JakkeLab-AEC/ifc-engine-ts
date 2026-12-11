@@ -2,7 +2,7 @@
 
 공개 IFC 표준을 기반으로 하는 순수 TypeScript IFC SDK의 개발 저장소다. IFC4 ADD2 TC1 EXPRESS 스키마에서 Writer와 Reader가 공유할 메타데이터를 생성한다. EXPRESS 파서, STEP Reader·Writer·값 검사, 제품 속성·수량·재료 API, 렌더러 독립 형상 해석기를 제공한다. 지원 범위는 아래에 명시하며, IFC4 전체 형상·의미 제약을 포괄하지는 않는다.
 
-`@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 8개를 GitHub Packages에 `0.1.1`로 게시했다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
+`@jakkelab-aec/ifc-engine-ts` 진입점과 하위 패키지 8개의 `0.1.2` 배포를 준비했다. 개발용 Vite를 보안 수정 버전으로 올렸고 패키지 런타임 의존성은 유지했다. 저장소의 개인 개발 범위에 따라 라이선스는 아직 `UNLICENSED`다.
 
 ## 시작
 
@@ -262,7 +262,7 @@ npm run build:tester
 
 범용 SDK를 독립 패키지로 개발한다. 현재 IFC4 Writer·Reader, 일부 의미 해석과 형상 Scene IR, Three.js 기반 독립 테스터를 함께 확장하고 있다. 다음 단계는 지원하는 IFC4 형상·속성 범위를 넓히고 실물 모델의 왕복 검증을 강화하는 것이다. 회사 전용 매핑 및 산출 규칙은 이 저장소에 포함하지 않는다.
 
-진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. GitHub Packages에는 `0.1.1`을 게시했으며 라이선스는 `UNLICENSED`다.
+진행 상태는 [STATUS.md](STATUS.md), 구조는 [docs/architecture.md](docs/architecture.md), 공식 자료는 [references/manifest.json](references/manifest.json)을 참고한다. 이전 ChatGPT 체크포인트와의 비교는 [docs/checkpoint-001-review.md](docs/checkpoint-001-review.md)에 기록했다. GitHub Packages 배포 버전은 [STATUS.md](STATUS.md)에 기록하며 라이선스는 `UNLICENSED`다.
 
 `npm run demo:2d-placement`는 IFC4 `IfcAxis2Placement2D`로 건물을 XY 평면에서 90° 회전하고 이동한 재현용 파일을 만든다. 테스터의 **2D 배치 샘플**에서 8개 메시와 96개 삼각형을 확인할 수 있다. [실제 테스터 화면](docs/images/2d-placement-building-tester.jpg)을 저장했다.
 

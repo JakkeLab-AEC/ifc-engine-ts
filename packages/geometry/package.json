@@ -1,6 +1,6 @@
 {
   "name": "@jakkelab-aec/ifc-geometry",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Renderer-independent IFC tessellation and swept solid geometry helpers",
   "license": "UNLICENSED",
   "type": "module",
@@ -12,8 +12,8 @@
   "files": ["dist", "package.json"],
   "sideEffects": false,
   "dependencies": {
-    "@jakkelab-aec/ifc-step-codec": "0.1.1",
-    "@jakkelab-aec/ifc-step-writer": "0.1.1",
+    "@jakkelab-aec/ifc-step-codec": "0.1.2",
+    "@jakkelab-aec/ifc-step-writer": "0.1.2",
     "earcut": "^3.2.4"
   }
 }

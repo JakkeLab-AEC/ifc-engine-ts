@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b --pretty false",
@@ -79,10 +81,10 @@
     "demo:property-values": "npm run build && node scripts/write-property-values-demo-ifc.mjs",
     "demo:reference-property": "npm run build && node scripts/write-reference-property-demo-ifc.mjs fixtures/reference-property-building.ifc",
     "demo:reference-property-writer": "npm run build && node scripts/write-reference-property-writer-demo-ifc.mjs fixtures/reference-property-writer-building.ifc",
-      "demo:complex-property": "npm run build && node scripts/write-complex-property-demo-ifc.mjs fixtures/complex-property-building.ifc",
-      "demo:complex-property-writer": "npm run build && node scripts/write-complex-property-writer-demo-ifc.mjs fixtures/complex-property-writer-building.ifc",
-      "demo:complex-quantity": "npm run build && node scripts/write-complex-quantity-demo-ifc.mjs fixtures/complex-quantity-building.ifc",
-      "demo:complex-quantity-writer": "npm run build && node scripts/write-complex-quantity-writer-demo-ifc.mjs fixtures/complex-quantity-writer-building.ifc",
+    "demo:complex-property": "npm run build && node scripts/write-complex-property-demo-ifc.mjs fixtures/complex-property-building.ifc",
+    "demo:complex-property-writer": "npm run build && node scripts/write-complex-property-writer-demo-ifc.mjs fixtures/complex-property-writer-building.ifc",
+    "demo:complex-quantity": "npm run build && node scripts/write-complex-quantity-demo-ifc.mjs fixtures/complex-quantity-building.ifc",
+    "demo:complex-quantity-writer": "npm run build && node scripts/write-complex-quantity-writer-demo-ifc.mjs fixtures/complex-quantity-writer-building.ifc",
     "demo:bounded-property": "npm run build && node scripts/write-bounded-property-demo-ifc.mjs",
     "demo:table-property": "npm run build && node scripts/write-table-property-demo-ifc.mjs",
     "demo:quantity-mix": "npm run build && node scripts/write-quantity-mix-demo-ifc.mjs",
@@ -119,7 +121,7 @@
     "react-dom": "19.2.6",
     "three": "0.184.0",
     "typescript": "5.8.3",
-    "vite": "8.0.13"
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=22"
