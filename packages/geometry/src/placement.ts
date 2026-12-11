@@ -72,15 +72,17 @@ function axisPlacement(byId: Map<number, StepEntity>, id: number): number[] {
 }
 
 /** Resolve a standalone IfcAxis2Placement3D used by a representation item. */
-export function resolveIfcAxis2Placement3D(entities: readonly StepEntity[], placementId: number): Matrix4 {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+export function resolveIfcAxis2Placement3D(entities: readonly StepEntity[], placementId: number,
+  index?: Map<number, StepEntity>): Matrix4 {
+  const byId = index ?? new Map(entities.map((entity) => [entity.id, entity]));
   lookup(byId, placementId, "IfcAxis2Placement3D");
   return axisPlacement(byId, placementId);
 }
 
 /** Embed an IFC4 2D axis placement in the XY plane of a 4x4 matrix. */
-export function resolveIfcAxis2Placement2D(entities: readonly StepEntity[], placementId: number): Matrix4 {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+export function resolveIfcAxis2Placement2D(entities: readonly StepEntity[], placementId: number,
+  index?: Map<number, StepEntity>): Matrix4 {
+  const byId = index ?? new Map(entities.map((entity) => [entity.id, entity]));
   lookup(byId, placementId, "IfcAxis2Placement2D");
   return axisPlacement(byId, placementId);
 }

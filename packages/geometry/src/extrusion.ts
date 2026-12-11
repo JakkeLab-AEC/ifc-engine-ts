@@ -56,8 +56,9 @@ function contoursIntersect(a: readonly (readonly [number, number])[],
 }
 
 /** Tessellate supported IFC4 closed profile extrusions. */
-export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number): TriangleMesh {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemId: number,
+  index?: Map<number, StepEntity>): TriangleMesh {
+  const byId = index ?? new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCEXTRUDEDAREASOLID") throw new Error(`Expected IfcExtrudedAreaSolid #${itemId}`);
   const profile = item.attributes.SweptArea?.kind === "reference" ? byId.get(item.attributes.SweptArea.id) : undefined;
@@ -292,7 +293,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const position = item.attributes.Position;
     if (!position || position.kind === "null") return mesh;
     if (position.kind !== "reference") throw new Error("Invalid extrusion Position");
-    return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id) });
+    return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id, byId) });
   }
   const hollow = profileType === "IFCCIRCLEHOLLOWPROFILEDEF" || profileType === "IFCRECTANGLEHOLLOWPROFILEDEF";
   if (hollow) {
@@ -339,7 +340,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
     const position = item.attributes.Position;
     if (!position || position.kind === "null") return mesh;
     if (position.kind !== "reference") throw new Error("Invalid extrusion Position");
-    return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id) });
+    return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id, byId) });
   }
   const corners: Point3[] = outline.map(([x, y]) =>
     [origin[0] + xAxis[0] * x - xAxis[1] * y, origin[1] + xAxis[1] * x + xAxis[0] * y, 0]);
@@ -366,7 +367,7 @@ export function createIfcProfileExtrusion(entities: readonly StepEntity[], itemI
   const position = item.attributes.Position;
   if (!position || position.kind === "null") return mesh;
   if (position.kind !== "reference") throw new Error("Invalid extrusion Position");
-  return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id) });
+  return transformTessellation(mesh, { matrix: resolveIfcAxis2Placement3D(entities, position.id, byId) });
 }
 
 /** Compatibility helper restricted to IfcRectangleProfileDef. */

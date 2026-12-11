@@ -1,6 +1,6 @@
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
-import { transformTessellation, type Point3, type Triangle } from "./index.js";
+import { transformTessellation, type Point3, type Triangle, type TriangleMesh } from "./index.js";
 import { createIfcPlacementResolver, resolveIfcLengthUnitScale } from "./placement.js";
 import { createIfcProfileExtrusion } from "./extrusion.js";
 import { createIfcTaperedProfileExtrusion } from "./tapered.js";
@@ -227,6 +227,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
   const unitScale = resolveIfcLengthUnitScale(entities);
   const resolvePlacement = createIfcPlacementResolver(entities);
   const result: IfcProductMeshReport = { meshes: [], issues: [] };
+  const extrusionCache = new Map<number, TriangleMesh>();
 
   function appendItem(product: StepEntity, item: StepEntity, matrix: readonly number[],
     displayItemId: number, body: boolean, visited = new Set<number>()): void {
@@ -240,7 +241,7 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
       if (visited.has(item.id)) throw new Error(`Cyclic IfcMappedItem at #${item.id}`);
       const nextVisited = new Set(visited);
       nextVisited.add(item.id);
-      const mapped = resolveIfcMappedItem(entities, item.id);
+      const mapped = resolveIfcMappedItem(entities, item.id, byId);
       const representation = byId.get(mapped.representationId);
       if (!representation) throw new Error(`Missing mapped representation #${mapped.representationId}`);
       const mappedMatrix = multiplyIfcMatrices(matrix, mapped.matrix);
@@ -261,7 +262,11 @@ function collectIfcProductMeshes(entities: readonly StepEntity[], tolerant: bool
     let raw;
     const polygonFaceIndices: number[] = [];
     if (itemType === "IFCEXTRUDEDAREASOLID") {
-      raw = createIfcProfileExtrusion(entities, item.id);
+      raw = extrusionCache.get(item.id);
+      if (!raw) {
+        raw = createIfcProfileExtrusion(entities, item.id, byId);
+        extrusionCache.set(item.id, raw);
+      }
     } else if (itemType === "IFCEXTRUDEDAREASOLIDTAPERED") {
       raw = createIfcTaperedProfileExtrusion(entities, item.id);
     } else if (itemType === "IFCREVOLVEDAREASOLID") {

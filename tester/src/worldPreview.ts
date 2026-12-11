@@ -4,7 +4,7 @@ import { resolveIfcLengthUnitScale, resolveIfcProductMeshesReport } from "@jakke
 import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { readIfcControlAssignments, readIfcElementConnections, readIfcGroupConnections, readIfcOpeningConnections, readIfcPortConnections, readIfcProcessAssignments, readIfcProcessSequences, readIfcProductAssignments, readIfcResourceAssignments, readIfcSpatialConnections, readIfcStructuralActivities, readIfcStructuralConnections, readIfcSystemNetworks, readIfcSystemServices, readIfcTaskSchedules, readIfcTypeConnections, readStepInspection } from "@jakkelab-aec/ifc-step-reader";
 import { validateIfcRelationships, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { readIfcProductClassifications, readIfcProductDocuments, readIfcProductMaterials, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
+import { createIfcPropertyReadIndex, readIfcProductClassifications, readIfcProductDocuments, readIfcProductMaterials, readIfcProductProperties } from "@jakkelab-aec/ifc-properties";
 import schemaText from "../../references/ifc4/IFC4_ADD2_TC1.exp?raw";
 import { MAX_MESHES, MAX_POINTS, MAX_TRIANGLES, type PreviewResult } from "./preview";
 
@@ -17,6 +17,9 @@ export function buildWorldTessellationPreview(inspection: IfcInspection): Previe
   const report = resolveIfcProductMeshesReport(entities);
   const lengthUnitScale = resolveIfcLengthUnitScale(entities);
   const products = report.meshes;
+  const sampled = products.length <= MAX_MESHES ? products :
+    Array.from({ length: MAX_MESHES }, (_, index) =>
+      products[Math.floor(index * (products.length - 1) / (MAX_MESHES - 1))]);
   const result: PreviewResult = {
     meshes: [], triangleCount: 0, skippedCount: report.issues.length, notes: [], coordinates: "world-metres",
     geometryIssues: report.issues,
@@ -44,8 +47,9 @@ export function buildWorldTessellationPreview(inspection: IfcInspection): Previe
     documentsByProduct: {},
   };
   let pointCount = 0;
-  let budgetSkipped = 0;
-  for (const product of products) {
+  let budgetSkipped = products.length - sampled.length;
+  result.skippedCount += budgetSkipped;
+  for (const product of sampled) {
     const coloured = product.faceColors?.length === product.triangles.length;
     const renderPoints = coloured ? product.triangles.length * 3 : product.points.length;
     if (result.meshes.length >= MAX_MESHES || pointCount + renderPoints > MAX_POINTS ||
@@ -69,17 +73,29 @@ export function buildWorldTessellationPreview(inspection: IfcInspection): Previe
     result.triangleCount += product.triangles.length;
   }
   if (budgetSkipped) result.notes.push(`${budgetSkipped} product meshes exceeded the preview limit.`);
-  for (const productId of new Set(result.meshes.map((mesh) => mesh.productId).filter((id): id is number => id !== undefined))) {
-    const properties = readIfcProductProperties(entities, productId);
+  const propertyIndex = createIfcPropertyReadIndex(entities);
+  const hasMaterials = entities.some(entity => entity.type.toUpperCase() === "IFCRELASSOCIATESMATERIAL");
+  const hasClassifications = entities.some(entity => entity.type.toUpperCase() === "IFCRELASSOCIATESCLASSIFICATION");
+  const hasDocuments = entities.some(entity => entity.type.toUpperCase() === "IFCRELASSOCIATESDOCUMENT");
+  for (const productId of new Set([...propertyIndex.directByProduct.keys(), ...propertyIndex.typeByProduct.keys()])) {
+    const properties = readIfcProductProperties(entities, productId, propertyIndex);
     if (properties.sets.length || properties.issues.length) result.propertiesByProduct![productId] = properties;
-    const materials = readIfcProductMaterials(entities, productId);
-    if (materials.assignments.length || materials.issues.length) result.materialsByProduct![productId] = materials;
-    const classifications = readIfcProductClassifications(entities, productId);
-    if (classifications.assignments.length || classifications.issues.length) {
-      result.classificationsByProduct![productId] = classifications;
+  }
+  for (const productId of new Set(result.meshes.map((mesh) => mesh.productId).filter((id): id is number => id !== undefined))) {
+    if (hasMaterials) {
+      const materials = readIfcProductMaterials(entities, productId);
+      if (materials.assignments.length || materials.issues.length) result.materialsByProduct![productId] = materials;
     }
-    const documents = readIfcProductDocuments(entities, productId);
-    if (documents.assignments.length || documents.issues.length) result.documentsByProduct![productId] = documents;
+    if (hasClassifications) {
+      const classifications = readIfcProductClassifications(entities, productId);
+      if (classifications.assignments.length || classifications.issues.length) {
+        result.classificationsByProduct![productId] = classifications;
+      }
+    }
+    if (hasDocuments) {
+      const documents = readIfcProductDocuments(entities, productId);
+      if (documents.assignments.length || documents.issues.length) result.documentsByProduct![productId] = documents;
+    }
   }
   for (const issue of report.issues.slice(0, 5)) {
     result.notes.push(`#${issue.productId}${issue.itemId ? ` / #${issue.itemId}` : ""}: ${issue.message}`);

@@ -6,6 +6,8 @@
 
 ## 완료
 
+- 대형 흙막이 IFC 최적화 지원(2026-12-11): 원형 외곽과 H형강 내부 공극을 가진 `IfcArbitraryProfileDefWithVoids`를 해석하고, 공유된 `IfcRepresentationMap`의 압출 메시를 캐시한다. 테스터는 형상을 전체 파일에서 고르게 최대 1,200개 메시·350,000점·250,000삼각형까지 표시하고, 화면에 보이지 않는 부재를 포함한 모든 제품의 Pset/Qto를 인덱스로 읽는다. 실제 RWDI의 수정 출력 48,474,715바이트·78,204 레코드·1,914 제품·4,481 mapped item·1,183 공유 압출·148 기존 face set을 4,629 메시, 형상 오류 0건으로 해석했다. 같은 RWDI의 이전 출력 94,094,316바이트 대비 약 48.5% 감소했고, 경계 상자 차이는 1mm 이내였다. 현장 파일은 저장소에 넣지 않았다. `npm test` 198/198, `npm run typecheck:tester`, `npm run build:tester` 통과. 미리보기 예산을 초과한 메시는 화면에서 샘플링하며, 실제 외부 뷰어 재검증은 후속 작업이다.
+
 - 대형 IFC 테스터 열기: 32 MiB 파일 거부와 50,000개 레코드 검사를 제거했다. 검사 결과를 Reader에 재사용하고, 테스터의 STEP 값 해석이 긴 좌표 목록을 처리하도록 허용했다. 사용자 제공 116.8 MiB IFC4 파일을 실제 테스터에서 열어 DATA 레코드 72,688개·참조 79,963개·구조/값 오류 0개와 세계 좌표 미리보기 40 메시·4,256 삼각형을 확인했다. 화면 미리보기는 별도 예산인 40 메시로 제한된다. 현장 파일과 화면 사진은 공개 저장소에 포함하지 않았다. npm test 197/197, typecheck, typecheck:tester, build:tester 통과.
 
 - RWDesigner 최종 통합 검증: 통합 앱의 보강빔 UI 시험으로 객체 2개를 새로 glTF로 내보내고 IFC4로 변환했다. 테스터에서 2 메시·88 삼각형·35 DATA 레코드·구조/값 오류 0개를 확인했다. [최종 시험 기록](docs/rwdesigner-final-integration-2026-12-11.md)과 [실제 화면](docs/images/rwdesigner-final-integration.jpg).

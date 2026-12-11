@@ -40,7 +40,37 @@ export function closedProfileCurve(byId: Map<number, StepEntity>, curve: StepVal
   if (!entity) throw new Error("Expected profile curve reference");
   const kind = entity.type.toUpperCase();
   let vertices: Array<[number, number]>;
-  if (kind === "IFCPOLYLINE") {
+  if (kind === "IFCCIRCLE") {
+    const radius = entity.attributes.Radius;
+    if ((radius?.kind !== "real" && radius?.kind !== "integer") ||
+      !Number.isFinite(radius.value) || radius.value <= 0) throw new Error("Invalid profile circle radius");
+    const placement = entity.attributes.Position?.kind === "reference" ?
+      byId.get(entity.attributes.Position.id) : undefined;
+    if (placement?.type.toUpperCase() !== "IFCAXIS2PLACEMENT2D") {
+      throw new Error("Expected profile circle 2D placement");
+    }
+    const location = placement.attributes.Location?.kind === "reference" ?
+      byId.get(placement.attributes.Location.id) : undefined;
+    if (location?.type.toUpperCase() !== "IFCCARTESIANPOINT") {
+      throw new Error("Expected profile circle location");
+    }
+    const [cx, cy] = point(location.attributes.Coordinates);
+    const direction = placement.attributes.RefDirection?.kind === "reference" ?
+      byId.get(placement.attributes.RefDirection.id) : undefined;
+    const [dx, dy] = direction ? (() => {
+      if (direction.type.toUpperCase() !== "IFCDIRECTION") throw new Error("Invalid profile circle direction");
+      return point(direction.attributes.DirectionRatios);
+    })() : [1, 0];
+    const magnitude = Math.hypot(dx, dy);
+    if (magnitude < 1e-12) throw new Error("Invalid profile circle direction");
+    vertices = Array.from({ length: 65 }, (_, index) => {
+      const angle = index * Math.PI * 2 / 64;
+      const x = Math.cos(angle) * radius.value;
+      const y = Math.sin(angle) * radius.value;
+      return [cx + (dx * x - dy * y) / magnitude,
+        cy + (dy * x + dx * y) / magnitude];
+    });
+  } else if (kind === "IFCPOLYLINE") {
     const values = entity.attributes.Points;
     if (values?.kind !== "aggregate" || values.values.length < 4) {
       throw new Error("Closed profile requires at least three polyline vertices");

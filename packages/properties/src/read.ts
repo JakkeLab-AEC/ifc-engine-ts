@@ -35,6 +35,31 @@ export interface IfcProductProperties {
   issues: string[];
 }
 
+export interface IfcPropertyReadIndex {
+  byId: Map<number, StepEntity>;
+  directByProduct: Map<number, StepEntity[]>;
+  typeByProduct: Map<number, StepEntity[]>;
+}
+
+/** Index property relations once for large models with thousands of selectable products. */
+export function createIfcPropertyReadIndex(entities: readonly StepEntity[]): IfcPropertyReadIndex {
+  const byId = new Map(entities.map(entity => [entity.id, entity]));
+  const directByProduct = new Map<number, StepEntity[]>();
+  const typeByProduct = new Map<number, StepEntity[]>();
+  for (const entity of entities) {
+    const kind = entity.type.toUpperCase();
+    const target = kind === "IFCRELDEFINESBYPROPERTIES" ? directByProduct :
+      kind === "IFCRELDEFINESBYTYPE" ? typeByProduct : undefined;
+    if (!target) continue;
+    for (const id of refs(entity.attributes.RelatedObjects) ?? []) {
+      const relations = target.get(id) ?? [];
+      relations.push(entity);
+      target.set(id, relations);
+    }
+  }
+  return { byId, directByProduct, typeByProduct };
+}
+
 function text(value: StepValue | undefined): string | null {
   return value?.kind === "string" ? value.value : null;
 }
@@ -69,9 +94,10 @@ function valueList(value: StepValue | undefined): { type: string; value: readonl
 }
 
 /** Read direct and type-level IFC4 Pset/Qto values without converting stored quantity units. */
-export function readIfcProductProperties(entities: readonly StepEntity[], productId: number): IfcProductProperties {
+export function readIfcProductProperties(entities: readonly StepEntity[], productId: number,
+  index?: IfcPropertyReadIndex): IfcProductProperties {
   if (!Number.isSafeInteger(productId) || productId < 1) throw new Error("Invalid IFC product id");
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const byId = index?.byId ?? new Map(entities.map((entity) => [entity.id, entity]));
   const result: IfcProductProperties = { productId, sets: [], issues: [] };
   const activeComplex = new Set<number>();
   const activeQuantities = new Set<number>();
@@ -221,14 +247,14 @@ export function readIfcProductProperties(entities: readonly StepEntity[], produc
     }
     result.sets.push(set);
   }
-  for (const relation of entities) {
+  for (const relation of index ? index.directByProduct.get(productId) ?? [] : entities) {
     if (relation.type.toUpperCase() !== "IFCRELDEFINESBYPROPERTIES") continue;
     if (!refs(relation.attributes.RelatedObjects)?.includes(productId)) continue;
     const definitionId = relation.attributes.RelatingPropertyDefinition;
     appendDefinition(definitionId?.kind === "reference" ? byId.get(definitionId.id) : undefined,
       "direct", relation.id);
   }
-  for (const relation of entities) {
+  for (const relation of index ? index.typeByProduct.get(productId) ?? [] : entities) {
     if (relation.type.toUpperCase() !== "IFCRELDEFINESBYTYPE") continue;
     if (!refs(relation.attributes.RelatedObjects)?.includes(productId)) continue;
     const typeId = relation.attributes.RelatingType;

@@ -44,9 +44,9 @@ export interface PreviewResult {
   documentsByProduct?: Record<number, IfcProductDocuments>;
 }
 
-export const MAX_MESHES = 40;
-export const MAX_POINTS = 100_000;
-export const MAX_TRIANGLES = 60_000;
+export const MAX_MESHES = 1_200;
+export const MAX_POINTS = 350_000;
+export const MAX_TRIANGLES = 250_000;
 
 function listValues(value: string): string[] | null {
   const trimmed = value.trim();

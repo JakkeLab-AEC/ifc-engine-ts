@@ -6,7 +6,7 @@ import { compileSchema } from "@jakkelab-aec/ifc-schema-model";
 import { inspectIfc } from "@jakkelab-aec/ifc-step-inspect";
 import { readStepFile } from "@jakkelab-aec/ifc-step-reader";
 import { writeStepFile, validateStepEntityValues } from "@jakkelab-aec/ifc-step-writer";
-import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, createMaterialProfileSetEntities, createMaterialConstituentSetEntities, readIfcProductProperties,
+import { createPropertySetEntities, createElementQuantityEntities, createClassificationEntities, createDocumentEntities, createMaterialEntities, createMaterialLayerSetEntities, createMaterialListEntities, createMaterialProfileSetEntities, createMaterialConstituentSetEntities, readIfcProductProperties, createIfcPropertyReadIndex,
   readIfcProductMaterials, readIfcProductClassifications, readIfcProductDocuments } from "@jakkelab-aec/ifc-properties";
 
 test("complex properties preserve nested members and diagnose cycles", async () => {
@@ -19,6 +19,9 @@ test("complex properties preserve nested members and diagnose cycles", async () 
   assert.equal(writeStepFile(model, entities, { fileName: "complex-property-building.ifc",
     timestamp: "2026-12-11T00:00:00" }), source);
   const result = readIfcProductProperties(entities, 24);
+  const index = createIfcPropertyReadIndex(entities);
+  assert.deepEqual(readIfcProductProperties(entities, 24, index), result);
+  assert.deepEqual(readIfcProductProperties(entities, 25, index).sets, []);
   assert.deepEqual(result.issues, []);
   const outer = result.sets[0].entries[0];
   assert.deepEqual([outer.name, outer.usageName, outer.children.map((item) => item.name)],

@@ -1,7 +1,7 @@
 import type { StepValue } from "@jakkelab-aec/ifc-step-codec";
 import type { StepEntity } from "@jakkelab-aec/ifc-step-writer";
-export { readIfcProductProperties } from "./read.js";
-export type { IfcProductProperties, IfcPropertySet, IfcPropertyEntry } from "./read.js";
+export { readIfcProductProperties, createIfcPropertyReadIndex } from "./read.js";
+export type { IfcProductProperties, IfcPropertySet, IfcPropertyEntry, IfcPropertyReadIndex } from "./read.js";
 export { readIfcProductMaterials } from "./materials.js";
 export type { IfcProductMaterials, IfcMaterialAssignment, IfcMaterialPart } from "./materials.js";
 export { createMaterialEntities } from "./material-write.js";

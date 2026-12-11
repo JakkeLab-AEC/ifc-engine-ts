@@ -63,9 +63,10 @@ function inversePlacement(matrix: Matrix4): number[] {
 }
 
 /** Return target × inverse(origin) for an IFC4 2D or 3D IfcMappedItem. */
-export function resolveIfcMappedItem(entities: readonly StepEntity[], itemId: number):
+export function resolveIfcMappedItem(entities: readonly StepEntity[], itemId: number,
+  index?: Map<number, StepEntity>):
   { representationId: number; matrix: Matrix4 } {
-  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const byId = index ?? new Map(entities.map((entity) => [entity.id, entity]));
   const item = byId.get(itemId);
   if (item?.type.toUpperCase() !== "IFCMAPPEDITEM") throw new Error(`Expected IfcMappedItem #${itemId}`);
   const source = reference(byId, item.attributes.MappingSource, "MappingSource");
@@ -115,7 +116,7 @@ export function resolveIfcMappedItem(entities: readonly StepEntity[], itemId: nu
     const targetMatrix = [x[0] * first, x[1] * first, 0, 0,
       y[0] * second, y[1] * second, 0, 0,
       0, 0, 1, 0, originPoint[0], originPoint[1], 0, 1];
-    const sourceMatrix = resolveIfcAxis2Placement2D(entities, origin.id);
+    const sourceMatrix = resolveIfcAxis2Placement2D(entities, origin.id, byId);
     return { representationId: representation.id,
       matrix: multiplyIfcMatrices(targetMatrix, inversePlacement(sourceMatrix)) };
   }
@@ -134,6 +135,6 @@ export function resolveIfcMappedItem(entities: readonly StepEntity[], itemId: nu
     y[0] * second, y[1] * second, y[2] * second, 0,
     z[0] * third, z[1] * third, z[2] * third, 0,
     ...originPoint, 1];
-  const sourceMatrix = resolveIfcAxis2Placement3D(entities, origin.id);
+  const sourceMatrix = resolveIfcAxis2Placement3D(entities, origin.id, byId);
   return { representationId: representation.id, matrix: multiplyIfcMatrices(targetMatrix, inversePlacement(sourceMatrix)) };
 }
